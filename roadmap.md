@@ -1,3 +1,8 @@
+- [x] Import production Aura and Hanvi with linked instructions/knowledge into staging; content hashes match the uploaded export, fresh portal tokens isolate staging, both dashboards and all six portal pages verified signed in. Production unchanged.
+- [x] Resolve Aura's exported Dr. Anika Rao fee discrepancy: user confirmed ₹600; staging clinic details now match the guide. Production unchanged.
+- [x] Explain production export through its Lovable chat; authorization here cannot access another project's records.
+- [x] Enable staging email signup, preserve existing profiles, add clinic-scoped administrator assignment/removal and three portal links; 245 tests pass and signed-in temporary business flows verified, then cleaned up.
+- [ ] Assign and verify jayarajuiitkgp@gmail.com sees only Hanvi, can edit it, and cannot access others — blocked: this staging account has not signed up yet; Hanvi is now imported.
 - [x] Hide the published-site Lovable badge.
 - [x] Add a no-cost guest demo and a close action on sign-in.
 - [x] Match the guest demo to the playground: voice/text/live samples, comparison, simulation, local library and history; no paid AI requests.

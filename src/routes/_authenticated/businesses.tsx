@@ -9,6 +9,7 @@ import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { readLastUpdatedBy } from "@/lib/clinic-store";
 import { PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clinic-demo";
 import { DEMO_BUSINESS_SETTING_KEY, parseDemoBusinessId } from "@/lib/demo-business";
+import { useSiteAdmin } from "@/hooks/use-site-admin";
 
 export const Route = createFileRoute("/_authenticated/businesses")({
   staticData: { sitemap: false },
@@ -32,6 +33,8 @@ export const Route = createFileRoute("/_authenticated/businesses")({
 });
 
 function Clinics() {
+  const { user } = Route.useRouteContext();
+  const { data: isAdmin = false } = useSiteAdmin(user.id);
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["clinics"],
@@ -46,6 +49,7 @@ function Clinics() {
   });
   const demoQuery = useQuery({
     queryKey: ["demo-business-default"],
+    enabled: isAdmin,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("app_settings")
@@ -90,14 +94,14 @@ function Clinics() {
             AI assistants you've set up for client businesses — clinics, firms and more.
           </p>
         </div>
-        <Button asChild>
+        {isAdmin && <Button asChild>
           <Link to="/clinics/new">
             <Plus className="h-4 w-4" /> New business
           </Link>
-        </Button>
+        </Button>}
       </div>
 
-      <section
+      {isAdmin && <section
         className="rounded-lg border border-border bg-card p-4"
         aria-labelledby="demo-default-heading"
       >
@@ -131,14 +135,13 @@ function Clinics() {
             Couldn't load the current demo setting. Refresh before changing it.
           </p>
         )}
-      </section>
+      </section>}
 
       {isLoading && <LoadingIndicator />}
       {isError && <p className="text-sm text-destructive">Couldn't load businesses.</p>}
       {data && !data.length && (
         <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          No businesses yet. Start with the business's details, hours and fees — then run a practice
-          call.
+          {isAdmin ? "No businesses yet. Add a business to get started." : "No businesses have been assigned to your account yet."}
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -200,7 +203,7 @@ function Clinics() {
                   );
                 })()}
               </Link>
-              {c.id !== PUBLIC_SAMPLE_BUSINESS_ID && (
+              {isAdmin && c.id !== PUBLIC_SAMPLE_BUSINESS_ID && (
                 <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
                   <div>
                     <label htmlFor={`demo-${c.id}`} className="text-sm font-medium">

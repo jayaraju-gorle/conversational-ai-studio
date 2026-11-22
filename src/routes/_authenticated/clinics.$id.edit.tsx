@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toClinicInput } from "@/lib/clinic";
 import { CLINIC_COLUMNS, saveClinic, type ClinicRow } from "@/lib/clinic-store";
 import { PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clinic-demo";
+import { useSiteAdmin } from "@/hooks/use-site-admin";
 
 export const Route = createFileRoute("/_authenticated/clinics/$id/edit")({
   staticData: { sitemap: false },
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/clinics/$id/edit")({
 function EditClinic() {
   const { id } = Route.useParams();
   const { user } = Route.useRouteContext();
+  const { data: isAdmin = false } = useSiteAdmin(user.id);
   const qc = useQueryClient();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["clinics", id],
@@ -80,7 +82,7 @@ function EditClinic() {
           onSave={async (clinic, shortCode) => {
             await saveClinic(user.id, clinic, data, {
               ...(shortCode ? { shortCode } : {}),
-              updatedBy: "Super Admin",
+              updatedBy: isAdmin ? "Super Admin" : "Clinic Admin",
             });
             await qc.invalidateQueries({ queryKey: ["clinics"] });
             await qc.invalidateQueries({ queryKey: ["clinics", id] });

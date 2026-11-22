@@ -62,7 +62,8 @@ export async function saveClinic(
   };
   let kbId = existing?.kb_id ?? null;
   if (kbId) {
-    const { error } = await supabase.from("knowledge_bases").update(kb).eq("id", kbId);
+    const { user_id: _owner, ...updates } = kb;
+    const { error } = await supabase.from("knowledge_bases").update(updates).eq("id", kbId);
     if (error) throw error;
   } else {
     const { data, error } = await supabase.from("knowledge_bases").insert(kb).select("id").single();
@@ -81,7 +82,8 @@ export async function saveClinic(
   };
   let scenarioId = existing?.scenario_id ?? null;
   if (scenarioId) {
-    const { error } = await supabase.from("custom_scenarios").update(scenario).eq("id", scenarioId);
+    const { user_id: _owner, ...updates } = scenario;
+    const { error } = await supabase.from("custom_scenarios").update(updates).eq("id", scenarioId);
     if (error) throw error;
   } else {
     const { data, error } = await supabase
@@ -102,7 +104,6 @@ export async function saveClinic(
     ) as never,
     hours: clean.hours as never,
     doctors: clean.doctors as never,
-    owner_id: userId,
     kb_id: kbId,
     scenario_id: scenarioId,
     updated_at: new Date().toISOString(),
@@ -112,7 +113,7 @@ export async function saveClinic(
     if (error) throw error;
     return existing.id;
   }
-  const { data, error } = await supabase.from("clinics").insert(row).select("id").single();
+  const { data, error } = await supabase.from("clinics").insert({ ...row, owner_id: userId }).select("id").single();
   if (error) throw error;
   return data.id;
 }
