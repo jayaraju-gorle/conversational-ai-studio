@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.clinic_admins IS 'People assigned by site administrators to manage specific businesses.';
