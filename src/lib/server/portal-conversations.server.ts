@@ -3,6 +3,7 @@ import { clinicVisitorKey, CLINIC_VISITOR_PREFIX } from "@/lib/clinic";
 import { DEMO_BUSINESS_SETTING_KEY, parseDemoBusinessId } from "@/lib/demo-business";
 import { PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clinic-demo";
 import { activeClinicCommand } from "@/lib/server/clinic-mode.server";
+import { businessConversationStart } from "@/lib/business-conversation-scope";
 
 export const WEB_CLINIC_VISITOR_PREFIX = "web_c_";
 
@@ -72,7 +73,7 @@ function contactForVisitor(visitorId: string, phoneByVisitor: Map<string, string
 
 export async function loadClinicConversations(
   db: Db,
-  clinic: { id: string; testCode: string },
+  clinic: { id: string; testCode: string; strictScope?: boolean },
 ): Promise<PortalConversation[]> {
   const key = clinicVisitorKey(clinic.id);
   const waPrefix = `${CLINIC_VISITOR_PREFIX}${key}_`;
@@ -123,7 +124,11 @@ export async function loadClinicConversations(
     const cmd = activeClinicCommand(raw);
     let scopedMessages = raw;
 
-    if (!directMatch) {
+    if (clinic.strictScope) {
+      const start = businessConversationStart({ directMatch, activeCode: cmd.code, commandIndex: cmd.index, clinicCode: normalizedCode });
+      if (start === null) continue;
+      scopedMessages = raw.slice(start);
+    } else if (!directMatch) {
       if (cmd.code) {
         if (cmd.code !== normalizedCode) continue;
         scopedMessages = raw.slice(cmd.index + 1);

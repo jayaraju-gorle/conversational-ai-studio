@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClinicWizard } from "@/components/clinic/ClinicWizard";
 import { emptyClinic } from "@/lib/clinic";
+import { useSiteAdmin } from "@/hooks/use-site-admin";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 export const Route = createFileRoute("/_authenticated/clinics/new")({
   staticData: { sitemap: false },
@@ -19,6 +21,9 @@ export const Route = createFileRoute("/_authenticated/clinics/new")({
 
 function NewClinic() {
   const { user } = Route.useRouteContext();
+  const admin = useSiteAdmin(user.id);
+  if (admin.isLoading) return <main className="p-6"><LoadingIndicator /></main>;
+  if (!admin.data) return <main className="p-6 text-sm text-muted-foreground">Only site administrators can add businesses.</main>;
   return (
     <main className="w-full p-4 sm:p-6">
       <h1 className="mx-auto mb-6 max-w-3xl text-2xl font-semibold">Set up a business</h1>

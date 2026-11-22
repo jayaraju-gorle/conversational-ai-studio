@@ -25,6 +25,9 @@ import { useCurrency } from "@/hooks/use-currency";
 import { useTimezone } from "@/hooks/use-timezone";
 import { resolvePreferredTime } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
+import { BusinessAdmins } from "@/components/clinic/BusinessAdmins";
+import { BusinessPortalLinks } from "@/components/clinic/BusinessPortalLinks";
+import { useSiteAdmin } from "@/hooks/use-site-admin";
 
 export const Route = createFileRoute("/_authenticated/clinics/$id/")({
   staticData: { sitemap: false },
@@ -64,6 +67,8 @@ function avg(xs: number[]) {
 
 function Dashboard() {
   const { id } = Route.useParams();
+  const { user } = Route.useRouteContext();
+  const { data: isAdmin = false } = useSiteAdmin(user.id);
   const { fmt } = useCurrency();
   const fetchAdminKey = useServerFn(getClinicAdminKey);
   const clinic = useQuery({
@@ -80,6 +85,7 @@ function Dashboard() {
   });
   const calls = useQuery({
     queryKey: ["clinics", id, "calls"],
+    enabled: isAdmin,
     refetchInterval: 20000,
     queryFn: async (): Promise<Call[]> => {
       const [browser, wa] = await Promise.all([
@@ -231,17 +237,20 @@ function Dashboard() {
         </div>
       </div>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <BusinessPortalLinks clinicId={id} {...(clinic.data.portal_token ? { portalToken: clinic.data.portal_token } : {})} />
+      {isAdmin && <BusinessAdmins clinicId={id} />}
+
+      {isAdmin && <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="Test calls" value={String(list.length)} />
         <Stat label="Replies" value={String(turns)} />
         <Stat label="Total cost" value={known.length ? fmt(totalCost) : "—"} />
         <Stat label="Avg cost per reply" value={knownTurns ? fmt(totalCost / knownTurns) : "—"} />
         <Stat
           label="Avg response time"
-          value={speeds.length ? `${(avg(speeds)! / 1000).toFixed(1)} s` : "—"}
+          value={speeds.length ? `${((avg(speeds) ?? 0) / 1000).toFixed(1)} s` : "—"}
           hint="Browser: end of speech to first spoken word. WhatsApp: time to first words."
         />
-      </section>
+      </section>}
 
       <section className="space-y-3">
         <h2 className="font-semibold">Test the receptionist</h2>
@@ -294,7 +303,7 @@ function Dashboard() {
           )}
         </section>
 
-        <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+        {isAdmin && <section className="space-y-3 rounded-lg border border-border bg-card p-4">
           <h2 className="font-semibold">Call history</h2>
           {calls.isLoading && <LoadingIndicator />}
           {calls.isError && <p className="text-sm text-destructive">Couldn't load calls.</p>}
@@ -328,12 +337,12 @@ function Dashboard() {
                 </div>
                 <div className="text-right font-mono text-xs text-muted-foreground">
                   {x.cost != null ? fmt(x.cost) : "—"}
-                  {x.speedMs.length ? ` · ${(avg(x.speedMs)! / 1000).toFixed(1)} s` : ""}
+                  {x.speedMs.length ? ` · ${((avg(x.speedMs) ?? 0) / 1000).toFixed(1)} s` : ""}
                 </div>
               </li>
             ))}
           </ul>
-        </section>
+        </section>}
       </div>
 
       <Appointments clinicId={id} />

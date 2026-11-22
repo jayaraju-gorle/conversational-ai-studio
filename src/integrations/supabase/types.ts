@@ -112,6 +112,32 @@ export type Database = {
           },
         ]
       }
+      clinic_admins: {
+        Row: {
+          clinic_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinic_admins_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clinic_appointment_requests: {
         Row: {
           channel: string
@@ -628,6 +654,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assign_clinic_admin: {
+        Args: { _clinic_id: string; _email: string }
+        Returns: string
+      }
+      can_manage_clinic: { Args: { _clinic_id: string }; Returns: boolean }
+      can_manage_clinic_library: {
+        Args: { _kind: string; _record_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -638,6 +673,17 @@ export type Database = {
       is_business_library_record: {
         Args: { record_id: string; record_kind: string }
         Returns: boolean
+      }
+      list_clinic_admins: {
+        Args: { _clinic_id: string }
+        Returns: {
+          email: string
+          user_id: string
+        }[]
+      }
+      remove_clinic_admin: {
+        Args: { _clinic_id: string; _user_id: string }
+        Returns: undefined
       }
     }
     Enums: {

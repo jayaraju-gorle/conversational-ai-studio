@@ -39,6 +39,14 @@ function Layout() {
       return count ?? 0;
     },
   });
+  const { data: hasBusinesses = false } = useQuery({
+    queryKey: ["business-access", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("clinics").select("id").limit(1);
+      if (error) throw error;
+      return (data?.length ?? 0) > 0;
+    },
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   const signOut = async () => {
@@ -71,7 +79,7 @@ function Layout() {
         <Link to="/library" onClick={onNavigate} className={base} activeProps={{ className: active }}>
           <BookOpen className="h-3.5 w-3.5 shrink-0" /> Library
         </Link>
-        {isAdmin && (
+        {(isAdmin || hasBusinesses) && (
           <Link to="/businesses" onClick={onNavigate} className={base} activeProps={{ className: active }}>
             <Building2 className="h-3.5 w-3.5 shrink-0" /> Businesses
           </Link>

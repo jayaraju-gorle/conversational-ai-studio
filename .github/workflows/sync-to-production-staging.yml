@@ -1,0 +1,46 @@
+name: Mirror to production repo staging branch
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-staging
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Build staging branch on top of production main
+        env:
+          SYNC_PAT: ${{ secrets.SYNC_PAT }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$SYNC_PAT" ]; then
+            echo "SYNC_PAT secret is missing in this repository's Actions secrets." >&2
+            exit 1
+          fi
+          git clone --branch main "https://x-access-token:${SYNC_PAT}@github.com/jayaraju-gorle/whisperstream-talker.git" target
+          cd target
+          git config user.name "staging-sync[bot]"
+          git config user.email "staging-sync@users.noreply.github.com"
+          git checkout -B staging
+          # Replace all tracked content with the staging project's files (keep .git).
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          rsync -a --exclude .git ../source/ ./
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No differences from production main."
+          else
+            git commit -m "Sync staging project (voice-echo-orchestra@${SOURCE_SHA})"
+          fi
+          git push --force origin staging

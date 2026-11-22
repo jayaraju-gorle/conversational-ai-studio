@@ -155,7 +155,7 @@ export const getPortal = createServerFn({ method: "POST" })
         .eq("clinic_id", clinic.id)
         .order("created_at", { ascending: false })
         .limit(200),
-      loadClinicConversations(db, { id: clinic.id, testCode: clinic.test_code }).catch(() => []),
+      loadClinicConversations(db, { id: clinic.id, testCode: clinic.test_code, strictScope: true }).catch(() => []),
     ]);
     if (error) throw new Error("Couldn't load requests.");
     return {
@@ -252,7 +252,8 @@ export const getClinicConversations = createServerFn({ method: "POST" })
     if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return [];
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { loadClinicConversations } = await import("@/lib/server/portal-conversations.server");
-    return loadClinicConversations(db, { id: clinic.id, testCode: clinic.test_code ?? "" });
+    const { data: siteAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    return loadClinicConversations(db, { id: clinic.id, testCode: clinic.test_code ?? "", strictScope: siteAdmin !== true });
   });
 
 function auraRoleForCode(code?: string): "admin" | "staff" | null {
