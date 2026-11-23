@@ -39,6 +39,15 @@ describe("map coordinate helpers", () => {
     expect(extractCoordsFromMapUrl("https://www.google.com/maps/@17.448293,78.391485,17z")).toEqual(
       { lat: 17.448293, lng: 78.391485 },
     );
+    expect(
+      extractCoordsFromMapUrl(
+        "https://www.google.com/maps/place/Hanvis/@17.440000,78.350000,15z/data=!3m1!4b1!4m6!3m5!1s0x0!8m2!3d17.460123!4d78.361234",
+      ),
+    ).toEqual({ lat: 17.460123, lng: 78.361234 });
+    expect(extractCoordsFromMapUrl("17.460123, 78.361234")).toEqual({
+      lat: 17.460123,
+      lng: 78.361234,
+    });
     expect(extractCoordsFromMapUrl("https://maps.app.goo.gl/abc")).toBeNull();
   });
 });

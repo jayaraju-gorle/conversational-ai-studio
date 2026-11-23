@@ -14,13 +14,7 @@ export type PortalQrCardItem = {
   openLabel: string;
 };
 
-export function PortalQrPanel({
-  cards,
-  onOpen,
-}: {
-  cards: PortalQrCardItem[];
-  onOpen?: (item: PortalQrCardItem) => void;
-}) {
+export function PortalQrPanel({ cards }: { cards: PortalQrCardItem[] }) {
   return (
     <div
       className={cn(
@@ -60,25 +54,12 @@ export function PortalQrPanel({
                 <Copy className="h-3.5 w-3.5" />
                 Copy link
               </Button>
-              {onOpen ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => onOpen(item)}
-                >
+              <Button asChild variant="secondary" size="sm" className="flex-1">
+                <a href={item.url} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-3.5 w-3.5" />
                   {item.openLabel}
-                </Button>
-              ) : (
-                <Button asChild variant="secondary" size="sm" className="flex-1">
-                  <a href={item.url}>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    {item.openLabel}
-                  </a>
-                </Button>
-              )}
+                </a>
+              </Button>
             </div>
           </div>
         );

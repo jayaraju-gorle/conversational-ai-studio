@@ -146,25 +146,7 @@ function Portal() {
 
           {showQr && (
             <div className="mx-auto max-w-3xl px-4 py-4">
-              <PortalQrPanel
-                cards={qrCards}
-                onOpen={(item) => {
-                  setShowQr(false);
-                  if (item.role === "admin" && admin) {
-                    void navigate({
-                      to: "/portal/$token",
-                      params: { token },
-                      search: { admin },
-                    });
-                  } else {
-                    void navigate({
-                      to: "/portal/$token",
-                      params: { token },
-                      search: { admin: undefined },
-                    });
-                  }
-                }}
-              />
+              <PortalQrPanel cards={qrCards} />
             </div>
           )}
         </>

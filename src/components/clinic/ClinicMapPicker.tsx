@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Crosshair, ExternalLink, MapPin, Search } from "lucide-react";
+import { Check, Crosshair, ExternalLink, Map as MapIcon, MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { extractCoordsFromMapUrl, googleMapsPinUrl } from "@/lib/clinic-form-helpers";
 import { resolveMapLink } from "@/lib/portal.functions";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_CENTER = { lat: 17.4486, lng: 78.3908 }; // Hyderabad fallback
 
@@ -141,6 +142,7 @@ export function ClinicMapPicker({
 
   const initialCoords = extractCoordsFromMapUrl(mapUrl);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(initialCoords);
+  const [mapMode, setMapMode] = useState<"pin" | "google">("pin");
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [locating, setLocating] = useState(false);
@@ -154,7 +156,7 @@ export function ClinicMapPicker({
       setCoords(parsed);
       if (mapRef.current && markerRef.current) {
         markerRef.current.setLatLng([parsed.lat, parsed.lng]);
-        mapRef.current.setView([parsed.lat, parsed.lng], Math.max(mapRef.current.getZoom(), 15));
+        mapRef.current.setView([parsed.lat, parsed.lng], Math.max(mapRef.current.getZoom(), 16));
       }
     }
   }, [mapUrl]);
@@ -178,6 +180,7 @@ export function ClinicMapPicker({
   }, [searchQuery]);
 
   useEffect(() => {
+    if (mapMode !== "pin") return;
     let cancelled = false;
 
     async function initMap() {
@@ -187,10 +190,10 @@ export function ClinicMapPicker({
       await import("leaflet/dist/leaflet.css");
       if (cancelled || !containerRef.current) return;
 
-      const start = extractCoordsFromMapUrl(mapUrl) ?? DEFAULT_CENTER;
+      const start = coords ?? extractCoordsFromMapUrl(mapUrl) ?? DEFAULT_CENTER;
       const map = L.map(container, {
         center: [start.lat, start.lng],
-        zoom: extractCoordsFromMapUrl(mapUrl) ? 16 : 12,
+        zoom: coords || extractCoordsFromMapUrl(mapUrl) ? 16 : 12,
         scrollWheelZoom: false,
       });
 
@@ -238,13 +241,13 @@ export function ClinicMapPicker({
       mapRef.current = null;
       markerRef.current = null;
     };
-    // Only initialize once on mount; coordinate updates are synced via the effect above.
+    // Re-init only when switching back to interactive pin mode.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [mapMode]);
 
-  function movePin(lat: number, lng: number, zoom = 16) {
+  function movePin(lat: number, lng: number, zoom = 17, updateUrl = true) {
     setCoords({ lat, lng });
-    onChangeMapUrl(googleMapsPinUrl(lat, lng));
+    if (updateUrl) onChangeMapUrl(googleMapsPinUrl(lat, lng));
     if (mapRef.current && markerRef.current) {
       markerRef.current.setLatLng([lat, lng]);
       mapRef.current.setView([lat, lng], zoom, { animate: true });
@@ -254,8 +257,58 @@ export function ClinicMapPicker({
   function pickSuggestion(place: PlaceSuggestion) {
     setSearchQuery(place.label);
     setSuggestions([]);
-    movePin(place.lat, place.lng, 16);
+    movePin(place.lat, place.lng, 17);
     toast.success("Pinned location — drag the green pin to fine-tune the entrance.");
+  }
+
+  async function applyGoogleMapsInput(rawValue: string, showFeedback = false) {
+    const trimmed = rawValue.trim();
+    if (!trimmed) return;
+
+    const direct = extractCoordsFromMapUrl(trimmed);
+    if (direct) {
+      // If user pasted raw "lat, lng" or a full Google Maps URL with !3d/!4d or @lat,lng,
+      // snap pin directly; normalize raw coordinates into a canonical Google Maps link.
+      const isRawCoords = /^\s*-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/.test(trimmed);
+      movePin(direct.lat, direct.lng, 17, isRawCoords);
+      if (showFeedback || isRawCoords) {
+        toast.success(
+          `Exact Google Maps pin set (${direct.lat.toFixed(5)}, ${direct.lng.toFixed(5)}).`,
+        );
+      }
+      return;
+    }
+
+    if (
+      /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.com\/maps)/i.test(trimmed)
+    ) {
+      setResolvingLink(true);
+      try {
+        const found = await resolveLinkFn({ data: { url: trimmed } });
+        if (found) {
+          movePin(found.lat, found.lng, 17, false);
+          toast.success(
+            `Pinned exact Google Maps location (${found.lat.toFixed(5)}, ${found.lng.toFixed(5)}).`,
+          );
+        } else if (showFeedback) {
+          toast.error(
+            "Link saved, but coordinates couldn't be read automatically. Drag the pin to match.",
+          );
+        }
+      } catch {
+        if (showFeedback) {
+          toast.error(
+            "Couldn't resolve that short link right now. You can paste coordinates or drag the pin.",
+          );
+        }
+      } finally {
+        setResolvingLink(false);
+      }
+    } else if (showFeedback) {
+      toast.error(
+        "Paste a Google Maps link (maps.app.goo.gl / google.com/maps) or coordinates like 17.4601, 78.3612.",
+      );
+    }
   }
 
   async function runSearch(rawQuery: string) {
@@ -264,9 +317,14 @@ export function ClinicMapPicker({
       toast.error("Type an area, landmark, or city to search.");
       return;
     }
+    const maybeCoords = extractCoordsFromMapUrl(clean);
+    if (maybeCoords) {
+      movePin(maybeCoords.lat, maybeCoords.lng, 17, true);
+      toast.success("Pinned exact coordinates.");
+      return;
+    }
     setSearching(true);
     try {
-      // Try exact query first, then progressively broader parts (e.g. area + city)
       const parts = clean
         .split(",")
         .map((p) => p.trim())
@@ -284,7 +342,7 @@ export function ClinicMapPicker({
         }
       }
       toast.error(
-        "Couldn't find that place. Try searching by area or city (e.g. Kondapur, Hyderabad).",
+        "Couldn't find that place. Try pasting your Google Maps share link above or searching by area.",
       );
     } finally {
       setSearching(false);
@@ -311,14 +369,99 @@ export function ClinicMapPicker({
     );
   }
 
+  const googleSearchHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    address.replace(/\(.*?\)/g, "").trim() || "clinic",
+  )}`;
+
+  const googleEmbedSrc = coords
+    ? `https://maps.google.com/maps?q=${coords.lat},${coords.lng}&z=17&output=embed`
+    : address.trim()
+      ? `https://maps.google.com/maps?q=${encodeURIComponent(address.replace(/\(.*?\)/g, "").trim())}&z=15&output=embed`
+      : `https://maps.google.com/maps?q=${DEFAULT_CENTER.lat},${DEFAULT_CENTER.lng}&z=12&output=embed`;
+
   return (
     <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-3">
+      {/* Primary: Exact Google Maps link or coordinates */}
+      <div className="space-y-2 rounded-lg border border-border bg-card p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Label htmlFor="admin-map" className="text-sm font-medium">
+              Exact Google Maps location
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Paste your Google Maps share link (<span className="font-mono">maps.app.goo.gl</span>
+              ), full Google Maps URL, or right-click coordinates (e.g.{" "}
+              <span className="font-mono">17.4601, 78.3612</span>).
+            </p>
+          </div>
+          <Button asChild type="button" size="sm" variant="outline">
+            <a href={googleSearchHref} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-3.5 w-3.5" />
+              Open Google Maps
+            </a>
+          </Button>
+        </div>
+        <div className="flex gap-2">
+          <Input
+            id="admin-map"
+            placeholder="Paste Google Maps link or coordinates (17.4601, 78.3612)"
+            value={mapUrl}
+            disabled={resolvingLink}
+            onChange={(e) => {
+              const val = e.target.value;
+              onChangeMapUrl(val);
+              if (
+                /^\s*-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/.test(val) ||
+                /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.com\/maps)/i.test(
+                  val.trim(),
+                )
+              ) {
+                void applyGoogleMapsInput(val, false);
+              }
+            }}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            loading={resolvingLink}
+            loadingLabel="Pinning…"
+            onClick={() => void applyGoogleMapsInput(mapUrl, true)}
+          >
+            <Check className="h-4 w-4" />
+            Pin
+          </Button>
+        </div>
+      </div>
+
+      {/* Mode toggle + quick actions */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-sm font-medium">Pin exact clinic location</p>
-          <p className="text-xs text-muted-foreground">
-            Search any area or landmark, then drag the green pin to your exact clinic entrance.
-          </p>
+        <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setMapMode("pin")}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 font-medium transition-colors",
+              mapMode === "pin"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            Drag pin
+          </button>
+          <button
+            type="button"
+            onClick={() => setMapMode("google")}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 font-medium transition-colors",
+              mapMode === "google"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <MapIcon className="h-3.5 w-3.5" />
+            Google Maps view
+          </button>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {address.trim() && (
@@ -326,12 +469,15 @@ export function ClinicMapPicker({
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => void runSearch(address)}
+              onClick={() => {
+                setMapMode("pin");
+                void runSearch(address);
+              }}
               loading={searching}
               loadingLabel="Finding…"
             >
               <MapPin className="h-3.5 w-3.5" />
-              Locate clinic address
+              Locate address
             </Button>
           )}
           <Button
@@ -348,82 +494,95 @@ export function ClinicMapPicker({
         </div>
       </div>
 
-      {/* Google-style area / landmark search bar */}
-      <div className="relative">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              aria-label="Search area or landmark on map"
-              placeholder="Search area, street, or landmark (e.g. Kondapur, Hyderabad)"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void runSearch(searchQuery);
-                }
-              }}
-              className="pl-9"
-            />
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => void runSearch(searchQuery)}
-            loading={searching}
-            loadingLabel="Searching…"
-          >
-            Search
-          </Button>
-        </div>
-        {suggestions.length > 0 && (
-          <ul
-            role="listbox"
-            aria-label="Matching map locations"
-            className="absolute left-0 right-0 top-full z-[500] mt-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-card shadow-lg"
-          >
-            {suggestions.map((item, idx) => (
-              <li key={`${item.lat}-${item.lng}-${idx}`}>
-                <button
-                  type="button"
-                  onClick={() => pickSuggestion(item)}
-                  className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-accent"
-                >
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span className="line-clamp-2 text-foreground">{item.label}</span>
-                </button>
-              </li>
-            ))}
-            <li className="border-t border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
-              Not seeing the exact building?{" "}
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchQuery.trim())}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
+      {mapMode === "pin" && (
+        <>
+          <div className="relative">
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  aria-label="Search area or landmark on map"
+                  placeholder="Search area, street, or paste coordinates (e.g. Kondapur, Hyderabad)"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void runSearch(searchQuery);
+                    }
+                  }}
+                  className="pl-9"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void runSearch(searchQuery)}
+                loading={searching}
+                loadingLabel="Searching…"
               >
-                Find &ldquo;{searchQuery.trim()}&rdquo; on Google Maps
-                <ExternalLink className="h-3 w-3" />
-              </a>{" "}
-              and paste its share link below.
-            </li>
-          </ul>
-        )}
-      </div>
+                Search
+              </Button>
+            </div>
+            {suggestions.length > 0 && (
+              <ul
+                role="listbox"
+                aria-label="Matching map locations"
+                className="absolute left-0 right-0 top-full z-[500] mt-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-card shadow-lg"
+              >
+                {suggestions.map((item, idx) => (
+                  <li key={`${item.lat}-${item.lng}-${idx}`}>
+                    <button
+                      type="button"
+                      onClick={() => pickSuggestion(item)}
+                      className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-accent"
+                    >
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span className="line-clamp-2 text-foreground">{item.label}</span>
+                    </button>
+                  </li>
+                ))}
+                <li className="border-t border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+                  Not seeing the exact building?{" "}
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchQuery.trim())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
+                  >
+                    Find &ldquo;{searchQuery.trim()}&rdquo; on Google Maps
+                    <ExternalLink className="h-3 w-3" />
+                  </a>{" "}
+                  and paste its share link above.
+                </li>
+              </ul>
+            )}
+          </div>
 
-      <div
-        ref={containerRef}
-        aria-label="Interactive clinic location map"
-        className="relative z-0 h-56 w-full overflow-hidden rounded-lg border border-border bg-muted sm:h-64"
-      />
+          <div
+            ref={containerRef}
+            aria-label="Interactive clinic location map"
+            className="relative z-0 h-56 w-full overflow-hidden rounded-lg border border-border bg-muted sm:h-64"
+          />
+        </>
+      )}
+
+      {mapMode === "google" && (
+        <iframe
+          title="Google Maps location preview"
+          src={googleEmbedSrc}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          className="h-56 w-full rounded-lg border border-border bg-muted sm:h-64"
+        />
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <MapPin className="h-3.5 w-3.5 text-primary" />
           {coords
-            ? `Pinned at ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`
-            : "Search an area above or drag the green pin to save exact coordinates."}
+            ? `Exact pin: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`
+            : "Paste a Google Maps link above or drag the green pin to save exact coordinates."}
         </span>
         {mapUrl.trim() && (
           <a
@@ -432,50 +591,10 @@ export function ClinicMapPicker({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
           >
-            Preview in Google Maps
+            Verify in Google Maps
             <ExternalLink className="h-3 w-3" />
           </a>
         )}
-      </div>
-
-      <div className="space-y-1.5 border-t border-border pt-2.5">
-        <Label htmlFor="admin-map" className="text-xs text-muted-foreground">
-          Google Maps link (auto-filled from pin, or paste any Google Maps share link to snap pin)
-        </Label>
-        <Input
-          id="admin-map"
-          placeholder="https://maps.app.goo.gl/..."
-          value={mapUrl}
-          disabled={resolvingLink}
-          onChange={(e) => {
-            const val = e.target.value;
-            onChangeMapUrl(val);
-            const trimmed = val.trim();
-            if (
-              /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.com\/maps)/i.test(
-                trimmed,
-              ) &&
-              !extractCoordsFromMapUrl(trimmed)
-            ) {
-              setResolvingLink(true);
-              void resolveLinkFn({ data: { url: trimmed } })
-                .then((found) => {
-                  if (found) {
-                    setCoords(found);
-                    if (mapRef.current && markerRef.current) {
-                      markerRef.current.setLatLng([found.lat, found.lng]);
-                      mapRef.current.setView([found.lat, found.lng], 17, { animate: true });
-                    }
-                    toast.success("Pinned exact location from your Google Maps link.");
-                  }
-                })
-                .catch(() => {
-                  /* keep pasted URL even if redirect lookup fails */
-                })
-                .finally(() => setResolvingLink(false));
-            }
-          }}
-        />
       </div>
     </div>
   );
