@@ -1,8 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { ArrowLeftRight, QrCode } from "lucide-react";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { ClinicPortalView } from "@/components/clinic/ClinicPortalView";
+import { PortalQrPanel, type PortalQrCardItem } from "@/components/clinic/PortalQrPanel";
+import { Button } from "@/components/ui/button";
 import { getPortal, savePortalClinic, setPortalStatus } from "@/lib/portal.functions";
 
 export const Route = createFileRoute("/portal/$token")({
@@ -34,6 +38,8 @@ export const Route = createFileRoute("/portal/$token")({
 function Portal() {
   const { token } = Route.useParams();
   const { admin } = Route.useSearch();
+  const navigate = useNavigate();
+  const [showQr, setShowQr] = useState(false);
   const load = useServerFn(getPortal);
   const updateStatus = useServerFn(setPortalStatus);
   const saveDetails = useServerFn(savePortalClinic);
@@ -66,28 +72,126 @@ function Portal() {
     );
   }
 
+  const isAdminView = q.data.role === "admin" && Boolean(admin);
+  const origin =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : "https://conversationalaistudio.online";
+  const staffUrl = `${origin}/portal/${token}`;
+  const adminUrl = admin ? `${staffUrl}?admin=${admin}` : null;
+
+  const qrCards: PortalQrCardItem[] =
+    isAdminView && adminUrl
+      ? [
+          {
+            key: "admin",
+            role: "admin",
+            title: "Clinic Admin QR",
+            subtitle: "Chief Doctor / Manager (Appointments, Conversations & Clinic Info)",
+            url: adminUrl,
+            openLabel: "Open Admin",
+          },
+          {
+            key: "staff",
+            role: "staff",
+            title: "Support Staff QR",
+            subtitle: "Front Desk / Receptionist (Appointments & Conversations)",
+            url: staffUrl,
+            openLabel: "Open Staff",
+          },
+        ]
+      : [];
+
   return (
-    <ClinicPortalView
-      clinicName={q.data.clinic.name}
-      role={q.data.role}
-      requests={q.data.requests}
-      conversations={q.data.conversations}
-      details={q.data.details}
-      shortCode={q.data.shortCode}
-      onStatusChange={async (id, status) => {
-        await updateStatus({ data: { token, id, status } });
-        await qc.invalidateQueries({ queryKey: ["portal", token] });
-      }}
-      onSaveDetails={
-        q.data.role === "admin" && admin
-          ? async (clinic, shortCode) => {
-              await saveDetails({
-                data: { token, adminKey: admin, clinic, ...(shortCode ? { shortCode } : {}) },
-              });
-              await qc.invalidateQueries({ queryKey: ["portal", token] });
-            }
-          : undefined
-      }
-    />
+    <div className="min-h-screen bg-background">
+      {isAdminView && (
+        <>
+          <div className="border-b border-border bg-card px-4 py-2 text-xs">
+            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                Clinic Portal · <span className="text-foreground">Admin view</span>
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => setShowQr((s) => !s)}
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  {showQr ? "Hide QRs" : "Show QRs"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => {
+                    setShowQr(false);
+                    void navigate({
+                      to: "/portal/$token",
+                      params: { token },
+                      search: { admin: undefined },
+                    });
+                  }}
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  Switch to Staff
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {showQr && (
+            <div className="mx-auto max-w-3xl px-4 py-4">
+              <PortalQrPanel
+                cards={qrCards}
+                onOpen={(item) => {
+                  setShowQr(false);
+                  if (item.role === "admin" && admin) {
+                    void navigate({
+                      to: "/portal/$token",
+                      params: { token },
+                      search: { admin },
+                    });
+                  } else {
+                    void navigate({
+                      to: "/portal/$token",
+                      params: { token },
+                      search: { admin: undefined },
+                    });
+                  }
+                }}
+              />
+            </div>
+          )}
+        </>
+      )}
+
+      <ClinicPortalView
+        clinicName={q.data.clinic.name}
+        role={q.data.role}
+        requests={q.data.requests}
+        conversations={q.data.conversations}
+        details={q.data.details}
+        shortCode={q.data.shortCode}
+        onStatusChange={async (id, status) => {
+          await updateStatus({ data: { token, id, status } });
+          await qc.invalidateQueries({ queryKey: ["portal", token] });
+        }}
+        onSaveDetails={
+          isAdminView && admin
+            ? async (clinic, shortCode) => {
+                await saveDetails({
+                  data: { token, adminKey: admin, clinic, ...(shortCode ? { shortCode } : {}) },
+                });
+                await qc.invalidateQueries({ queryKey: ["portal", token] });
+              }
+            : undefined
+        }
+      />
+    </div>
   );
 }
