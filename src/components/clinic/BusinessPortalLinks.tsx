@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PortalQrPanel } from "@/components/clinic/PortalQrPanel";
 import { getClinicAdminKey } from "@/lib/portal.functions";
 
 export function BusinessPortalLinks({
@@ -12,6 +14,7 @@ export function BusinessPortalLinks({
   clinicId: string;
   portalToken?: string;
 }) {
+  const [showQr, setShowQr] = useState(false);
   const getKey = useServerFn(getClinicAdminKey);
   const admin = useQuery({
     queryKey: ["clinic-admin-key", clinicId],
@@ -20,6 +23,15 @@ export function BusinessPortalLinks({
     staleTime: 0,
     gcTime: 0,
   });
+
+  const origin =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : "https://conversationalaistudio.online";
+  const staffUrl = portalToken ? `${origin}/portal/${portalToken}` : null;
+  const adminUrl =
+    portalToken && admin.data?.adminKey ? `${staffUrl}?admin=${admin.data.adminKey}` : null;
+
   return (
     <section
       className="space-y-3 border-t border-border pt-5"
@@ -66,11 +78,44 @@ export function BusinessPortalLinks({
                 <ExternalLink className="h-4 w-4" /> Staff portal
               </a>
             </Button>
+            <Button
+              type="button"
+              variant={showQr ? "secondary" : "outline"}
+              disabled={!adminUrl}
+              onClick={() => setShowQr((s) => !s)}
+            >
+              <QrCode className="h-4 w-4" />
+              {showQr ? "Hide QRs" : "Show QRs"}
+            </Button>
           </>
         )}
       </div>
+      {showQr && adminUrl && staffUrl && (
+        <div className="max-w-2xl pt-2">
+          <PortalQrPanel
+            cards={[
+              {
+                key: "admin",
+                role: "admin",
+                title: "Clinic Admin QR",
+                subtitle: "Chief Doctor / Manager (Appointments, Conversations & Clinic Info)",
+                url: adminUrl,
+                openLabel: "Open Admin",
+              },
+              {
+                key: "staff",
+                role: "staff",
+                title: "Support Staff QR",
+                subtitle: "Front Desk / Receptionist (Appointments & Conversations)",
+                url: staffUrl,
+                openLabel: "Open Staff",
+              },
+            ]}
+          />
+        </div>
+      )}
       {admin.isError && (
-        <p className="text-sm text-destructive">Couldn't load the admin portal link.</p>
+        <p className="text-sm text-destructive">Couldn&apos;t load the admin portal link.</p>
       )}
     </section>
   );

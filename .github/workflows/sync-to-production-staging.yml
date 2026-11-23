@@ -29,7 +29,7 @@ jobs:
             echo "SYNC_PAT secret is missing in this repository's Actions secrets." >&2
             exit 1
           fi
-          git clone --branch main "https://x-access-token:${SYNC_PAT}@github.com/jayaraju-gorle/whisperstream-talker.git" target
+          git clone --branch main "https://x-access-token:${SYNC_PAT}@github.com/jayaraju-gorle/conversational-ai-studio.git" target
           cd target
           git config user.name "staging-sync[bot]"
           git config user.email "staging-sync@users.noreply.github.com"
@@ -41,6 +41,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No differences from production main."
           else
-            git commit -m "Sync staging project (voice-echo-orchestra@${SOURCE_SHA})"
+            git commit -m "Sync staging project (conversational-ai-studio-staging@${SOURCE_SHA})"
           fi
           git push --force origin staging

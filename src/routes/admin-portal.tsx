@@ -1,11 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
-import { ArrowLeft, KeyRound, Lock, QrCode, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowLeft, KeyRound, Lock, QrCode } from "lucide-react";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { ClinicPortalView, type PortalRequest } from "@/components/clinic/ClinicPortalView";
+import { PortalQrPanel } from "@/components/clinic/PortalQrPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +30,10 @@ export const Route = createFileRoute("/admin-portal")({
       },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Clinic Admin Portal — Conversational Flows Studio" },
-      { property: "og:description", content: "Mobile-friendly Clinic Admin and Support Staff portal demo." },
+      {
+        property: "og:description",
+        content: "Mobile-friendly Clinic Admin and Support Staff portal demo.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -68,47 +71,29 @@ function PortalQrCards() {
     typeof window !== "undefined"
       ? window.location.origin
       : "https://conversationalaistudio.online";
-  const adminUrl = `${origin}/admin-portal?code=AURA-ADMIN`;
-  const staffUrl = `${origin}/admin-portal?code=AURA-STAFF`;
-  const cards = [
-    {
-      title: "Clinic Admin QR",
-      subtitle: "Chief Doctor / Manager",
-      code: "AURA-ADMIN",
-      url: adminUrl,
-      icon: ShieldCheck,
-    },
-    {
-      title: "Support Staff QR",
-      subtitle: "Receptionist (Appointments only)",
-      code: "AURA-STAFF",
-      url: staffUrl,
-      icon: UserCheck,
-    },
-  ] as const;
-
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {cards.map(({ title, subtitle, code, url, icon: Icon }) => (
-        <div
-          key={code}
-          className="flex flex-col items-center rounded-xl border border-border bg-card p-4 text-center"
-        >
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
-            <Icon className="h-4 w-4 text-primary" />
-            {title}
-          </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
-          <div className="mt-3 rounded-xl bg-white p-3">
-            <QRCodeSVG value={url} size={156} level="M" />
-          </div>
-          <p className="mt-2 font-mono text-xs font-medium text-primary">{code}</p>
-          <Button asChild variant="outline" size="sm" className="mt-2 w-full">
-            <a href={url}>Open {code}</a>
-          </Button>
-        </div>
-      ))}
-    </div>
+    <PortalQrPanel
+      cards={[
+        {
+          key: "AURA-ADMIN",
+          role: "admin",
+          title: "Clinic Admin QR",
+          subtitle: "Chief Doctor / Manager",
+          badge: "AURA-ADMIN",
+          url: `${origin}/admin-portal?code=AURA-ADMIN`,
+          openLabel: "Open Admin",
+        },
+        {
+          key: "AURA-STAFF",
+          role: "staff",
+          title: "Support Staff QR",
+          subtitle: "Front Desk / Receptionist",
+          badge: "AURA-STAFF",
+          url: `${origin}/admin-portal?code=AURA-STAFF`,
+          openLabel: "Open Staff",
+        },
+      ]}
+    />
   );
 }
 
@@ -235,16 +220,18 @@ function AdminPortalDemo() {
             <span className="font-mono text-foreground">{activeCode.toUpperCase()}</span>
           </span>
           <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2 text-xs"
-              onClick={() => setShowQr((s) => !s)}
-            >
-              <QrCode className="h-3.5 w-3.5" />
-              {showQr ? "Hide QRs" : "Show QRs"}
-            </Button>
+            {q.data.role === "admin" && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2 text-xs"
+                onClick={() => setShowQr((s) => !s)}
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                {showQr ? "Hide QRs" : "Show QRs"}
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -259,7 +246,7 @@ function AdminPortalDemo() {
         </div>
       </div>
 
-      {showQr && (
+      {q.data.role === "admin" && showQr && (
         <div className="mx-auto max-w-3xl px-4 pt-4">
           <PortalQrCards />
         </div>
