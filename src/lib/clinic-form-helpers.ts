@@ -125,10 +125,13 @@ export function extractCoordsFromMapUrl(url: string): { lat: number; lng: number
   const trimmed = url.trim();
   if (!trimmed) return null;
 
+  // Prefer exact place pin (!3d/!4d) over viewport center (@lat,lng),
+  // and also accept raw "lat, lng" coordinates copied directly from Google Maps.
   const patterns = [
-    /[?&](?:query|q|ll)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/i,
-    /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+    /^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/,
     /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+    /[?&](?:query|q|ll|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/i,
+    /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
   ];
 
   for (const re of patterns) {

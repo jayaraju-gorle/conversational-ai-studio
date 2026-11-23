@@ -18,8 +18,10 @@ export function PublicSiteHeader({ current }: { current?: "web-agent" }) {
               Live demo
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex">
-            <Link to={user ? "/playground" : "/auth"}>{user ? "Playground" : "Sign in"}</Link>
+          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <Link to={user ? "/businesses" : "/auth"}>
+              {user ? "Manage Businesses" : "Sign in"}
+            </Link>
           </Button>
           <Button asChild size="sm" className="min-h-10">
             <a href="/#get-started">Get started</a>
@@ -58,10 +60,10 @@ export function PublicSiteFooter() {
               Studio demo
             </Link>
             <Link
-              to={user ? "/playground" : "/auth"}
+              to={user ? "/businesses" : "/auth"}
               className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
             >
-              {user ? "Playground" : "Sign in"}
+              {user ? "Manage Businesses" : "Sign in"}
             </Link>
           </div>
         </div>
