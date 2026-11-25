@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, QrCode } from "lucide-react";
+import { Copy, ExternalLink, QrCode, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PortalQrPanel } from "@/components/clinic/PortalQrPanel";
 import { getClinicAdminKey } from "@/lib/portal.functions";
@@ -15,6 +16,7 @@ export function BusinessPortalLinks({
   portalToken?: string;
 }) {
   const [showQr, setShowQr] = useState(false);
+  const [showAi, setShowAi] = useState(false);
   const getKey = useServerFn(getClinicAdminKey);
   const admin = useQuery({
     queryKey: ["clinic-admin-key", clinicId],
@@ -89,7 +91,55 @@ export function BusinessPortalLinks({
             </Button>
           </>
         )}
+        <Button
+          type="button"
+          variant={showAi ? "secondary" : "outline"}
+          onClick={() => setShowAi((s) => !s)}
+        >
+          <Sparkles className="h-4 w-4" />
+          {showAi ? "Hide AI Channels" : "AI Chatbots (ChatGPT / Claude)"}
+        </Button>
       </div>
+      {showAi && (
+        <div className="max-w-2xl space-y-2.5 rounded-2xl border border-border bg-card p-4 text-xs shadow-sm">
+          <div>
+            <p className="font-semibold text-foreground">
+              Connect ChatGPT, Claude, Gemini &amp; AI Search
+            </p>
+            <p className="mt-0.5 text-muted-foreground">
+              Use these public endpoints to connect Claude (MCP), ChatGPT Custom GPTs (OpenAPI),
+              and AI search crawlers directly to this clinic&apos;s booking portal.
+            </p>
+          </div>
+          {[
+            { label: "Claude / ChatGPT MCP Server", url: `${origin}/api/public/mcp` },
+            { label: "ChatGPT Actions (OpenAPI 3.1)", url: `${origin}/api/public/openapi.json` },
+            { label: "AI Discovery Manifest (llms.txt)", url: `${origin}/llms.txt` },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2"
+            >
+              <div className="min-w-0">
+                <p className="font-medium text-foreground">{item.label}</p>
+                <p className="truncate font-mono text-[11px] text-muted-foreground">{item.url}</p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void navigator.clipboard.writeText(item.url);
+                  toast.success(`${item.label} URL copied`);
+                }}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copy
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
       {showQr && adminUrl && staffUrl && (
         <div className="max-w-2xl pt-2">
           <PortalQrPanel

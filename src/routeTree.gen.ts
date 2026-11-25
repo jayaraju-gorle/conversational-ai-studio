@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AdminPortalRouteImport } from './routes/admin-portal'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as VirtualReceptionistRouteImport } from './routes/virtual-receptionist'
 import { Route as WebAgentRouteImport } from './routes/web-agent'
@@ -33,15 +34,20 @@ import { Route as WebAgentIdRouteImport } from './routes/web-agent_.$id'
 import { Route as AuthenticatedClinicsNewRouteImport } from './routes/_authenticated/clinics.new'
 import { Route as AuthenticatedHistoryIdRouteImport } from './routes/_authenticated/history.$id'
 import { Route as ApiPublicAssistantRouteImport } from './routes/api/public/assistant'
+import { Route as ApiPublicClinicsRouteImport } from './routes/api/public/clinics'
+import { Route as ApiPublicMcpRouteImport } from './routes/api/public/mcp'
+import { Route as ApiPublicOpenapiDotjsonRouteImport } from './routes/api/public/openapi[.]json'
 import { Route as ApiPublicRatesRouteImport } from './routes/api/public/rates'
 import { Route as AuthenticatedClinicsIdIndexRouteImport } from './routes/_authenticated/clinics.$id.index'
 import { Route as AuthenticatedClinicsIdEditRouteImport } from './routes/_authenticated/clinics.$id.edit'
 import { Route as ApiBolnaV1ModelsRouteImport } from './routes/api/bolna/v1/models'
 import { Route as ApiPublicBolnaCallerRouteImport } from './routes/api/public/bolna/caller'
+import { Route as ApiPublicClinicsIdRouteImport } from './routes/api/public/clinics_.$id'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiBolnaV1ChatCompletionsRouteImport } from './routes/api/bolna/v1/chat/completions'
 import { Route as ApiPublicBolnaV1ModelsRouteImport } from './routes/api/public/bolna/v1/models'
+import { Route as ApiPublicClinicsIdAppointmentsRouteImport } from './routes/api/public/clinics_.$id_.appointments'
 import { Route as ApiPublicBolnaV1ChatCompletionsRouteImport } from './routes/api/public/bolna/v1/chat/completions'
 
 const IndexRoute = IndexRouteImport.update({
@@ -66,6 +72,11 @@ const AuthRoute = AuthRouteImport.update({
 const DemoRoute = DemoRouteImport.update({
   id: '/demo',
   path: '/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -164,6 +175,21 @@ const ApiPublicAssistantRoute = ApiPublicAssistantRouteImport.update({
   path: '/api/public/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicClinicsRoute = ApiPublicClinicsRouteImport.update({
+  id: '/api/public/clinics',
+  path: '/api/public/clinics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMcpRoute = ApiPublicMcpRouteImport.update({
+  id: '/api/public/mcp',
+  path: '/api/public/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOpenapiDotjsonRoute = ApiPublicOpenapiDotjsonRouteImport.update({
+  id: '/api/public/openapi.json',
+  path: '/api/public/openapi.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRatesRoute = ApiPublicRatesRouteImport.update({
   id: '/api/public/rates',
   path: '/api/public/rates',
@@ -191,6 +217,11 @@ const ApiPublicBolnaCallerRoute = ApiPublicBolnaCallerRouteImport.update({
   path: '/api/public/bolna/caller',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicClinicsIdRoute = ApiPublicClinicsIdRouteImport.update({
+  id: '/api/public/clinics_/$id',
+  path: '/api/public/clinics/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWhatsappWebhookRoute =
   ApiPublicWhatsappWebhookRouteImport.update({
     id: '/api/public/whatsapp/webhook',
@@ -214,6 +245,12 @@ const ApiPublicBolnaV1ModelsRoute = ApiPublicBolnaV1ModelsRouteImport.update({
   path: '/api/public/bolna/v1/models',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicClinicsIdAppointmentsRoute =
+  ApiPublicClinicsIdAppointmentsRouteImport.update({
+    id: '/api/public/clinics_/$id_/appointments',
+    path: '/api/public/clinics/$id/appointments',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicBolnaV1ChatCompletionsRoute =
   ApiPublicBolnaV1ChatCompletionsRouteImport.update({
     id: '/api/public/bolna/v1/chat/completions',
@@ -226,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/admin-portal': typeof AdminPortalRoute
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
@@ -245,15 +283,20 @@ export interface FileRoutesByFullPath {
   '/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
+  '/api/public/clinics': typeof ApiPublicClinicsRoute
+  '/api/public/mcp': typeof ApiPublicMcpRoute
+  '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/rates': typeof ApiPublicRatesRoute
   '/clinics/$id/edit': typeof AuthenticatedClinicsIdEditRoute
   '/api/bolna/v1/models': typeof ApiBolnaV1ModelsRoute
   '/api/public/bolna/caller': typeof ApiPublicBolnaCallerRoute
+  '/api/public/clinics/$id': typeof ApiPublicClinicsIdRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/clinics/$id/': typeof AuthenticatedClinicsIdIndexRoute
   '/api/bolna/v1/chat/completions': typeof ApiBolnaV1ChatCompletionsRoute
   '/api/public/bolna/v1/models': typeof ApiPublicBolnaV1ModelsRoute
+  '/api/public/clinics/$id/appointments': typeof ApiPublicClinicsIdAppointmentsRoute
   '/api/public/bolna/v1/chat/completions': typeof ApiPublicBolnaV1ChatCompletionsRoute
 }
 export interface FileRoutesByTo {
@@ -261,6 +304,7 @@ export interface FileRoutesByTo {
   '/admin-portal': typeof AdminPortalRoute
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
@@ -280,15 +324,20 @@ export interface FileRoutesByTo {
   '/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
+  '/api/public/clinics': typeof ApiPublicClinicsRoute
+  '/api/public/mcp': typeof ApiPublicMcpRoute
+  '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/rates': typeof ApiPublicRatesRoute
   '/clinics/$id/edit': typeof AuthenticatedClinicsIdEditRoute
   '/api/bolna/v1/models': typeof ApiBolnaV1ModelsRoute
   '/api/public/bolna/caller': typeof ApiPublicBolnaCallerRoute
+  '/api/public/clinics/$id': typeof ApiPublicClinicsIdRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/clinics/$id': typeof AuthenticatedClinicsIdIndexRoute
   '/api/bolna/v1/chat/completions': typeof ApiBolnaV1ChatCompletionsRoute
   '/api/public/bolna/v1/models': typeof ApiPublicBolnaV1ModelsRoute
+  '/api/public/clinics/$id/appointments': typeof ApiPublicClinicsIdAppointmentsRoute
   '/api/public/bolna/v1/chat/completions': typeof ApiPublicBolnaV1ChatCompletionsRoute
 }
 export interface FileRoutesById {
@@ -298,6 +347,7 @@ export interface FileRoutesById {
   '/admin-portal': typeof AdminPortalRoute
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
@@ -317,15 +367,20 @@ export interface FileRoutesById {
   '/_authenticated/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/_authenticated/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/public/assistant': typeof ApiPublicAssistantRoute
+  '/api/public/clinics': typeof ApiPublicClinicsRoute
+  '/api/public/mcp': typeof ApiPublicMcpRoute
+  '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
   '/api/public/rates': typeof ApiPublicRatesRoute
   '/_authenticated/clinics/$id/edit': typeof AuthenticatedClinicsIdEditRoute
   '/api/bolna/v1/models': typeof ApiBolnaV1ModelsRoute
   '/api/public/bolna/caller': typeof ApiPublicBolnaCallerRoute
+  '/api/public/clinics_/$id': typeof ApiPublicClinicsIdRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/clinics/$id/': typeof AuthenticatedClinicsIdIndexRoute
   '/api/bolna/v1/chat/completions': typeof ApiBolnaV1ChatCompletionsRoute
   '/api/public/bolna/v1/models': typeof ApiPublicBolnaV1ModelsRoute
+  '/api/public/clinics_/$id_/appointments': typeof ApiPublicClinicsIdAppointmentsRoute
   '/api/public/bolna/v1/chat/completions': typeof ApiPublicBolnaV1ChatCompletionsRoute
 }
 export interface FileRouteTypes {
@@ -335,6 +390,7 @@ export interface FileRouteTypes {
     | '/admin-portal'
     | '/auth'
     | '/demo'
+    | '/llms.txt'
     | '/sitemap.xml'
     | '/virtual-receptionist'
     | '/web-agent'
@@ -354,15 +410,20 @@ export interface FileRouteTypes {
     | '/clinics/new'
     | '/history/$id'
     | '/api/public/assistant'
+    | '/api/public/clinics'
+    | '/api/public/mcp'
+    | '/api/public/openapi.json'
     | '/api/public/rates'
     | '/clinics/$id/edit'
     | '/api/bolna/v1/models'
     | '/api/public/bolna/caller'
+    | '/api/public/clinics/$id'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
     | '/clinics/$id/'
     | '/api/bolna/v1/chat/completions'
     | '/api/public/bolna/v1/models'
+    | '/api/public/clinics/$id/appointments'
     | '/api/public/bolna/v1/chat/completions'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -370,6 +431,7 @@ export interface FileRouteTypes {
     | '/admin-portal'
     | '/auth'
     | '/demo'
+    | '/llms.txt'
     | '/sitemap.xml'
     | '/virtual-receptionist'
     | '/web-agent'
@@ -389,15 +451,20 @@ export interface FileRouteTypes {
     | '/clinics/new'
     | '/history/$id'
     | '/api/public/assistant'
+    | '/api/public/clinics'
+    | '/api/public/mcp'
+    | '/api/public/openapi.json'
     | '/api/public/rates'
     | '/clinics/$id/edit'
     | '/api/bolna/v1/models'
     | '/api/public/bolna/caller'
+    | '/api/public/clinics/$id'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
     | '/clinics/$id'
     | '/api/bolna/v1/chat/completions'
     | '/api/public/bolna/v1/models'
+    | '/api/public/clinics/$id/appointments'
     | '/api/public/bolna/v1/chat/completions'
   id:
     | '__root__'
@@ -406,6 +473,7 @@ export interface FileRouteTypes {
     | '/admin-portal'
     | '/auth'
     | '/demo'
+    | '/llms.txt'
     | '/sitemap.xml'
     | '/virtual-receptionist'
     | '/web-agent'
@@ -425,15 +493,20 @@ export interface FileRouteTypes {
     | '/_authenticated/clinics/new'
     | '/_authenticated/history/$id'
     | '/api/public/assistant'
+    | '/api/public/clinics'
+    | '/api/public/mcp'
+    | '/api/public/openapi.json'
     | '/api/public/rates'
     | '/_authenticated/clinics/$id/edit'
     | '/api/bolna/v1/models'
     | '/api/public/bolna/caller'
+    | '/api/public/clinics_/$id'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
     | '/_authenticated/clinics/$id/'
     | '/api/bolna/v1/chat/completions'
     | '/api/public/bolna/v1/models'
+    | '/api/public/clinics_/$id_/appointments'
     | '/api/public/bolna/v1/chat/completions'
   fileRoutesById: FileRoutesById
 }
@@ -443,6 +516,7 @@ export interface RootRouteChildren {
   AdminPortalRoute: typeof AdminPortalRoute
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   VirtualReceptionistRoute: typeof VirtualReceptionistRoute
   WebAgentRoute: typeof WebAgentRoute
@@ -455,13 +529,18 @@ export interface RootRouteChildren {
   PortalTokenRoute: typeof PortalTokenRoute
   WebAgentIdRoute: typeof WebAgentIdRoute
   ApiPublicAssistantRoute: typeof ApiPublicAssistantRoute
+  ApiPublicClinicsRoute: typeof ApiPublicClinicsRoute
+  ApiPublicMcpRoute: typeof ApiPublicMcpRoute
+  ApiPublicOpenapiDotjsonRoute: typeof ApiPublicOpenapiDotjsonRoute
   ApiPublicRatesRoute: typeof ApiPublicRatesRoute
   ApiBolnaV1ModelsRoute: typeof ApiBolnaV1ModelsRoute
   ApiPublicBolnaCallerRoute: typeof ApiPublicBolnaCallerRoute
+  ApiPublicClinicsIdRoute: typeof ApiPublicClinicsIdRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiBolnaV1ChatCompletionsRoute: typeof ApiBolnaV1ChatCompletionsRoute
   ApiPublicBolnaV1ModelsRoute: typeof ApiPublicBolnaV1ModelsRoute
+  ApiPublicClinicsIdAppointmentsRoute: typeof ApiPublicClinicsIdAppointmentsRoute
   ApiPublicBolnaV1ChatCompletionsRoute: typeof ApiPublicBolnaV1ChatCompletionsRoute
 }
 
@@ -500,6 +579,13 @@ declare module '@tanstack/react-router' {
       path: '/demo'
       fullPath: '/demo'
       preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -635,6 +721,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/clinics': {
+      id: '/api/public/clinics'
+      path: '/api/public/clinics'
+      fullPath: '/api/public/clinics'
+      preLoaderRoute: typeof ApiPublicClinicsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mcp': {
+      id: '/api/public/mcp'
+      path: '/api/public/mcp'
+      fullPath: '/api/public/mcp'
+      preLoaderRoute: typeof ApiPublicMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/openapi.json': {
+      id: '/api/public/openapi.json'
+      path: '/api/public/openapi.json'
+      fullPath: '/api/public/openapi.json'
+      preLoaderRoute: typeof ApiPublicOpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/rates': {
       id: '/api/public/rates'
       path: '/api/public/rates'
@@ -670,6 +777,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBolnaCallerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/clinics_/$id': {
+      id: '/api/public/clinics_/$id'
+      path: '/api/public/clinics/$id'
+      fullPath: '/api/public/clinics/$id'
+      preLoaderRoute: typeof ApiPublicClinicsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whatsapp/webhook': {
       id: '/api/public/whatsapp/webhook'
       path: '/api/public/whatsapp/webhook'
@@ -696,6 +810,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/bolna/v1/models'
       fullPath: '/api/public/bolna/v1/models'
       preLoaderRoute: typeof ApiPublicBolnaV1ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/clinics_/$id_/appointments': {
+      id: '/api/public/clinics_/$id_/appointments'
+      path: '/api/public/clinics/$id/appointments'
+      fullPath: '/api/public/clinics/$id/appointments'
+      preLoaderRoute: typeof ApiPublicClinicsIdAppointmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/bolna/v1/chat/completions': {
@@ -750,6 +871,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminPortalRoute: AdminPortalRoute,
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   VirtualReceptionistRoute: VirtualReceptionistRoute,
   WebAgentRoute: WebAgentRoute,
@@ -762,13 +884,18 @@ const rootRouteChildren: RootRouteChildren = {
   PortalTokenRoute: PortalTokenRoute,
   WebAgentIdRoute: WebAgentIdRoute,
   ApiPublicAssistantRoute: ApiPublicAssistantRoute,
+  ApiPublicClinicsRoute: ApiPublicClinicsRoute,
+  ApiPublicMcpRoute: ApiPublicMcpRoute,
+  ApiPublicOpenapiDotjsonRoute: ApiPublicOpenapiDotjsonRoute,
   ApiPublicRatesRoute: ApiPublicRatesRoute,
   ApiBolnaV1ModelsRoute: ApiBolnaV1ModelsRoute,
   ApiPublicBolnaCallerRoute: ApiPublicBolnaCallerRoute,
+  ApiPublicClinicsIdRoute: ApiPublicClinicsIdRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiBolnaV1ChatCompletionsRoute: ApiBolnaV1ChatCompletionsRoute,
   ApiPublicBolnaV1ModelsRoute: ApiPublicBolnaV1ModelsRoute,
+  ApiPublicClinicsIdAppointmentsRoute: ApiPublicClinicsIdAppointmentsRoute,
   ApiPublicBolnaV1ChatCompletionsRoute: ApiPublicBolnaV1ChatCompletionsRoute,
 }
 export const routeTree = rootRouteImport
