@@ -20,7 +20,7 @@ jobs:
           path: source
           persist-credentials: false
 
-      - name: Build staging branch on top of production main
+      - name: Mirror source while preserving production secrets
         env:
           SYNC_PAT: ${{ secrets.SYNC_PAT }}
           SOURCE_SHA: ${{ github.sha }}
@@ -33,14 +33,47 @@ jobs:
           cd target
           git config user.name "staging-sync[bot]"
           git config user.email "staging-sync@users.noreply.github.com"
-          git checkout -B staging
-          # Replace all tracked content with the staging project's files (keep .git).
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          rsync -a --exclude .git ../source/ ./
+
+          # Continue the existing staging branch so a normal push is sufficient.
+          if git ls-remote --exit-code --heads origin staging >/dev/null 2>&1; then
+            git fetch origin staging
+            git checkout -B staging origin/staging
+          else
+            git checkout -B staging origin/main
+          fi
+
+          # Mirror source files without replacing or deleting environment files and credentials.
+          rsync -a --delete --checksum \
+            --exclude .git \
+            --exclude .env \
+            --exclude '.env.*' \
+            --exclude .secrets \
+            --exclude '.secrets.*' \
+            --exclude '*.pem' \
+            --exclude '*.key' \
+            --exclude '*.p12' \
+            --exclude '*.pfx' \
+            --exclude '*credentials*.json' \
+            --exclude '*service-account*.json' \
+            ../source/ ./
+
+          # Production main is authoritative for protected config, even if staging has older copies.
+          git ls-tree -r --name-only origin/main |
+            while IFS= read -r file; do
+              case "$file" in
+                .env|.env.*|*/.env|*/.env.*|\
+                .secrets|.secrets.*|*/.secrets|*/.secrets.*|\
+                *.pem|*.key|*.p12|*.pfx|\
+                *credentials*.json|*service-account*.json)
+                  git checkout origin/main -- "$file"
+                  ;;
+              esac
+            done
+
           git add -A
           if git diff --cached --quiet; then
-            echo "No differences from production main."
+            echo "No differences from production staging."
           else
             git commit -m "Sync staging project (conversational-ai-studio-staging@${SOURCE_SHA})"
           fi
-          git push --force origin staging
+          git push origin staging

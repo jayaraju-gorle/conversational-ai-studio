@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
@@ -42,26 +42,51 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const completingSignIn = useRef(false);
+
+  const finishSignIn = useCallback(async (reportMissingSession = false) => {
+    if (completingSignIn.current) return;
+    completingSignIn.current = true;
+    try {
+      // A signed-out visitor simply has no session yet; that is not an error.
+      const { data: sessionData } = await supabase.auth.getSession();
+      const { data, error } = sessionData.session
+        ? await supabase.auth.getUser()
+        : { data: { user: null }, error: null };
+      if (error && error.name !== "AuthSessionMissingError") throw error;
+      if (!data.user) {
+        if (reportMissingSession) {
+          toast.error("Google sign-in completed, but your session could not be restored. Please try again.");
+        }
+        return;
+      }
+      setRedirecting(true);
+      // Profile creation is idempotent, including for accounts created before profiles existed.
+      const { error: profileError } = await supabase.from("profiles").upsert(
+        { user_id: data.user.id },
+        { onConflict: "user_id", ignoreDuplicates: true },
+      );
+      if (profileError) throw profileError;
+      await navigate({ to: safeNext(next) });
+    } catch (err) {
+      setRedirecting(false);
+      toast.error(err instanceof Error ? err.message : "Sign-in could not be completed. Please try again.");
+    } finally {
+      completingSignIn.current = false;
+    }
+  }, [next, navigate]);
 
   useEffect(() => {
     let active = true;
-    let navigating = false;
-    async function onSignedIn() {
-      if (navigating) return;
-      const { data } = await supabase.auth.getUser();
-      if (!active || !data.user) return;
-      navigating = true;
-      setRedirecting(true);
-      // Profile creation is idempotent, including for accounts created before profiles existed.
-      await supabase.from("profiles").upsert({ user_id: data.user.id }, { onConflict: "user_id", ignoreDuplicates: true });
-      if (active) navigate({ to: safeNext(next) });
-    }
-    void onSignedIn();
+    const onSignedIn = () => {
+      if (active) void finishSignIn();
+    };
+    onSignedIn();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) void onSignedIn();
+      if (event === "SIGNED_IN" && session) onSignedIn();
     });
     return () => { active = false; data.subscription.unsubscribe(); };
-  }, [next, navigate]);
+  }, [finishSignIn]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -90,7 +115,9 @@ function AuthPage() {
     setGoogleBusy(true);
     try {
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
-      if (result.error) toast.error(result.error.message ?? "Google sign-in failed");
+      if (result.redirected) return;
+      if (result.error) throw result.error;
+      await finishSignIn(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Google sign-in failed");
     } finally {
