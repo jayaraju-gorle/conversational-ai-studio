@@ -1,31 +1,78 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
+import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export function PublicSiteHeader({ current }: { current?: "web-agent" }) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        toast.error("Couldn't sign out. Please try again.");
+        return;
+      }
+      queryClient.clear();
+      toast.success("Signed out");
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6">
         <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold">
           <Logo className="h-6 w-6 shrink-0" />
           <span className="truncate text-sm sm:text-base">Conversational Flows Studio</span>
         </Link>
-        <nav aria-label="Primary" className="flex shrink-0 items-center gap-1">
-          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+        <nav aria-label="Primary" className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex">
             <Link to="/web-agent" aria-current={current === "web-agent" ? "page" : undefined}>
               Live demo
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-            <Link to={user ? "/businesses" : "/auth"}>
-              {user ? "Manage Businesses" : "Sign in"}
-            </Link>
-          </Button>
-          <Button asChild size="sm" className="min-h-10">
-            <a href="/#get-started">Get started</a>
-          </Button>
+          {user ? (
+            <>
+              <Button asChild variant="ghost" size="sm" className="min-h-10 px-2.5 sm:px-3">
+                <Link to="/businesses">
+                  <span className="sm:hidden">Businesses</span>
+                  <span className="hidden sm:inline">Manage Businesses</span>
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-10 px-2.5 sm:px-3"
+                aria-label="Sign out"
+                title="Sign out"
+                loading={signingOut}
+                onClick={() => void handleSignOut()}
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Sign out</span>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild variant="ghost" size="sm" className="min-h-10 px-2.5 sm:px-3">
+                <Link to="/auth">Sign in</Link>
+              </Button>
+              <Button asChild size="sm" className="min-h-10 px-3 sm:px-4">
+                <a href="/#get-started">Get started</a>
+              </Button>
+            </>
+          )}
         </nav>
       </div>
     </header>
@@ -40,6 +87,18 @@ const FOOTER_LINKS = [
 
 export function PublicSiteFooter() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Couldn't sign out. Please try again.");
+      return;
+    }
+    queryClient.clear();
+    toast.success("Signed out");
+  };
+
   return (
     <footer className="border-t border-border">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-28 pt-10 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] sm:px-6">
@@ -65,6 +124,16 @@ export function PublicSiteFooter() {
             >
               {user ? "Manage Businesses" : "Sign in"}
             </Link>
+            {user && (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="inline-flex min-h-11 items-center gap-1.5 text-muted-foreground hover:text-foreground"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign out
+              </button>
+            )}
           </div>
         </div>
         <nav aria-label="Solutions" className="min-w-0">
