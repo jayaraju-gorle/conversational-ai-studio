@@ -48,8 +48,12 @@ function AuthPage() {
     if (completingSignIn.current) return;
     completingSignIn.current = true;
     try {
-      const { data, error } = await supabase.auth.getUser();
-      if (error) throw error;
+      // A signed-out visitor simply has no session yet; that is not an error.
+      const { data: sessionData } = await supabase.auth.getSession();
+      const { data, error } = sessionData.session
+        ? await supabase.auth.getUser()
+        : { data: { user: null }, error: null };
+      if (error && error.name !== "AuthSessionMissingError") throw error;
       if (!data.user) {
         if (reportMissingSession) {
           toast.error("Google sign-in completed, but your session could not be restored. Please try again.");
