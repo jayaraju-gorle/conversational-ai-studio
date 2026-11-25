@@ -49,7 +49,7 @@ export function PublicSiteFooter() {
             <p className="text-sm font-medium">Conversational Flows Studio</p>
           </div>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
-            A done-for-you 24/7 appointment assistant for clinics — on your phone line, WhatsApp,
+            A done-for-you 24/7 AI appointment assistant for clinics — on your phone line, WhatsApp,
             and website.
           </p>
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
