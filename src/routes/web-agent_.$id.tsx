@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WebAgentStorefront } from "@/components/WebAgentStorefront";
+import { buildClinicJsonLd } from "@/lib/ai-booking";
 import { getClinicPublicInfo } from "@/lib/portal.functions";
 
 export const Route = createFileRoute("/web-agent_/$id")({
@@ -38,6 +39,16 @@ export const Route = createFileRoute("/web-agent_/$id")({
         { name: "twitter:card", content: "summary_large_image" },
       ],
       links: [{ rel: "canonical", href: url }],
+      ...(loaderData
+        ? {
+            scripts: [
+              {
+                type: "application/ld+json",
+                children: JSON.stringify(buildClinicJsonLd(loaderData, url)),
+              },
+            ],
+          }
+        : {}),
     };
   },
   component: DedicatedWebAgentPage,
