@@ -21,6 +21,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VirtualReceptionistRouteImport } from './routes/virtual-receptionist'
 import { Route as WebAgentRouteImport } from './routes/web-agent'
 import { Route as WhatsappAppointmentBookingRouteImport } from './routes/whatsapp-appointment-booking'
+import { Route as DotwellKnownOpenaiAppsChallengeRouteImport } from './routes/[.]well-known/openai-apps-challenge'
 import { Route as AuthenticatedBusinessesRouteImport } from './routes/_authenticated/businesses'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/leads'
@@ -111,6 +112,12 @@ const WhatsappAppointmentBookingRoute =
   WhatsappAppointmentBookingRouteImport.update({
     id: '/whatsapp-appointment-booking',
     path: '/whatsapp-appointment-booking',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownOpenaiAppsChallengeRoute =
+  DotwellKnownOpenaiAppsChallengeRouteImport.update({
+    id: '/.well-known/openai-apps-challenge',
+    path: '/.well-known/openai-apps-challenge',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AuthenticatedBusinessesRoute = AuthenticatedBusinessesRouteImport.update({
@@ -288,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
+  '/.well-known/openai-apps-challenge': typeof DotwellKnownOpenaiAppsChallengeRoute
   '/businesses': typeof AuthenticatedBusinessesRoute
   '/history': typeof AuthenticatedHistoryRouteWithChildren
   '/leads': typeof AuthenticatedLeadsRoute
@@ -332,6 +340,7 @@ export interface FileRoutesByTo {
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
+  '/.well-known/openai-apps-challenge': typeof DotwellKnownOpenaiAppsChallengeRoute
   '/businesses': typeof AuthenticatedBusinessesRoute
   '/history': typeof AuthenticatedHistoryRouteWithChildren
   '/leads': typeof AuthenticatedLeadsRoute
@@ -378,6 +387,7 @@ export interface FileRoutesById {
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
+  '/.well-known/openai-apps-challenge': typeof DotwellKnownOpenaiAppsChallengeRoute
   '/_authenticated/businesses': typeof AuthenticatedBusinessesRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRouteWithChildren
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
@@ -424,6 +434,7 @@ export interface FileRouteTypes {
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
+    | '/.well-known/openai-apps-challenge'
     | '/businesses'
     | '/history'
     | '/leads'
@@ -468,6 +479,7 @@ export interface FileRouteTypes {
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
+    | '/.well-known/openai-apps-challenge'
     | '/businesses'
     | '/history'
     | '/leads'
@@ -513,6 +525,7 @@ export interface FileRouteTypes {
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
+    | '/.well-known/openai-apps-challenge'
     | '/_authenticated/businesses'
     | '/_authenticated/history'
     | '/_authenticated/leads'
@@ -559,6 +572,7 @@ export interface RootRouteChildren {
   VirtualReceptionistRoute: typeof VirtualReceptionistRoute
   WebAgentRoute: typeof WebAgentRoute
   WhatsappAppointmentBookingRoute: typeof WhatsappAppointmentBookingRoute
+  DotwellKnownOpenaiAppsChallengeRoute: typeof DotwellKnownOpenaiAppsChallengeRoute
   ApiLlmRoute: typeof ApiLlmRoute
   ApiProvidersRoute: typeof ApiProvidersRoute
   ApiSttRoute: typeof ApiSttRoute
@@ -667,6 +681,13 @@ declare module '@tanstack/react-router' {
       path: '/whatsapp-appointment-booking'
       fullPath: '/whatsapp-appointment-booking'
       preLoaderRoute: typeof WhatsappAppointmentBookingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/openai-apps-challenge': {
+      id: '/.well-known/openai-apps-challenge'
+      path: '/.well-known/openai-apps-challenge'
+      fullPath: '/.well-known/openai-apps-challenge'
+      preLoaderRoute: typeof DotwellKnownOpenaiAppsChallengeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/businesses': {
@@ -938,6 +959,7 @@ const rootRouteChildren: RootRouteChildren = {
   VirtualReceptionistRoute: VirtualReceptionistRoute,
   WebAgentRoute: WebAgentRoute,
   WhatsappAppointmentBookingRoute: WhatsappAppointmentBookingRoute,
+  DotwellKnownOpenaiAppsChallengeRoute: DotwellKnownOpenaiAppsChallengeRoute,
   ApiLlmRoute: ApiLlmRoute,
   ApiProvidersRoute: ApiProvidersRoute,
   ApiSttRoute: ApiSttRoute,
