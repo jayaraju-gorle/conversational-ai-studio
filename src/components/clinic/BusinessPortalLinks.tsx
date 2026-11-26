@@ -165,9 +165,17 @@ export function BusinessPortalLinks({
         </div>
       )}
       {showQr && adminUrl && staffUrl && (
-        <div className="max-w-2xl pt-2">
+        <div className="max-w-3xl pt-2">
           <PortalQrPanel
             cards={[
+              {
+                key: "patient",
+                role: "patient",
+                title: "Patient Booking QR",
+                subtitle: "Print for reception, posters & visiting cards (book 24/7)",
+                url: seoBookingUrl,
+                openLabel: "Open Booking",
+              },
               {
                 key: "admin",
                 role: "admin",

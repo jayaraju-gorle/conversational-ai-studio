@@ -259,6 +259,11 @@ function AdminPortalDemo() {
         conversations={q.data.conversations}
         details={q.data.role === "admin" ? displayDetails : null}
         shortCode={q.data.role === "admin" ? (localShortCode ?? q.data.shortCode) : null}
+        bookingUrl={
+          q.data.role === "admin"
+            ? `${typeof window !== "undefined" ? window.location.origin : "https://conversationalaistudio.online"}/web-agent`
+            : null
+        }
         onStatusChange={async (id, status) => {
           if (id.startsWith("demo-")) {
             setSampleRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
