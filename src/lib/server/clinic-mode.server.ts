@@ -14,6 +14,7 @@ import {
   receptionistAudience,
   toClinicInput,
 } from "@/lib/clinic";
+import { extractClinicCodeFromSlug } from "@/lib/ai-booking";
 
 // Shared clinic receptionist mode for Mira on WhatsApp and the website chat.
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
@@ -43,15 +44,30 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function resolveClinicByIdOrCode(db: Db, idOrCode: string) {
   const trimmed = idOrCode.trim();
   if (!trimmed) return null;
-  const query = db
+  const cols =
+    "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code";
+  if (UUID_RE.test(trimmed)) {
+    const { data } = await db.from("clinics").select(cols).eq("id", trimmed).maybeSingle();
+    return data ?? null;
+  }
+  const direct = await db
     .from("clinics")
-    .select(
-      "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code",
-    );
-  const { data } = UUID_RE.test(trimmed)
-    ? await query.eq("id", trimmed).maybeSingle()
-    : await query.eq("test_code", trimmed.toUpperCase()).maybeSingle();
-  return data ?? null;
+    .select(cols)
+    .eq("test_code", trimmed.toUpperCase())
+    .maybeSingle();
+  if (direct.data) return direct.data;
+
+  // Support SEO booking slugs like "hanvis-kondapur-dental-hospital-hanvi".
+  const candidate = extractClinicCodeFromSlug(trimmed);
+  if (candidate && candidate.toUpperCase() !== trimmed.toUpperCase()) {
+    const bySlugCode = await db
+      .from("clinics")
+      .select(cols)
+      .eq("test_code", candidate.toUpperCase())
+      .maybeSingle();
+    if (bySlugCode.data) return bySlugCode.data;
+  }
+  return null;
 }
 
 export async function loadClinicSession(

@@ -237,7 +237,12 @@ function Dashboard() {
         </div>
       </div>
 
-      <BusinessPortalLinks clinicId={id} {...(clinic.data.portal_token ? { portalToken: clinic.data.portal_token } : {})} />
+      <BusinessPortalLinks
+        clinicId={id}
+        clinicName={clinic.data.name}
+        {...(clinic.data.test_code ? { shortCode: clinic.data.test_code } : {})}
+        {...(clinic.data.portal_token ? { portalToken: clinic.data.portal_token } : {})}
+      />
       {isAdmin && <BusinessAdmins clinicId={id} />}
 
       {isAdmin && <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">

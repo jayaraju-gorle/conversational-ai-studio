@@ -16,6 +16,8 @@ export const Route = createFileRoute("/api/public/mcp")({
           protocol: "MCP (Streamable HTTP JSON-RPC 2.0)",
           endpoint: `${origin}/api/public/mcp`,
           openapi: `${origin}/api/public/openapi.json`,
+          privacy_policy_url: `${origin}/privacy`,
+          terms_of_service_url: `${origin}/terms`,
           tools: ["search_clinics", "get_clinic_details", "book_clinic_appointment"],
         });
       },

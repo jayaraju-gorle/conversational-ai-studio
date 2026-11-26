@@ -2,17 +2,22 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Copy, ExternalLink, QrCode, Sparkles } from "lucide-react";
+import { Copy, ExternalLink, MapPin, QrCode, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PortalQrPanel } from "@/components/clinic/PortalQrPanel";
+import { buildClinicSlug } from "@/lib/ai-booking";
 import { getClinicAdminKey } from "@/lib/portal.functions";
 
 export function BusinessPortalLinks({
   clinicId,
+  clinicName,
+  shortCode,
   portalToken,
 }: {
   clinicId: string;
+  clinicName?: string;
+  shortCode?: string;
   portalToken?: string;
 }) {
   const [showQr, setShowQr] = useState(false);
@@ -33,6 +38,10 @@ export function BusinessPortalLinks({
   const staffUrl = portalToken ? `${origin}/portal/${portalToken}` : null;
   const adminUrl =
     portalToken && admin.data?.adminKey ? `${staffUrl}?admin=${admin.data.adminKey}` : null;
+  const seoBookingUrl =
+    clinicName && shortCode
+      ? `${origin}/c/${encodeURIComponent(buildClinicSlug(clinicName, shortCode))}`
+      : `${origin}/web-agent/${encodeURIComponent(shortCode || clinicId)}`;
 
   return (
     <section
@@ -93,6 +102,19 @@ export function BusinessPortalLinks({
         )}
         <Button
           type="button"
+          variant="outline"
+          onClick={() => {
+            void navigator.clipboard.writeText(seoBookingUrl);
+            toast.success(
+              "Google Maps & WhatsApp booking link copied — paste into Google Business Profile ('Booking link').",
+            );
+          }}
+        >
+          <MapPin className="h-4 w-4" />
+          Copy Google Maps booking link
+        </Button>
+        <Button
+          type="button"
           variant={showAi ? "secondary" : "outline"}
           onClick={() => setShowAi((s) => !s)}
         >
@@ -104,17 +126,20 @@ export function BusinessPortalLinks({
         <div className="max-w-2xl space-y-2.5 rounded-2xl border border-border bg-card p-4 text-xs shadow-sm">
           <div>
             <p className="font-semibold text-foreground">
-              Connect ChatGPT, Claude, Gemini &amp; AI Search
+              Connect ChatGPT, Claude, Gemini &amp; Google Maps
             </p>
             <p className="mt-0.5 text-muted-foreground">
-              Use these public endpoints to connect Claude (MCP), ChatGPT Custom GPTs (OpenAPI),
-              and AI search crawlers directly to this clinic&apos;s booking portal.
+              Add the SEO booking link to the clinic&apos;s Google Business Profile &amp; WhatsApp,
+              and use the MCP / OpenAPI endpoints for ChatGPT and Claude plugins.
             </p>
           </div>
           {[
-            { label: "Claude / ChatGPT MCP Server", url: `${origin}/api/public/mcp` },
-            { label: "ChatGPT Actions (OpenAPI 3.1)", url: `${origin}/api/public/openapi.json` },
+            { label: "Google Maps & WhatsApp Booking Link (SEO)", url: seoBookingUrl },
+            { label: "ChatGPT / Claude MCP Server", url: `${origin}/api/public/mcp` },
+            { label: "OpenAPI 3.1 Spec", url: `${origin}/api/public/openapi.json` },
             { label: "AI Discovery Manifest (llms.txt)", url: `${origin}/llms.txt` },
+            { label: "Privacy Policy (OpenAI submission)", url: `${origin}/privacy` },
+            { label: "Terms of Service (OpenAI submission)", url: `${origin}/terms` },
           ].map((item) => (
             <div
               key={item.label}

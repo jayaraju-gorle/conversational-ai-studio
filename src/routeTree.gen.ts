@@ -15,7 +15,9 @@ import { Route as AdminPortalRouteImport } from './routes/admin-portal'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VirtualReceptionistRouteImport } from './routes/virtual-receptionist'
 import { Route as WebAgentRouteImport } from './routes/web-agent'
 import { Route as WhatsappAppointmentBookingRouteImport } from './routes/whatsapp-appointment-booking'
@@ -28,6 +30,7 @@ import { Route as ApiLlmRouteImport } from './routes/api/llm'
 import { Route as ApiProvidersRouteImport } from './routes/api/providers'
 import { Route as ApiSttRouteImport } from './routes/api/stt'
 import { Route as ApiTtsRouteImport } from './routes/api/tts'
+import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as EmbedAssistantRouteImport } from './routes/embed.assistant'
 import { Route as PortalTokenRouteImport } from './routes/portal.$token'
 import { Route as WebAgentIdRouteImport } from './routes/web-agent_.$id'
@@ -79,9 +82,19 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VirtualReceptionistRoute = VirtualReceptionistRouteImport.update({
@@ -143,6 +156,11 @@ const ApiSttRoute = ApiSttRouteImport.update({
 const ApiTtsRoute = ApiTtsRouteImport.update({
   id: '/api/tts',
   path: '/api/tts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CSlugRoute = CSlugRouteImport.update({
+  id: '/c/$slug',
+  path: '/c/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmbedAssistantRoute = EmbedAssistantRouteImport.update({
@@ -264,7 +282,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
@@ -277,6 +297,7 @@ export interface FileRoutesByFullPath {
   '/api/providers': typeof ApiProvidersRoute
   '/api/stt': typeof ApiSttRoute
   '/api/tts': typeof ApiTtsRoute
+  '/c/$slug': typeof CSlugRoute
   '/embed/assistant': typeof EmbedAssistantRoute
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent/$id': typeof WebAgentIdRoute
@@ -305,7 +326,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
@@ -318,6 +341,7 @@ export interface FileRoutesByTo {
   '/api/providers': typeof ApiProvidersRoute
   '/api/stt': typeof ApiSttRoute
   '/api/tts': typeof ApiTtsRoute
+  '/c/$slug': typeof CSlugRoute
   '/embed/assistant': typeof EmbedAssistantRoute
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent/$id': typeof WebAgentIdRoute
@@ -348,7 +372,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
@@ -361,6 +387,7 @@ export interface FileRoutesById {
   '/api/providers': typeof ApiProvidersRoute
   '/api/stt': typeof ApiSttRoute
   '/api/tts': typeof ApiTtsRoute
+  '/c/$slug': typeof CSlugRoute
   '/embed/assistant': typeof EmbedAssistantRoute
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent_/$id': typeof WebAgentIdRoute
@@ -391,7 +418,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/llms.txt'
+    | '/privacy'
     | '/sitemap.xml'
+    | '/terms'
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
@@ -404,6 +433,7 @@ export interface FileRouteTypes {
     | '/api/providers'
     | '/api/stt'
     | '/api/tts'
+    | '/c/$slug'
     | '/embed/assistant'
     | '/portal/$token'
     | '/web-agent/$id'
@@ -432,7 +462,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/llms.txt'
+    | '/privacy'
     | '/sitemap.xml'
+    | '/terms'
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
@@ -445,6 +477,7 @@ export interface FileRouteTypes {
     | '/api/providers'
     | '/api/stt'
     | '/api/tts'
+    | '/c/$slug'
     | '/embed/assistant'
     | '/portal/$token'
     | '/web-agent/$id'
@@ -474,7 +507,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/llms.txt'
+    | '/privacy'
     | '/sitemap.xml'
+    | '/terms'
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
@@ -487,6 +522,7 @@ export interface FileRouteTypes {
     | '/api/providers'
     | '/api/stt'
     | '/api/tts'
+    | '/c/$slug'
     | '/embed/assistant'
     | '/portal/$token'
     | '/web-agent_/$id'
@@ -517,7 +553,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
   VirtualReceptionistRoute: typeof VirtualReceptionistRoute
   WebAgentRoute: typeof WebAgentRoute
   WhatsappAppointmentBookingRoute: typeof WhatsappAppointmentBookingRoute
@@ -525,6 +563,7 @@ export interface RootRouteChildren {
   ApiProvidersRoute: typeof ApiProvidersRoute
   ApiSttRoute: typeof ApiSttRoute
   ApiTtsRoute: typeof ApiTtsRoute
+  CSlugRoute: typeof CSlugRoute
   EmbedAssistantRoute: typeof EmbedAssistantRoute
   PortalTokenRoute: typeof PortalTokenRoute
   WebAgentIdRoute: typeof WebAgentIdRoute
@@ -588,11 +627,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/virtual-receptionist': {
@@ -677,6 +730,13 @@ declare module '@tanstack/react-router' {
       path: '/api/tts'
       fullPath: '/api/tts'
       preLoaderRoute: typeof ApiTtsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/c/$slug': {
+      id: '/c/$slug'
+      path: '/c/$slug'
+      fullPath: '/c/$slug'
+      preLoaderRoute: typeof CSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/embed/assistant': {
@@ -872,7 +932,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
   VirtualReceptionistRoute: VirtualReceptionistRoute,
   WebAgentRoute: WebAgentRoute,
   WhatsappAppointmentBookingRoute: WhatsappAppointmentBookingRoute,
@@ -880,6 +942,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProvidersRoute: ApiProvidersRoute,
   ApiSttRoute: ApiSttRoute,
   ApiTtsRoute: ApiTtsRoute,
+  CSlugRoute: CSlugRoute,
   EmbedAssistantRoute: EmbedAssistantRoute,
   PortalTokenRoute: PortalTokenRoute,
   WebAgentIdRoute: WebAgentIdRoute,
