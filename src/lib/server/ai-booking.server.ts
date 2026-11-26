@@ -12,16 +12,23 @@ type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supab
 
 export const PUBLIC_API_CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Session-Id",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version",
 };
 
-export function publicJson(body: unknown, status = 200) {
+export function publicJson(
+  body: unknown,
+  status = 200,
+  extraHeaders?: Record<string, string>,
+) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       ...PUBLIC_API_CORS_HEADERS,
+      ...(extraHeaders ?? {}),
     },
   });
 }
@@ -256,36 +263,90 @@ type JsonRpcRequest = {
   params?: Record<string, unknown>;
 };
 
-export async function handleMcpPost(request: Request): Promise<Response> {
-  const origin = siteOrigin(request);
-  const body = (await request.json().catch(() => null)) as JsonRpcRequest | null;
+const SUPPORTED_MCP_VERSIONS = new Set([
+  "2024-11-05",
+  "2025-03-26",
+  "2025-06-18",
+  "2025-11-25",
+]);
+
+function negotiateMcpVersion(requested: unknown): string {
+  if (typeof requested === "string" && SUPPORTED_MCP_VERSIONS.has(requested)) {
+    return requested;
+  }
+  return "2025-03-26";
+}
+
+async function processMcpMessage(
+  origin: string,
+  body: JsonRpcRequest,
+): Promise<{
+  isNotification: boolean;
+  payload?: Record<string, unknown>;
+  negotiatedVersion?: string;
+}> {
   if (!body || typeof body !== "object" || typeof body.method !== "string") {
-    return publicJson(
-      { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid JSON-RPC request" } },
-      400,
-    );
+    return {
+      isNotification: false,
+      payload: {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "Invalid JSON-RPC request" },
+      },
+    };
   }
 
-  const id = body.id ?? null;
-  const ok = (result: unknown) => publicJson({ jsonrpc: "2.0", id, result });
-  const err = (code: number, message: string, status = 200) =>
-    publicJson({ jsonrpc: "2.0", id, error: { code, message } }, status);
-
-  if (body.method === "notifications/initialized") {
-    return new Response(null, { status: 202, headers: PUBLIC_API_CORS_HEADERS });
+  // Per JSON-RPC 2.0 & MCP Streamable HTTP spec, notifications have no id and return 202 Accepted.
+  if (body.method.startsWith("notifications/") || body.id === undefined) {
+    return { isNotification: true };
   }
+
+  const id = body.id;
+  const ok = (result: unknown, negotiatedVersion?: string) => ({
+    isNotification: false,
+    payload: { jsonrpc: "2.0", id, result },
+    ...(negotiatedVersion ? { negotiatedVersion } : {}),
+  });
+  const err = (code: number, message: string) => ({
+    isNotification: false,
+    payload: { jsonrpc: "2.0", id, error: { code, message } },
+  });
+
   if (body.method === "ping") {
     return ok({});
   }
   if (body.method === "initialize") {
-    return ok({
-      protocolVersion: "2025-03-26",
-      capabilities: { tools: {} },
-      serverInfo: { name: "conversational-ai-studio-clinics", version: "1.0.0" },
-    });
+    const version = negotiateMcpVersion(body.params?.["protocolVersion"]);
+    return ok(
+      {
+        protocolVersion: version,
+        capabilities: {
+          tools: { listChanged: false },
+          resources: { subscribe: false, listChanged: false },
+          prompts: { listChanged: false },
+        },
+        serverInfo: {
+          name: "conversational-ai-studio-clinics",
+          title: "Clinic Appointment Assistant",
+          version: "1.0.2",
+        },
+        instructions:
+          "Use search_clinics to find clinics, get_clinic_details to verify doctors, fees, and hours, and book_clinic_appointment to submit appointment requests.",
+      },
+      version,
+    );
   }
   if (body.method === "tools/list") {
     return ok({ tools: MCP_TOOLS });
+  }
+  if (body.method === "resources/list") {
+    return ok({ resources: [] });
+  }
+  if (body.method === "resources/templates/list") {
+    return ok({ resourceTemplates: [] });
+  }
+  if (body.method === "prompts/list") {
+    return ok({ prompts: [] });
   }
   if (body.method === "tools/call") {
     const params = body.params ?? {};
@@ -331,6 +392,54 @@ export async function handleMcpPost(request: Request): Promise<Response> {
   }
 
   return err(-32601, `Method not found: ${body.method}`);
+}
+
+export async function handleMcpPost(request: Request): Promise<Response> {
+  const origin = siteOrigin(request);
+  const raw = await request.json().catch(() => null);
+  if (!raw || typeof raw !== "object") {
+    return publicJson(
+      { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid JSON-RPC request" } },
+      400,
+    );
+  }
+
+  const incomingSession = request.headers.get("mcp-session-id") ?? request.headers.get("Mcp-Session-Id");
+  const sessionId =
+    incomingSession ||
+    (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `mcp-${Date.now()}`);
+
+  if (Array.isArray(raw)) {
+    const results = await Promise.all(
+      raw.map((item) => processMcpMessage(origin, item as JsonRpcRequest)),
+    );
+    const payloads = results.filter((r) => !r.isNotification && r.payload).map((r) => r.payload);
+    if (payloads.length === 0) {
+      return new Response(null, {
+        status: 202,
+        headers: { ...PUBLIC_API_CORS_HEADERS, "Mcp-Session-Id": sessionId },
+      });
+    }
+    const negotiated = results.find((r) => r.negotiatedVersion)?.negotiatedVersion;
+    return publicJson(payloads, 200, {
+      "Mcp-Session-Id": sessionId,
+      ...(negotiated ? { "MCP-Protocol-Version": negotiated } : {}),
+    });
+  }
+
+  const single = await processMcpMessage(origin, raw as JsonRpcRequest);
+  if (single.isNotification) {
+    return new Response(null, {
+      status: 202,
+      headers: { ...PUBLIC_API_CORS_HEADERS, "Mcp-Session-Id": sessionId },
+    });
+  }
+  return publicJson(single.payload, 200, {
+    "Mcp-Session-Id": sessionId,
+    ...(single.negotiatedVersion ? { "MCP-Protocol-Version": single.negotiatedVersion } : {}),
+  });
 }
 
 export async function buildLlmsTxt(origin: string): Promise<string> {

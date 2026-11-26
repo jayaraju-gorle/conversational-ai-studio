@@ -90,4 +90,46 @@ describe("ai-booking helpers", () => {
     expect(buildClinicSlug("Aura Health Clinic", "AURA")).toBe("aura-health-clinic-aura");
     expect(extractClinicCodeFromSlug("HANVI")).toBe("HANVI");
   });
+
+  it("handles full MCP Streamable HTTP discovery lifecycle (initialize, tools/list, resources/list, prompts/list)", async () => {
+    const { handleMcpPost } = await import("./server/ai-booking.server");
+    const post = (body: unknown, sessionId?: string) =>
+      handleMcpPost(
+        new Request("https://conversationalaistudio.online/api/public/mcp", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json, text/event-stream",
+            ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
+          },
+          body: JSON.stringify(body),
+        }),
+      );
+
+    const initRes = await post({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "openai", version: "1.0" } },
+    });
+    expect(initRes.status).toBe(200);
+    const sid = initRes.headers.get("Mcp-Session-Id");
+    expect(sid).toBeTruthy();
+    const initJson = (await initRes.json()) as { result: { protocolVersion: string } };
+    expect(initJson.result.protocolVersion).toBe("2025-06-18");
+
+    const notifRes = await post({ jsonrpc: "2.0", method: "notifications/initialized" }, sid ?? undefined);
+    expect(notifRes.status).toBe(202);
+
+    const [toolsRes, resourcesRes, templatesRes, promptsRes] = await Promise.all([
+      post({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }, sid ?? undefined),
+      post({ jsonrpc: "2.0", id: 3, method: "resources/list", params: {} }, sid ?? undefined),
+      post({ jsonrpc: "2.0", id: 4, method: "resources/templates/list", params: {} }, sid ?? undefined),
+      post({ jsonrpc: "2.0", id: 5, method: "prompts/list", params: {} }, sid ?? undefined),
+    ]);
+    expect(((await toolsRes.json()) as { result: { tools: unknown[] } }).result.tools).toHaveLength(3);
+    expect(((await resourcesRes.json()) as { result: { resources: unknown[] } }).result.resources).toEqual([]);
+    expect(((await templatesRes.json()) as { result: { resourceTemplates: unknown[] } }).result.resourceTemplates).toEqual([]);
+    expect(((await promptsRes.json()) as { result: { prompts: unknown[] } }).result.prompts).toEqual([]);
+  });
 });
