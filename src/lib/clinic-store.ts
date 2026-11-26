@@ -108,12 +108,40 @@ export async function saveClinic(
     scenario_id: scenarioId,
     updated_at: new Date().toISOString(),
   };
+  let savedId: string;
   if (existing) {
     const { error } = await supabase.from("clinics").update(row).eq("id", existing.id);
     if (error) throw error;
-    return existing.id;
+    savedId = existing.id;
+  } else {
+    const { data, error } = await supabase
+      .from("clinics")
+      .insert({ ...row, owner_id: userId })
+      .select("id")
+      .single();
+    if (error) throw error;
+    savedId = data.id;
   }
-  const { data, error } = await supabase.from("clinics").insert({ ...row, owner_id: userId }).select("id").single();
-  if (error) throw error;
-  return data.id;
+
+  // Fire-and-forget IndexNow ping on production so Bing & ChatGPT Search index new/updated clinics fast.
+  if (
+    !publicSample &&
+    typeof window !== "undefined" &&
+    window.location.hostname === "conversationalaistudio.online"
+  ) {
+    void import("@/lib/portal.functions")
+      .then(({ pingClinicIndexNow }) =>
+        pingClinicIndexNow({
+          data: {
+            clinicId: savedId,
+            name: clean.name,
+            ...(nextCode ? { shortCode: nextCode } : {}),
+            origin: window.location.origin,
+          },
+        }),
+      )
+      .catch(() => undefined);
+  }
+
+  return savedId;
 }

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AdminPortalRouteImport } from './routes/admin-portal'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRouteImport } from './routes/c4a9e27f8b314d609a5e1f2c8d7b3a41[.]txt'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -73,6 +74,12 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute =
+  C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRouteImport.update({
+    id: '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt',
+    path: '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const DemoRoute = DemoRouteImport.update({
   id: '/demo',
   path: '/demo',
@@ -287,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin-portal': typeof AdminPortalRoute
   '/auth': typeof AuthRoute
+  '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -332,6 +340,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin-portal': typeof AdminPortalRoute
   '/auth': typeof AuthRoute
+  '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -379,6 +388,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/admin-portal': typeof AdminPortalRoute
   '/auth': typeof AuthRoute
+  '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -426,6 +436,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin-portal'
     | '/auth'
+    | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
     | '/llms.txt'
     | '/privacy'
@@ -471,6 +482,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin-portal'
     | '/auth'
+    | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
     | '/llms.txt'
     | '/privacy'
@@ -517,6 +529,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/admin-portal'
     | '/auth'
+    | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
     | '/llms.txt'
     | '/privacy'
@@ -564,6 +577,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AdminPortalRoute: typeof AdminPortalRoute
   AuthRoute: typeof AuthRoute
+  C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute: typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   DemoRoute: typeof DemoRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -625,6 +639,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': {
+      id: '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
+      path: '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
+      fullPath: '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
+      preLoaderRoute: typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo': {
@@ -951,6 +972,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AdminPortalRoute: AdminPortalRoute,
   AuthRoute: AuthRoute,
+  C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute:
+    C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute,
   DemoRoute: DemoRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   PrivacyRoute: PrivacyRoute,

@@ -193,6 +193,7 @@ export const savePortalClinic = createServerFn({ method: "POST" })
         adminKey: z.string().regex(/^[a-f0-9]{64}$/),
         clinic: ClinicUpdateSchema,
         shortCode: z.string().max(20).optional(),
+        origin: z.string().max(200).optional(),
       })
       .parse(d),
   )
@@ -223,7 +224,62 @@ export const savePortalClinic = createServerFn({ method: "POST" })
           ? `Assistant code ${nextCode} is already in use.`
           : "Couldn't save clinic details.",
       );
-    return { ok: true, clinic: clean, shortCode: nextCode ?? clinic.test_code };
+    const finalCode = nextCode ?? clinic.test_code;
+    if (clinic.id !== PUBLIC_SAMPLE_BUSINESS_ID) {
+      const { buildClinicIndexNowUrls, submitUrlsToIndexNow } = await import(
+        "@/lib/server/indexnow.server"
+      );
+      void submitUrlsToIndexNow(
+        buildClinicIndexNowUrls({ id: clinic.id, name: clean.name, shortCode: finalCode }),
+        { requestOrigin: data.origin ?? null },
+      );
+    }
+    return { ok: true, clinic: clean, shortCode: finalCode };
+  });
+
+export const pingClinicIndexNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        clinicId: z.string().uuid(),
+        name: z.string().trim().min(1).max(200),
+        shortCode: z.string().max(40).optional(),
+        origin: z.string().max(200).optional(),
+        force: z.boolean().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    if (data.clinicId === PUBLIC_SAMPLE_BUSINESS_ID) {
+      return { ok: true, skipped: true, urls: [] as string[] };
+    }
+    let resolvedName = data.name;
+    let resolvedCode: string | null = data.shortCode ?? null;
+    if (!resolvedCode && process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: row } = await supabaseAdmin
+        .from("clinics")
+        .select("name,test_code")
+        .eq("id", data.clinicId)
+        .maybeSingle();
+      if (row) {
+        resolvedName = row.name || resolvedName;
+        resolvedCode = row.test_code ?? null;
+      }
+    }
+    const { buildClinicIndexNowUrls, submitUrlsToIndexNow } = await import(
+      "@/lib/server/indexnow.server"
+    );
+    const urls = buildClinicIndexNowUrls({
+      id: data.clinicId,
+      name: resolvedName,
+      shortCode: resolvedCode,
+    });
+    return submitUrlsToIndexNow(urls, {
+      requestOrigin: data.origin ?? null,
+      ...(data.force ? { force: true } : {}),
+    });
   });
 
 export const getClinicAdminKey = createServerFn({ method: "POST" })

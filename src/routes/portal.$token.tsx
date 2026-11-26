@@ -193,7 +193,13 @@ function Portal() {
           isAdminView && admin
             ? async (clinic, shortCode) => {
                 await saveDetails({
-                  data: { token, adminKey: admin, clinic, ...(shortCode ? { shortCode } : {}) },
+                  data: {
+                    token,
+                    adminKey: admin,
+                    clinic,
+                    ...(shortCode ? { shortCode } : {}),
+                    origin,
+                  },
                 });
                 await qc.invalidateQueries({ queryKey: ["portal", token] });
               }

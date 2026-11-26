@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Copy, ExternalLink, MapPin, QrCode, Sparkles } from "lucide-react";
+import { Copy, ExternalLink, MapPin, QrCode, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PortalQrPanel } from "@/components/clinic/PortalQrPanel";
 import { buildClinicSlug } from "@/lib/ai-booking";
-import { getClinicAdminKey } from "@/lib/portal.functions";
+import { getClinicAdminKey, pingClinicIndexNow } from "@/lib/portal.functions";
 
 export function BusinessPortalLinks({
   clinicId,
@@ -22,7 +22,9 @@ export function BusinessPortalLinks({
 }) {
   const [showQr, setShowQr] = useState(false);
   const [showAi, setShowAi] = useState(false);
+  const [pingingIndexNow, setPingingIndexNow] = useState(false);
   const getKey = useServerFn(getClinicAdminKey);
+  const pingIndexNow = useServerFn(pingClinicIndexNow);
   const admin = useQuery({
     queryKey: ["clinic-admin-key", clinicId],
     enabled: Boolean(portalToken),
@@ -162,6 +164,49 @@ export function BusinessPortalLinks({
               </Button>
             </div>
           ))}
+          {clinicName && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-primary/5 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="font-medium text-foreground">Instant AI Search Indexing (IndexNow)</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Auto-pings Bing, ChatGPT Search &amp; Copilot whenever clinic details are saved.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                loading={pingingIndexNow}
+                loadingLabel="Pinging…"
+                onClick={async () => {
+                  setPingingIndexNow(true);
+                  try {
+                    const res = await pingIndexNow({
+                      data: {
+                        clinicId,
+                        name: clinicName,
+                        ...(shortCode ? { shortCode } : {}),
+                        origin,
+                        force: true,
+                      },
+                    });
+                    if (res.ok) {
+                      toast.success("Submitted clinic booking URL to IndexNow (Bing / ChatGPT Search)");
+                    } else {
+                      toast.error(res.reason || "IndexNow ping failed.");
+                    }
+                  } catch {
+                    toast.error("Couldn't reach IndexNow right now.");
+                  } finally {
+                    setPingingIndexNow(false);
+                  }
+                }}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Ping IndexNow
+              </Button>
+            </div>
+          )}
         </div>
       )}
       {showQr && adminUrl && staffUrl && (
