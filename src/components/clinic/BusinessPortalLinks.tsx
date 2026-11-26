@@ -38,10 +38,9 @@ export function BusinessPortalLinks({
   const staffUrl = portalToken ? `${origin}/portal/${portalToken}` : null;
   const adminUrl =
     portalToken && admin.data?.adminKey ? `${staffUrl}?admin=${admin.data.adminKey}` : null;
-  const seoBookingUrl =
-    clinicName && shortCode
-      ? `${origin}/c/${encodeURIComponent(buildClinicSlug(clinicName, shortCode))}`
-      : `${origin}/web-agent/${encodeURIComponent(shortCode || clinicId)}`;
+  const bookingSlug =
+    clinicName && shortCode ? buildClinicSlug(clinicName, shortCode) : shortCode || clinicId;
+  const seoBookingUrl = `${origin}/c/${encodeURIComponent(bookingSlug)}`;
 
   return (
     <section
@@ -54,12 +53,12 @@ export function BusinessPortalLinks({
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline">
           <Link
-            to="/web-agent/$id"
-            params={{ id: clinicId }}
+            to="/c/$slug"
+            params={{ slug: bookingSlug }}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <ExternalLink className="h-4 w-4" /> Web demo portal
+            <ExternalLink className="h-4 w-4" /> Booking portal
           </Link>
         </Button>
         {portalToken && (
@@ -106,12 +105,12 @@ export function BusinessPortalLinks({
           onClick={() => {
             void navigator.clipboard.writeText(seoBookingUrl);
             toast.success(
-              "Google Maps & WhatsApp booking link copied — paste into Google Business Profile ('Booking link').",
+              "Booking link copied — paste into Google Business Profile ('Booking link') or WhatsApp Business.",
             );
           }}
         >
           <MapPin className="h-4 w-4" />
-          Copy Google Maps booking link
+          Copy booking link
         </Button>
         <Button
           type="button"

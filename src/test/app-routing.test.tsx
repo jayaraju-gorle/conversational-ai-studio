@@ -79,10 +79,17 @@ describe("App routing", () => {
     expect(matches.some((match) => match.routeId.startsWith("/_authenticated"))).toBe(false);
   });
 
-  it("loads a dedicated clinic web-agent storefront route without an authenticated parent", async () => {
+  it("loads the SEO clinic booking route without an authenticated parent", async () => {
+    const matches = await loadAt("/c/hanvis-kondapur-dental-hospital-hanvi");
+    expect(failedMatches(matches)).toEqual([]);
+    expect(matches.some((match) => match.routeId === "/c/$slug")).toBe(true);
+    expect(matches.some((match) => match.routeId.startsWith("/_authenticated"))).toBe(false);
+  });
+
+  it("redirects legacy /web-agent/:id links to the canonical /c/:slug booking route", async () => {
     const matches = await loadAt("/web-agent/HANVI");
     expect(failedMatches(matches)).toEqual([]);
-    expect(matches.some((match) => match.routeId === "/web-agent_/$id")).toBe(true);
+    expect(matches.some((match) => match.routeId === "/c/$slug")).toBe(true);
     expect(matches.some((match) => match.routeId.startsWith("/_authenticated"))).toBe(false);
   });
 });
