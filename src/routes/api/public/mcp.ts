@@ -9,7 +9,14 @@ export const Route = createFileRoute("/api/public/mcp")({
         return publicCorsPreflight();
       },
       GET: async ({ request }) => {
-        const { publicJson, siteOrigin } = await import("@/lib/server/ai-booking.server");
+        const { PUBLIC_API_CORS_HEADERS, publicJson, siteOrigin } = await import(
+          "@/lib/server/ai-booking.server"
+        );
+        // Per MCP Streamable HTTP spec, return 405 when a client specifically requests an SSE stream on GET.
+        const accept = (request.headers.get("accept") ?? "").toLowerCase();
+        if (accept.includes("text/event-stream") && !accept.includes("application/json")) {
+          return new Response(null, { status: 405, headers: PUBLIC_API_CORS_HEADERS });
+        }
         const origin = siteOrigin(request);
         return publicJson({
           name: "conversational-ai-studio-clinics",
@@ -24,6 +31,10 @@ export const Route = createFileRoute("/api/public/mcp")({
       POST: async ({ request }) => {
         const { handleMcpPost } = await import("@/lib/server/ai-booking.server");
         return handleMcpPost(request);
+      },
+      DELETE: async () => {
+        const { PUBLIC_API_CORS_HEADERS } = await import("@/lib/server/ai-booking.server");
+        return new Response(null, { status: 204, headers: PUBLIC_API_CORS_HEADERS });
       },
     },
   },
