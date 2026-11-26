@@ -165,7 +165,7 @@ export function BusinessPortalLinks({
         </div>
       )}
       {showQr && adminUrl && staffUrl && (
-        <div className="max-w-2xl pt-2">
+        <div className="max-w-3xl pt-2">
           <PortalQrPanel
             cards={[
               {
