@@ -119,6 +119,18 @@ export function PublicSiteFooter() {
               Studio demo
             </Link>
             <Link
+              to="/privacy"
+              className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+            >
+              Privacy
+            </Link>
+            <Link
+              to="/terms"
+              className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+            >
+              Terms
+            </Link>
+            <Link
               to={user ? "/businesses" : "/auth"}
               className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
             >

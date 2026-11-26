@@ -41,6 +41,30 @@ export function normalizeAiChannel(source?: string): string {
   return "AI Assistant";
 }
 
+export function buildClinicSlug(name: string, shortCode: string): string {
+  const code = shortCode
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+  const namePart = name
+    .trim()
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (!namePart) return code || "clinic";
+  if (!code) return namePart;
+  if (namePart === code || namePart.endsWith(`-${code}`)) return namePart;
+  return `${namePart}-${code}`;
+}
+
+export function extractClinicCodeFromSlug(slugOrId: string): string {
+  const trimmed = slugOrId.trim();
+  if (!trimmed) return "";
+  const parts = trimmed.split("-").filter(Boolean);
+  return parts.length > 1 ? (parts[parts.length - 1] ?? trimmed) : trimmed;
+}
+
 export function buildClinicJsonLd(
   clinic: ClinicInput & { id: string; shortCode: string },
   pageUrl: string,
@@ -150,6 +174,11 @@ export function buildOpenApiSpec(origin: string) {
       version: "1.0.0",
       description:
         "Search clinics, inspect doctors, consultation fees, opening hours, FAQs, and book appointment requests directly into the clinic's staff portal.",
+      termsOfService: `${base}/terms`,
+      contact: {
+        name: "Conversational Flows Studio",
+        url: base,
+      },
     },
     servers: [{ url: base }],
     paths: {

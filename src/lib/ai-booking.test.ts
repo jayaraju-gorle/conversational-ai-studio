@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildClinicJsonLd,
+  buildClinicSlug,
   buildOpenApiSpec,
+  extractClinicCodeFromSlug,
   normalizeAiChannel,
   PublicAppointmentInputSchema,
 } from "./ai-booking";
@@ -73,10 +75,19 @@ describe("ai-booking helpers", () => {
   it("builds a valid OpenAPI 3.1 spec with search, details, and booking endpoints", () => {
     const spec = buildOpenApiSpec("https://conversationalaistudio.online");
     expect(spec.openapi).toBe("3.1.0");
+    expect(spec.info.termsOfService).toBe("https://conversationalaistudio.online/terms");
     expect(Object.keys(spec.paths)).toEqual([
       "/api/public/clinics",
       "/api/public/clinics/{id}",
       "/api/public/clinics/{id}/appointments",
     ]);
+  });
+
+  it("builds SEO clinic slugs and extracts trailing short codes", () => {
+    const slug = buildClinicSlug("Hanvi's Kondapur Dental Hospital", "HANVI");
+    expect(slug).toBe("hanvis-kondapur-dental-hospital-hanvi");
+    expect(extractClinicCodeFromSlug(slug)).toBe("hanvi");
+    expect(buildClinicSlug("Aura Health Clinic", "AURA")).toBe("aura-health-clinic-aura");
+    expect(extractClinicCodeFromSlug("HANVI")).toBe("HANVI");
   });
 });

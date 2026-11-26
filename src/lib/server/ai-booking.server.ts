@@ -2,7 +2,11 @@ import { toClinicInput } from "@/lib/clinic";
 import { parseClinicNotes } from "@/lib/clinic-form-helpers";
 import type { ClinicRow } from "@/lib/clinic-store";
 import { resolveClinicByIdOrCode } from "@/lib/server/clinic-mode.server";
-import { normalizeAiChannel, PublicAppointmentInputSchema } from "@/lib/ai-booking";
+import {
+  buildClinicSlug,
+  normalizeAiChannel,
+  PublicAppointmentInputSchema,
+} from "@/lib/ai-booking";
 
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
@@ -70,14 +74,18 @@ export async function listPublicClinics(origin: string, query?: string) {
   return rows.map((row) => {
     const c = toClinicInput(row);
     const code = row.test_code || row.id;
+    const slug = buildClinicSlug(c.name, row.test_code || "");
     return {
       id: row.id,
       short_code: row.test_code,
+      slug,
       name: c.name,
       phone: c.phone,
       address: c.address,
       map_url: c.map_url,
-      booking_url: `${origin}/web-agent/${encodeURIComponent(code)}`,
+      booking_url: row.test_code
+        ? `${origin}/c/${encodeURIComponent(slug)}`
+        : `${origin}/web-agent/${encodeURIComponent(code)}`,
     };
   });
 }
@@ -90,9 +98,11 @@ export async function getPublicClinicDetails(origin: string, idOrCode: string) {
   const c = toClinicInput(row as unknown as ClinicRow);
   const { overview, faqs } = parseClinicNotes(c.notes);
   const code = row.test_code || row.id;
+  const slug = buildClinicSlug(c.name, row.test_code || "");
   return {
     id: row.id,
     short_code: row.test_code,
+    slug,
     name: c.name,
     phone: c.phone,
     emergency_phone: c.emergency_phone,
@@ -103,7 +113,9 @@ export async function getPublicClinicDetails(origin: string, idOrCode: string) {
     insurance: c.insurance,
     overview,
     faqs,
-    booking_url: `${origin}/web-agent/${encodeURIComponent(code)}`,
+    booking_url: row.test_code
+      ? `${origin}/c/${encodeURIComponent(slug)}`
+      : `${origin}/web-agent/${encodeURIComponent(code)}`,
     whatsapp_url: `https://wa.me/916302392274?text=${encodeURIComponent(`TRY ${code.toUpperCase()}`)}`,
   };
 }
@@ -151,6 +163,7 @@ export async function createPublicAppointment(origin: string, idOrCode: string, 
   }
 
   const code = clinic.test_code || clinic.id;
+  const slug = buildClinicSlug(clinic.name, clinic.test_code || "");
   return {
     ok: true as const,
     status: 201,
@@ -159,7 +172,9 @@ export async function createPublicAppointment(origin: string, idOrCode: string, 
     clinic_name: clinic.name,
     channel,
     status_label: data.status,
-    booking_url: `${origin}/web-agent/${encodeURIComponent(code)}`,
+    booking_url: clinic.test_code
+      ? `${origin}/c/${encodeURIComponent(slug)}`
+      : `${origin}/web-agent/${encodeURIComponent(code)}`,
     message: `Appointment request received for ${clinic.name}. The clinic front desk will confirm ${input.preferred_time} with ${input.patient_name} on ${input.phone}.`,
   };
 }
@@ -169,6 +184,13 @@ const MCP_TOOLS = [
     name: "search_clinics",
     description:
       "Search configured clinics by name, city, area, or specialty to get their clinic ID, short code, address, and booking URL.",
+    annotations: {
+      title: "Search clinics",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -184,6 +206,13 @@ const MCP_TOOLS = [
     name: "get_clinic_details",
     description:
       "Retrieve full clinic details including doctors, specialties, consultation fees, opening hours, address, Google Maps link, and FAQs.",
+    annotations: {
+      title: "Get clinic details",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: {
       type: "object",
       required: ["clinic_id"],
@@ -199,6 +228,13 @@ const MCP_TOOLS = [
     name: "book_clinic_appointment",
     description:
       "Submit a patient appointment request directly to the clinic's staff portal. Always confirm patient name, phone number, and preferred time within clinic hours before calling.",
+    annotations: {
+      title: "Book clinic appointment",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: {
       type: "object",
       required: ["clinic_id", "patient_name", "phone", "preferred_time"],

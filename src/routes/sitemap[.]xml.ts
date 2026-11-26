@@ -24,7 +24,9 @@ export const Route = createFileRoute("/sitemap.xml")({
         const clinicEntries = clinics
           .filter((c) => c.id !== PUBLIC_SAMPLE_BUSINESS_ID && (c.short_code || c.id))
           .map((c) => ({
-            path: `/web-agent/${encodeURIComponent(c.short_code || c.id)}`,
+            path: c.short_code
+              ? `/c/${encodeURIComponent(c.slug)}`
+              : `/web-agent/${encodeURIComponent(c.id)}`,
             priority: 0.8,
           }));
         const entries = [...staticEntries, ...clinicEntries];

@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WebAgentStorefront } from "@/components/WebAgentStorefront";
-import { buildClinicJsonLd } from "@/lib/ai-booking";
+import { buildClinicJsonLd, buildClinicSlug } from "@/lib/ai-booking";
 import { getClinicPublicInfo } from "@/lib/portal.functions";
 
 export const Route = createFileRoute("/web-agent_/$id")({
@@ -26,7 +26,12 @@ export const Route = createFileRoute("/web-agent_/$id")({
       ? loaderData?.notes?.trim() ||
         `Book appointments, check doctor timings, and chat 24/7 with ${clinicName}'s assistant.`
       : "The requested clinic storefront could not be found.";
-    const url = `https://conversationalaistudio.online/web-agent/${encodeURIComponent(params.id)}`;
+    const url =
+      loaderData && loaderData.shortCode
+        ? `https://conversationalaistudio.online/c/${encodeURIComponent(
+            buildClinicSlug(loaderData.name, loaderData.shortCode),
+          )}`
+        : `https://conversationalaistudio.online/web-agent/${encodeURIComponent(params.id)}`;
 
     return {
       meta: [
