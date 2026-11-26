@@ -73,8 +73,7 @@ export async function listPublicClinics(origin: string, query?: string) {
 
   return rows.map((row) => {
     const c = toClinicInput(row);
-    const code = row.test_code || row.id;
-    const slug = buildClinicSlug(c.name, row.test_code || "");
+    const slug = row.test_code ? buildClinicSlug(c.name, row.test_code) : row.id;
     return {
       id: row.id,
       short_code: row.test_code,
@@ -83,9 +82,7 @@ export async function listPublicClinics(origin: string, query?: string) {
       phone: c.phone,
       address: c.address,
       map_url: c.map_url,
-      booking_url: row.test_code
-        ? `${origin}/c/${encodeURIComponent(slug)}`
-        : `${origin}/web-agent/${encodeURIComponent(code)}`,
+      booking_url: `${origin}/c/${encodeURIComponent(slug)}`,
     };
   });
 }
@@ -98,7 +95,7 @@ export async function getPublicClinicDetails(origin: string, idOrCode: string) {
   const c = toClinicInput(row as unknown as ClinicRow);
   const { overview, faqs } = parseClinicNotes(c.notes);
   const code = row.test_code || row.id;
-  const slug = buildClinicSlug(c.name, row.test_code || "");
+  const slug = row.test_code ? buildClinicSlug(c.name, row.test_code) : row.id;
   return {
     id: row.id,
     short_code: row.test_code,
@@ -113,9 +110,7 @@ export async function getPublicClinicDetails(origin: string, idOrCode: string) {
     insurance: c.insurance,
     overview,
     faqs,
-    booking_url: row.test_code
-      ? `${origin}/c/${encodeURIComponent(slug)}`
-      : `${origin}/web-agent/${encodeURIComponent(code)}`,
+    booking_url: `${origin}/c/${encodeURIComponent(slug)}`,
     whatsapp_url: `https://wa.me/916302392274?text=${encodeURIComponent(`TRY ${code.toUpperCase()}`)}`,
   };
 }
@@ -162,8 +157,7 @@ export async function createPublicAppointment(origin: string, idOrCode: string, 
     return { ok: false as const, status: 500, error: "Could not save appointment request." };
   }
 
-  const code = clinic.test_code || clinic.id;
-  const slug = buildClinicSlug(clinic.name, clinic.test_code || "");
+  const slug = clinic.test_code ? buildClinicSlug(clinic.name, clinic.test_code) : clinic.id;
   return {
     ok: true as const,
     status: 201,
@@ -172,9 +166,7 @@ export async function createPublicAppointment(origin: string, idOrCode: string, 
     clinic_name: clinic.name,
     channel,
     status_label: data.status,
-    booking_url: clinic.test_code
-      ? `${origin}/c/${encodeURIComponent(slug)}`
-      : `${origin}/web-agent/${encodeURIComponent(code)}`,
+    booking_url: `${origin}/c/${encodeURIComponent(slug)}`,
     message: `Appointment request received for ${clinic.name}. The clinic front desk will confirm ${input.preferred_time} with ${input.patient_name} on ${input.phone}.`,
   };
 }
