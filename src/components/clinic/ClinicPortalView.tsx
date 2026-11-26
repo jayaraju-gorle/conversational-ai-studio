@@ -18,6 +18,7 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
   Trash2,
   UserCheck,
@@ -42,6 +43,8 @@ import {
   type StructuredAddress,
 } from "@/lib/clinic-form-helpers";
 import { ClinicMapPicker } from "@/components/clinic/ClinicMapPicker";
+import { BookingPageCard } from "@/components/clinic/BookingPageCard";
+import { ALLOWED_AI_CHANNELS } from "@/lib/ai-booking";
 import { cn } from "@/lib/utils";
 
 export type PortalRequest = {
@@ -101,6 +104,7 @@ function channelIcon(channel: string): LucideIcon {
   const c = channel.toLowerCase();
   if (c.includes("whatsapp")) return MessageCircle;
   if (c.includes("phone")) return Phone;
+  if ((ALLOWED_AI_CHANNELS as readonly string[]).includes(channel)) return Sparkles;
   return Globe;
 }
 
@@ -208,6 +212,7 @@ export function ClinicPortalView({
   onDeleteRequest,
   onSaveDetails,
   headerExtra,
+  bookingUrl,
 }: {
   clinicName: string;
   role: "admin" | "staff";
@@ -219,6 +224,8 @@ export function ClinicPortalView({
   onDeleteRequest?: ((id: string) => Promise<void>) | undefined;
   onSaveDetails?: ((clinic: ClinicInput, shortCode?: string) => Promise<void>) | undefined;
   headerExtra?: React.ReactNode;
+  /** Public patient booking page; shown to clinic admins only. */
+  bookingUrl?: string | null | undefined;
 }) {
   const [tab, setTab] = useState<PortalTab>("appointments");
   const [filter, setFilter] = useState<Filter>("new");
@@ -384,6 +391,10 @@ export function ClinicPortalView({
           ))}
         </section>
 
+        {role === "admin" && bookingUrl && (
+          <BookingPageCard url={bookingUrl} clinicName={clinicName} />
+        )}
+
         {/* Primary navigation */}
         <nav
           aria-label="Portal sections"
@@ -432,7 +443,7 @@ export function ClinicPortalView({
               <EmptyState
                 icon={CalendarCheck}
                 title={`No ${filter === "all" ? "" : FILTER_LABELS[filter].toLowerCase() + " "}appointment requests`}
-                text="Requests booked by patients via WhatsApp, phone or your website appear here instantly."
+                text="Requests booked by patients via WhatsApp, phone, your booking page or AI assistants like ChatGPT appear here instantly."
               />
             )}
             <ul className="space-y-3">

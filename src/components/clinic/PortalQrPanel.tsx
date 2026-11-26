@@ -1,12 +1,12 @@
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, ExternalLink, ShieldCheck, UserCheck } from "lucide-react";
+import { CalendarCheck, Copy, ExternalLink, ShieldCheck, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export type PortalQrCardItem = {
   key: string;
-  role: "admin" | "staff";
+  role: "admin" | "staff" | "patient";
   title: string;
   subtitle: string;
   url: string;
@@ -14,16 +14,22 @@ export type PortalQrCardItem = {
   openLabel: string;
 };
 
+const ROLE_ICONS = { admin: ShieldCheck, staff: UserCheck, patient: CalendarCheck } as const;
+
 export function PortalQrPanel({ cards }: { cards: PortalQrCardItem[] }) {
   return (
     <div
       className={cn(
         "grid gap-4",
-        cards.length > 1 ? "sm:grid-cols-2" : "mx-auto max-w-sm grid-cols-1",
+        cards.length > 2
+          ? "sm:grid-cols-2 lg:grid-cols-3"
+          : cards.length > 1
+            ? "sm:grid-cols-2"
+            : "mx-auto max-w-sm grid-cols-1",
       )}
     >
       {cards.map((item) => {
-        const Icon = item.role === "admin" ? ShieldCheck : UserCheck;
+        const Icon = ROLE_ICONS[item.role];
         return (
           <div
             key={item.key}

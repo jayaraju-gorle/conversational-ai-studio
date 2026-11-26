@@ -2,11 +2,12 @@ import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeftRight, QrCode } from "lucide-react";
+import { ArrowLeftRight, ExternalLink, QrCode } from "lucide-react";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { ClinicPortalView } from "@/components/clinic/ClinicPortalView";
 import { PortalQrPanel, type PortalQrCardItem } from "@/components/clinic/PortalQrPanel";
 import { Button } from "@/components/ui/button";
+import { buildClinicSlug } from "@/lib/ai-booking";
 import { getPortal, savePortalClinic, setPortalStatus } from "@/lib/portal.functions";
 
 export const Route = createFileRoute("/portal/$token")({
@@ -79,10 +80,26 @@ function Portal() {
       : "https://conversationalaistudio.online";
   const staffUrl = `${origin}/portal/${token}`;
   const adminUrl = admin ? `${staffUrl}?admin=${admin}` : null;
+  const bookingUrl =
+    isAdminView && q.data.shortCode
+      ? `${origin}/c/${encodeURIComponent(buildClinicSlug(q.data.clinic.name, q.data.shortCode))}`
+      : null;
 
   const qrCards: PortalQrCardItem[] =
     isAdminView && adminUrl
       ? [
+          ...(bookingUrl
+            ? [
+                {
+                  key: "patient",
+                  role: "patient" as const,
+                  title: "Patient Booking QR",
+                  subtitle: "Print for reception, posters & visiting cards (book 24/7)",
+                  url: bookingUrl,
+                  openLabel: "Open Booking",
+                },
+              ]
+            : []),
           {
             key: "admin",
             role: "admin",
@@ -113,6 +130,14 @@ function Portal() {
                 Clinic Portal · <span className="text-foreground">Admin view</span>
               </span>
               <div className="flex items-center gap-1.5">
+                {bookingUrl && (
+                  <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs">
+                    <a href={bookingUrl} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Booking page
+                    </a>
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="ghost"
@@ -159,6 +184,7 @@ function Portal() {
         conversations={q.data.conversations}
         details={q.data.details}
         shortCode={q.data.shortCode}
+        bookingUrl={bookingUrl}
         onStatusChange={async (id, status) => {
           await updateStatus({ data: { token, id, status } });
           await qc.invalidateQueries({ queryKey: ["portal", token] });
