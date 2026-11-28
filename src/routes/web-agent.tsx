@@ -5,9 +5,9 @@ import { WebAgentStorefront } from "@/components/WebAgentStorefront";
 import { getAuraPublicInfo } from "@/lib/portal.functions";
 
 const PAGE_URL = "https://conversationalaistudio.online/web-agent";
-const PAGE_TITLE = "Sample Clinic Website — 24/7 Web Assistant Bubble Demo";
+const PAGE_TITLE = "24/7 Website Chat & Voice Assistant for Clinics — Live Demo";
 const PAGE_DESCRIPTION =
-  "Interactive preview of a clinic website with our 24/7 expandable Web Assistant bubble at the bottom right, connected with WhatsApp and Phone.";
+  "A 24/7 chat & voice assistant bubble for your clinic's website. Answers timings, fees and FAQs, and collects appointment requests. Try the live sample clinic.";
 
 export const Route = createFileRoute("/web-agent")({
   staticData: { sitemap: true, sitemapPriority: 0.9 },

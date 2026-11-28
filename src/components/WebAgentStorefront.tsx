@@ -70,6 +70,29 @@ const SERVICES = [
   },
 ] as const;
 
+const WEBSITE_ASSISTANT_POINTS = [
+  {
+    icon: Clock3,
+    title: "Answers at any hour",
+    text: "Doctor timings, consultation fees, services, directions and FAQs — in typed chat or spoken voice, even when the front office is closed.",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Collects requests, not just answers",
+    text: "Asks the patient's name, preferred doctor and preferred slot, then sends the request to your staff for confirmation.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Carries context across channels",
+    text: "A visitor who starts in the website bubble can continue on WhatsApp or phone without repeating themselves.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Keeps safety boundaries",
+    text: "Medical advice and symptoms go to the doctor, and urgent emergencies are directed to 108.",
+  },
+] as const;
+
 function openAssistantBubble() {
   const toggle = document.querySelector<HTMLButtonElement>("[data-site-assistant-toggle]");
   if (toggle && toggle.getAttribute("aria-label") !== "Close chat") toggle.click();
@@ -129,7 +152,8 @@ export function WebAgentStorefront({
             <p className="flex items-center gap-2 font-medium text-foreground">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span>
-                Placeholder clinic website preview — click the{" "}
+                The website assistant we add to your clinic&apos;s site — below is a fictional
+                sample clinic. Click the{" "}
                 <button
                   type="button"
                   onClick={openAssistantBubble}
@@ -137,7 +161,7 @@ export function WebAgentStorefront({
                 >
                   Ask Mira bubble at the bottom right
                 </button>{" "}
-                to test chat &amp; voice.
+                to try chat &amp; voice.
               </span>
             </p>
             <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs">
@@ -197,21 +221,27 @@ export function WebAgentStorefront({
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
               <Globe className="h-3.5 w-3.5 text-primary" />
               {isDemoPreview
-                ? "Sample clinic storefront · Fictional details"
+                ? "Website assistant · Live sample clinic demo"
                 : `${shortCode ? `Code: ${shortCode} · ` : ""}24/7 Appointment Assistant`}
             </p>
             <h1 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
               {isDemoPreview
-                ? "Compassionate family care, with 24/7 appointment assistance."
+                ? "A 24/7 chat & voice assistant for your clinic's website."
                 : `${clinicName} — 24/7 appointment assistance.`}
             </h1>
             <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
               {isDemoPreview
-                ? overview ||
-                  "This is how your clinic's own website looks once our assistant is embedded. Patients can tap the expandable chat & voice bubble in the bottom-right corner at any hour — or reach you on WhatsApp and phone."
+                ? "Mira sits in an expandable bubble in the bottom-right corner of your clinic's website and answers visitors at any hour — typed chat or spoken voice. She covers doctor timings, consultation fees, directions and common questions, collects the patient's name, preferred doctor and slot, and passes every request to your staff for confirmation."
                 : overview ||
                   `Ask about doctor timings, consultation fees, or request an appointment at ${clinicName} anytime via the web assistant bubble, WhatsApp, or phone.`}
             </p>
+            {isDemoPreview && (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                The clinic shown below is fictional, built only for this live demonstration —
+                every name, doctor, address and fee is made up. Try the bubble, then tell us what
+                you would like answered on your own clinic's website.
+              </p>
+            )}
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button size="lg" className="h-12" onClick={openAssistantBubble}>
                 <Mic className="h-4 w-4" />
@@ -331,6 +361,39 @@ export function WebAgentStorefront({
             </div>
           </div>
         </section>
+
+        {isDemoPreview && (
+          <section className="space-y-5 rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
+            <div className="space-y-2">
+              <h2 className="text-2xl font-semibold tracking-tight">
+                What the website assistant does for your clinic
+              </h2>
+              <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                We set the assistant up on your existing website — you keep your domain, design
+                and phone number. Visitors get answers in seconds, and your staff keep control of
+                every appointment.
+              </p>
+            </div>
+            <ul className="grid gap-4 md:grid-cols-2">
+              {WEBSITE_ASSISTANT_POINTS.map((point) => (
+                <li
+                  key={point.title}
+                  className="space-y-1.5 rounded-xl border border-border bg-background p-4"
+                >
+                  <span className="flex items-center gap-2 font-medium text-foreground">
+                    <point.icon className="h-4 w-4 shrink-0 text-primary" />
+                    {point.title}
+                  </span>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{point.text}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">
+              Everything below this point is the fictional sample clinic used for this live
+              demonstration — it is not a real clinic listing.
+            </p>
+          </section>
+        )}
 
         <section id="services" className="space-y-5">
           <h2 className="text-2xl font-semibold tracking-tight">Clinic Services</h2>
