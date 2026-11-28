@@ -34,7 +34,7 @@ import {
 
 const TITLE = "24/7 Clinic Appointment Assistant — WhatsApp, Phone & AI";
 const DESCRIPTION =
-  "Mira answers your clinic's phone calls, WhatsApp messages, website chats, and AI assistant enquiries (ChatGPT, Claude & Gemini) 24/7 — shares doctor timings and fees, and captures appointment requests for your staff to confirm. Done-for-you setup.";
+  "Mira answers clinic phone calls, WhatsApp messages, web chats & AI assistant enquiries 24/7 — sharing timings and fees and capturing booking requests.";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
