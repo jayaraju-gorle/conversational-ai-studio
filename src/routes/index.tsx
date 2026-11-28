@@ -17,6 +17,7 @@ import {
   PhoneMissed,
   ShieldCheck,
   Siren,
+  Sparkles,
   Stethoscope,
   Sun,
   Users,
@@ -31,9 +32,10 @@ import {
   WHATSAPP_ASSISTANT_URL,
 } from "@/lib/flo-voice";
 
-const TITLE = "24/7 Appointment Assistant for Clinics — Phone, WhatsApp & Website";
+const TITLE =
+  "24/7 Appointment Assistant for Clinics — Phone, WhatsApp, Website & AI Assistants";
 const DESCRIPTION =
-  "Mira answers your clinic's phone calls, WhatsApp messages and website chats 24/7 — shares doctor timings and fees, and captures appointment requests for your staff to confirm. Done-for-you setup.";
+  "Mira answers your clinic's phone calls, WhatsApp messages, website chats, and AI assistant enquiries (ChatGPT, Claude & Gemini) 24/7 — shares doctor timings and fees, and captures appointment requests for your staff to confirm. Done-for-you setup.";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -61,7 +63,7 @@ export const Route = createFileRoute("/")({
               name: "Conversational Flows Studio",
               alternateName: ["Conversational AI Studio", "conversationalaistudio.online"],
               description:
-                "Done-for-you 24/7 appointment assistant for clinics across phone, WhatsApp, and web.",
+                "Done-for-you 24/7 appointment assistant for clinics across phone, WhatsApp, web, and AI assistants (ChatGPT, Claude & Gemini).",
               inLanguage: "en",
               publisher: { "@id": "https://conversationalaistudio.online/#organization" },
             },
@@ -72,7 +74,7 @@ export const Route = createFileRoute("/")({
               alternateName: ["Conversational AI Studio", "conversationalaistudio.online"],
               url: "https://conversationalaistudio.online",
               description:
-                "Done-for-you 24/7 appointment assistant for clinics across phone, WhatsApp, and web.",
+                "Done-for-you 24/7 appointment assistant for clinics across phone, WhatsApp, web, and AI assistants (ChatGPT, Claude & Gemini).",
             },
           ],
         }),
@@ -124,6 +126,12 @@ const CHANNELS = [
     text: "Mira picks up your clinic calls in a natural voice — during the rush and after hours — and takes appointment requests.",
     action: { label: `Call ${PHONE_ASSISTANT_DISPLAY}`, href: PHONE_ASSISTANT_URL },
   },
+  {
+    icon: Sparkles,
+    title: "AI assistants",
+    text: "Patients on ChatGPT, Claude, or Gemini can check your doctor timings and fees and request appointments directly via our live MCP integration.",
+    action: { label: "See AI integration", to: "/ai-assistants" as const },
+  },
 ] as const;
 
 const HANDLES = [
@@ -137,8 +145,8 @@ const HANDLES = [
   { icon: MapPin, t: "Directions", d: "Sends your address and Google Maps link." },
   {
     icon: Layers,
-    t: "One memory, three channels",
-    d: "A patient who messaged on WhatsApp isn't asked again on the phone.",
+    t: "One memory, four channels",
+    d: "Same approved timings, fees and history across WhatsApp, web, phone and AI assistants.",
   },
   {
     icon: Siren,
@@ -156,7 +164,7 @@ const STEPS = [
   {
     n: "2",
     t: "We set up Mira for you",
-    d: "We configure your assistant and connect your phone number, WhatsApp and website. No software for you to learn.",
+    d: "We configure your assistant and connect your phone number, WhatsApp, website and AI assistant channels. No software for you to learn.",
   },
   {
     n: "3",
@@ -175,6 +183,10 @@ const FAQS = [
     a: "Yes. For phone calls, your existing clinic number can forward busy, unanswered, or after-hours calls to Mira. For WhatsApp, you can keep using your WhatsApp Business app as usual and set an Away Message with a one-tap link to your 24/7 assistant (or connect a dedicated WhatsApp Business API number).",
   },
   {
+    q: "How do patients book through ChatGPT, Claude, or Gemini?",
+    a: "Your clinic is connected to our live MCP server and OpenAPI integration. When patients ask ChatGPT, Claude, or Gemini about your doctors, timings, or fees, the assistant reads your approved details and sends appointment requests straight to your staff portal.",
+  },
+  {
     q: "Will it give medical advice?",
     a: "No. Mira only answers logistics from your approved information — timings, fees, directions and preparation notes. Symptoms and treatment questions go to your doctors; emergencies are directed to 108.",
   },
@@ -184,7 +196,7 @@ const FAQS = [
   },
   {
     q: "How do we update timings or fees?",
-    a: "Tell us, or update them in your clinic dashboard. All three channels use the new information on the next conversation.",
+    a: "Tell us, or update them in your clinic dashboard. All four channels use the new information on the next conversation.",
   },
 ] as const;
 
@@ -208,12 +220,13 @@ function Index() {
               </p>
               <h1 className="mt-5 text-[2.1rem] font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.4rem]">
                 Your clinic&apos;s <span className="text-primary">24/7 appointment assistant</span>{" "}
-                — on WhatsApp, website &amp; phone.
+                — on WhatsApp, website, phone &amp; AI assistants.
               </h1>
               <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Mira answers every patient WhatsApp message, website chat and phone call — shares
-                doctor timings and fees, and captures appointment requests for your staff to
-                confirm. Even at midnight. Even during the morning rush.
+                Mira answers every patient WhatsApp message, website chat, phone call, and AI
+                assistant enquiry (ChatGPT, Claude &amp; Gemini) — shares doctor timings and fees,
+                and captures appointment requests for your staff to confirm. Even at midnight. Even
+                during the morning rush.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg" className="h-12 text-base">
@@ -246,20 +259,21 @@ function Index() {
 
           {/* Channel strip */}
           <div className="border-y border-border bg-card/40">
-            <div className="mx-auto grid max-w-6xl grid-cols-3 divide-x divide-border px-2 sm:px-6">
+            <div className="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-y divide-border px-2 sm:grid-cols-4 sm:divide-y-0 sm:px-6">
               {[
                 { icon: MessageCircle, t: "WhatsApp" },
                 { icon: Globe, t: "Website" },
                 { icon: Phone, t: "Phone calls" },
+                { icon: Sparkles, t: "ChatGPT, Claude & Gemini" },
               ].map(({ icon: Icon, t }) => (
                 <div
                   key={t}
                   className="flex flex-col items-center gap-1.5 px-2 py-4 text-center sm:flex-row sm:justify-center sm:gap-2.5"
                 >
-                  <Icon className="h-5 w-5 text-primary" />
+                  <Icon className="h-5 w-5 shrink-0 text-primary" />
                   <span className="text-xs font-medium sm:text-sm">{t}</span>
-                  <span className="hidden text-xs text-muted-foreground md:inline">
-                    · answered 24/7
+                  <span className="hidden text-xs text-muted-foreground lg:inline">
+                    · 24/7
                   </span>
                 </div>
               ))}
@@ -291,13 +305,14 @@ function Index() {
           <section aria-labelledby="channels">
             <SectionEyebrow>The solution</SectionEyebrow>
             <h2 id="channels" className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              One assistant. Three channels. Always on.
+              One assistant. Four channels. Always on.
             </h2>
             <p className="mt-3 max-w-2xl text-muted-foreground">
-              Patients reach your clinic however they like — Mira answers on all three with the same
-              doctor timings, fees and booking rules.
+              Patients reach your clinic however they like — WhatsApp, website, phone, or AI
+              assistants like ChatGPT, Claude, and Gemini — with the same doctor timings, fees and
+              booking rules.
             </p>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {CHANNELS.map(({ icon: Icon, title, text, action }) => (
                 <div
                   key={title}
@@ -389,7 +404,7 @@ function Index() {
                   {
                     icon: Users,
                     t: "See every conversation",
-                    d: "Read what patients asked on phone, WhatsApp and web — with timing and cost per reply.",
+                    d: "Read what patients asked on phone, WhatsApp, web, and AI assistants — with timing and cost per reply.",
                   },
                   {
                     icon: HeartPulse,
@@ -530,7 +545,7 @@ function Index() {
               <ul className="mt-6 space-y-2 text-sm text-muted-foreground">
                 {[
                   "Free walkthrough with your clinic details",
-                  "Phone, WhatsApp and website — one setup",
+                  "Phone, WhatsApp, website & AI assistants — one setup",
                   "Your staff confirm every appointment",
                 ].map((item) => (
                   <li key={item} className="flex items-center gap-2">
@@ -651,6 +666,7 @@ function PortalPreview() {
   const requests = [
     { name: "Arjun K.", detail: "Dr. Rao · Tomorrow 6 PM", channel: "WhatsApp", status: "New" },
     { name: "Meena S.", detail: "Dr. Iyer · Sat 10:30 AM", channel: "Phone", status: "New" },
+    { name: "Priya D.", detail: "Dr. Rao · Sun 11 AM", channel: "ChatGPT", status: "New" },
     { name: "Rahul P.", detail: "Dr. Rao · Today 7 PM", channel: "Website", status: "Confirmed" },
   ];
   return (
@@ -658,7 +674,7 @@ function PortalPreview() {
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">Staff portal</p>
         <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
-          2 new
+          3 new
         </span>
       </div>
       <p className="mt-1 font-semibold">Appointment requests</p>
