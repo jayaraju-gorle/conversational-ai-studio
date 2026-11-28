@@ -7,9 +7,9 @@ import { WHATSAPP_ASSISTANT_URL } from "@/lib/flo-voice";
 
 const PAGE_PATH = "/whatsapp-appointment-booking";
 const PAGE_URL = `https://conversationalaistudio.online${PAGE_PATH}`;
-const PAGE_TITLE = "WhatsApp Appointment Booking — Conversational Flows Studio";
+const PAGE_TITLE = "WhatsApp Doctor Appointment Booking for Clinics (24/7 AI)";
 const PAGE_DESCRIPTION =
-  "Enable 24/7 WhatsApp appointment requests for your clinic. Capture patient preferences, answer clinic questions, and confirm visits without staff overload.";
+  "24/7 conversational doctor appointment booking on WhatsApp for clinics. Answer timings & fees and capture booking requests for your staff to confirm.";
 
 const FAQS = [
   {

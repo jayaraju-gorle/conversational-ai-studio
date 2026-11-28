@@ -454,9 +454,15 @@ export async function buildLlmsTxt(origin: string): Promise<string> {
         .join("\n")
     : "- Visit the public demo storefront: " + `${base}/web-agent`;
 
-  return `# Conversational Flows Studio — 24/7 Clinic Appointment Assistants
+  return `# Conversational Flows Studio — Conversational Doctor Appointment Booking for Clinics
 
-> Book clinic appointments, check doctor schedules, consultation fees, and FAQs across participating clinics in India.
+> 24/7 conversational doctor appointment booking platform for clinics across phone, WhatsApp, website chat/voice, and AI assistants (ChatGPT, Claude, and Gemini). Patients can check doctor schedules, consultation fees, and FAQs and submit appointment requests for clinic staff to confirm.
+
+## Solutions & Pages
+- **Conversational Doctor Appointment Booking Overview:** ${base}/
+- **WhatsApp Doctor Appointment Booking:** ${base}/whatsapp-appointment-booking
+- **AI Phone Virtual Receptionist:** ${base}/virtual-receptionist
+- **AI Assistants (ChatGPT, Claude & Gemini via MCP):** ${base}/ai-assistants
 
 ## AI Assistant & Agent Integrations
 - **OpenAPI 3.1 Spec (ChatGPT Actions / Custom GPTs):** ${base}/api/public/openapi.json

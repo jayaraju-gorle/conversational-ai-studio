@@ -22,9 +22,9 @@ import {
 } from "@/lib/flo-voice";
 
 const PAGE_URL = "https://conversationalaistudio.online/virtual-receptionist";
-const PAGE_TITLE = "24/7 Virtual Receptionist & Phone Answering for Clinics";
+const PAGE_TITLE = "AI Phone Doctor Appointment Booking & Virtual Receptionist";
 const PAGE_DESCRIPTION =
-  "Automate 24/7 clinic phone answering. Handle after-hours calls, answer timings and fees, and capture appointment requests with zero missed calls.";
+  "24/7 conversational phone doctor appointment booking for clinics. Answer after-hours calls, share timings and fees, and capture every booking request.";
 
 const COMPARISON_ROWS = [
   {

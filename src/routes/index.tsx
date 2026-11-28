@@ -32,9 +32,9 @@ import {
   WHATSAPP_ASSISTANT_URL,
 } from "@/lib/flo-voice";
 
-const TITLE = "24/7 Clinic Appointment Assistant — WhatsApp, Phone & AI";
+const TITLE = "Conversational Doctor Appointment Booking for Clinics | Mira";
 const DESCRIPTION =
-  "Mira answers clinic phone calls, WhatsApp messages, web chats & AI assistant enquiries 24/7 — sharing timings and fees and capturing booking requests.";
+  "24/7 conversational doctor appointment booking for clinics across WhatsApp, phone, web & AI assistants (ChatGPT, Gemini). Staff confirm every slot.";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/")({
               name: "Conversational Flows Studio",
               alternateName: ["Conversational AI Studio", "conversationalaistudio.online"],
               description:
-                "Done-for-you 24/7 appointment assistant for clinics across phone, WhatsApp, web, and AI assistants (ChatGPT, Claude & Gemini).",
+                "24/7 conversational doctor appointment booking for clinics across phone, WhatsApp, website chat, and AI assistants (ChatGPT, Claude & Gemini).",
               inLanguage: "en",
               publisher: { "@id": "https://conversationalaistudio.online/#organization" },
             },
@@ -73,7 +73,35 @@ export const Route = createFileRoute("/")({
               alternateName: ["Conversational AI Studio", "conversationalaistudio.online"],
               url: "https://conversationalaistudio.online",
               description:
-                "Done-for-you 24/7 appointment assistant for clinics across phone, WhatsApp, web, and AI assistants (ChatGPT, Claude & Gemini).",
+                "Done-for-you 24/7 conversational doctor appointment booking platform for clinics across phone, WhatsApp, website, and AI assistants.",
+            },
+            {
+              "@type": "SoftwareApplication",
+              "@id": "https://conversationalaistudio.online/#software",
+              name: "Mira — Conversational Doctor Appointment Booking for Clinics",
+              applicationCategory: "HealthApplication",
+              operatingSystem: "Web, WhatsApp, Phone, ChatGPT, Claude, Gemini",
+              url: "https://conversationalaistudio.online/",
+              description:
+                "A conversational appointment booking assistant for clinics and doctors that answers patient calls, WhatsApp messages, web chats, and AI assistant queries 24/7 while clinic staff confirm every booking.",
+              featureList: [
+                "24/7 conversational doctor appointment booking",
+                "WhatsApp appointment booking with voice notes",
+                "AI phone answering and virtual receptionist",
+                "Website chat and voice booking widget",
+                "ChatGPT, Claude & Gemini booking via live MCP server",
+                "Unified clinic staff confirmation portal",
+              ],
+              provider: { "@id": "https://conversationalaistudio.online/#organization" },
+            },
+            {
+              "@type": "FAQPage",
+              "@id": "https://conversationalaistudio.online/#faq",
+              mainEntity: FAQS.map((item) => ({
+                "@type": "Question",
+                name: item.q,
+                acceptedAnswer: { "@type": "Answer", text: item.a },
+              })),
             },
           ],
         }),
@@ -174,6 +202,10 @@ const STEPS = [
 
 const FAQS = [
   {
+    q: "What is conversational doctor appointment booking for clinics?",
+    a: "Conversational doctor appointment booking lets patients check doctor timings, consultation fees, and request clinic appointments naturally by voice or chat — over phone calls, WhatsApp, your clinic website, or AI assistants like ChatGPT and Gemini — 24/7 without filling long forms or waiting on hold.",
+  },
+  {
     q: "Does Mira confirm appointments by itself?",
     a: "No. Mira collects the request — patient name, phone, doctor and preferred time — and your staff confirm it. A request is never presented to the patient as a confirmed booking.",
   },
@@ -218,14 +250,14 @@ function Index() {
                 Built for clinics &amp; doctors
               </p>
               <h1 className="mt-5 text-[2.1rem] font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-                Your clinic&apos;s <span className="text-primary">24/7 appointment assistant</span>{" "}
-                — on WhatsApp, website, phone &amp; AI assistants.
+                <span className="text-primary">Conversational doctor appointment booking</span> for
+                clinics — 24/7 on WhatsApp, phone, web &amp; AI.
               </h1>
               <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Mira answers every patient WhatsApp message, website chat, phone call, and AI
-                assistant enquiry (ChatGPT, Claude &amp; Gemini) — shares doctor timings and fees,
-                and captures appointment requests for your staff to confirm. Even at midnight. Even
-                during the morning rush.
+                Mira brings 24/7 conversational appointment booking to your clinic across WhatsApp,
+                website chat, phone calls, and AI assistants (ChatGPT, Claude &amp; Gemini) —
+                sharing doctor timings and fees and capturing booking requests for your staff to
+                confirm.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg" className="h-12 text-base">

@@ -80,10 +80,10 @@ export function PublicSiteHeader({ current }: { current?: "web-agent" }) {
 }
 
 const FOOTER_LINKS = [
-  { to: "/whatsapp-appointment-booking", label: "WhatsApp appointment booking for clinics" },
-  { to: "/web-agent", label: "Website assistant — live clinic website demo" },
-  { to: "/virtual-receptionist", label: "24/7 virtual receptionist & phone answering" },
-  { to: "/ai-assistants", label: "AI assistant booking (ChatGPT, Claude & Gemini)" },
+  { to: "/whatsapp-appointment-booking", label: "WhatsApp doctor appointment booking for clinics" },
+  { to: "/web-agent", label: "Website doctor appointment booking — live demo" },
+  { to: "/virtual-receptionist", label: "24/7 AI phone receptionist & appointment booking" },
+  { to: "/ai-assistants", label: "AI doctor appointment booking (ChatGPT, Claude & Gemini)" },
 ] as const;
 
 export function PublicSiteFooter() {

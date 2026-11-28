@@ -19,9 +19,9 @@ import { Button } from "@/components/ui/button";
 
 const PAGE_PATH = "/ai-assistants";
 const PAGE_URL = `https://conversationalaistudio.online${PAGE_PATH}`;
-const PAGE_TITLE = "AI Assistant Booking (ChatGPT, Claude & Gemini) | Mira";
+const PAGE_TITLE = "AI Doctor Appointment Booking — ChatGPT, Claude & Gemini";
 const PAGE_DESCRIPTION =
-  "Make your clinic discoverable and bookable inside ChatGPT, Claude, and Gemini via our live MCP integration. Staff confirm every booking request.";
+  "Conversational doctor appointment booking for clinics inside ChatGPT, Claude, and Gemini via our live MCP server. Staff confirm every booking request.";
 
 const INTRO_VIDEO_SRC = "/videos/how-ai-books-clinic-appointments.mp4";
 const INTRO_VIDEO_POSTER = "/videos/how-ai-books-clinic-appointments-poster.jpg";
