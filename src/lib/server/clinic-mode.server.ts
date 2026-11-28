@@ -16,9 +16,9 @@ import {
 } from "@/lib/clinic";
 import { extractClinicCodeFromSlug } from "@/lib/ai-booking";
 
-// Shared clinic receptionist mode for Mira on WhatsApp and the website chat.
+// Shared clinic receptionist mode for Mira on WhatsApp, phone calls, and the website chat.
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
-export type ClinicChannel = "WhatsApp" | "Website";
+export type ClinicChannel = "WhatsApp" | "Website" | "Phone";
 export type ClinicSession = {
   id: string;
   name: string;
@@ -37,6 +37,10 @@ const CHANNEL_RULES: Record<ClinicChannel, string> = {
 - Ask for the contact's phone number before saving the request.
 - When you have the contact's name, phone and preferred time, call request_appointment once, then confirm only after success.
 - The visitor can type EXIT to go back to Mira. Never describe yourself or this conversation as a test.`,
+  Phone: `CHANNEL: PHONE CALL
+- Keep replies brief and natural for spoken voice; avoid markdown, bullet symbols, and URLs.
+- Confirm the caller's name, phone number, and preferred time before calling request_appointment once, then confirm only after success.
+- Never describe yourself or this conversation as a test.`,
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -110,7 +114,7 @@ export function clinicAppointmentTools(
       execute: async (i) => {
         const { error } = await db.from("clinic_appointment_requests").insert({
           clinic_id: clinicId,
-          channel: channel === "Website" ? "Browser" : "WhatsApp",
+          channel: channel === "Phone" ? "Phone" : channel === "Website" ? "Browser" : "WhatsApp",
           patient_name: i.name,
           phone: i.phone || fallbackPhone,
           doctor: i.professional ?? "",
@@ -147,6 +151,140 @@ export function activeClinicCommand(messages: UIMessage[]) {
 export const EXIT_TEXT =
   "You're with Mira. Would you like an assistant set up for your own clinic?";
 
+const GENERIC_CLINIC_TOKENS = new Set([
+  "clinic",
+  "clinics",
+  "hospital",
+  "hospitals",
+  "dental",
+  "dentist",
+  "health",
+  "healthcare",
+  "care",
+  "medical",
+  "medicine",
+  "centre",
+  "center",
+  "doctor",
+  "doctors",
+  "multispeciality",
+  "multispecialty",
+  "speciality",
+  "specialty",
+  "diagnostics",
+  "diagnostic",
+  "pharmacy",
+  "studio",
+  "associates",
+  "family",
+  "child",
+  "pediatric",
+  "paediatric",
+  "skin",
+  "ortho",
+  "orthopaedic",
+  "orthopedic",
+  "hyderabad",
+  "bangalore",
+  "bengaluru",
+  "mumbai",
+  "delhi",
+  "chennai",
+  "pune",
+  "kolkata",
+  "india",
+  "kondapur",
+  "gachibowli",
+  "madhapur",
+  "jubilee",
+  "banjara",
+  "hills",
+  "nagar",
+  "colony",
+  "road",
+  "street",
+]);
+
+function normalizeMentionTokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/['’]s\b/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** Matches a configured clinic naturally mentioned by a caller (e.g. "Hanvi's dental clinic"). */
+export function matchMentionedClinic(
+  clinics: Array<{ id: string; name: string; test_code?: string | null }>,
+  messages: UIMessage[],
+): string | null {
+  const candidates = clinics.filter((c) => c.id !== PUBLIC_SAMPLE_BUSINESS_ID && c.name?.trim());
+  if (!candidates.length) return null;
+
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (!m || m.role !== "user") continue;
+    const raw = messageText(m);
+    if (!raw) continue;
+    const msgTokens = normalizeMentionTokens(raw);
+    if (!msgTokens.length) continue;
+    const msgPhrase = ` ${msgTokens.join(" ")} `;
+    const msgTokenSet = new Set(msgTokens);
+
+    let bestId: string | null = null;
+    let bestScore = 0;
+    let tied = false;
+
+    for (const clinic of candidates) {
+      let score = 0;
+      const clinicTokens = normalizeMentionTokens(clinic.name);
+      const clinicPhrase = clinicTokens.join(" ");
+      if (clinicPhrase && msgPhrase.includes(` ${clinicPhrase} `)) {
+        score += 100;
+      }
+
+      const code = clinic.test_code?.trim().toLowerCase();
+      if (code && code.length >= 4 && code !== PUBLIC_CLINIC_CODE.toLowerCase()) {
+        if (msgTokenSet.has(code) || msgTokenSet.has(`${code}s`)) {
+          score += 50;
+        }
+      }
+
+      const distinctive = clinicTokens.filter((t) => t.length >= 4 && !GENERIC_CLINIC_TOKENS.has(t));
+      for (const token of distinctive) {
+        if (msgTokenSet.has(token) || msgTokenSet.has(`${token}s`)) {
+          score += 10;
+        }
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestId = clinic.id;
+        tied = false;
+      } else if (score > 0 && score === bestScore) {
+        tied = true;
+      }
+    }
+
+    if (bestId && !tied) return bestId;
+  }
+
+  return null;
+}
+
+async function resolveMentionedClinicId(db: Db, messages: UIMessage[]): Promise<string | null> {
+  const query = db.from("clinics")?.select?.("id,name,test_code");
+  if (!query) return null;
+  const { data, error } = await query.limit(100);
+  if (error || !Array.isArray(data)) return null;
+  return matchMentionedClinic(
+    data as Array<{ id: string; name: string; test_code?: string | null }>,
+    messages,
+  );
+}
+
 /** Resolves the active TRY/EXIT state from history for every public channel (web chat/voice, phone, WhatsApp).
  *  AURA keeps the public sample; any other saved business code switches to that business's assistant.
  *  Unknown codes are ignored so ordinary phrases like "try again" stay normal Mira messages. */
@@ -167,6 +305,13 @@ export async function resolveTrial(
       if (!clinic || clinic.id === PUBLIC_SAMPLE_BUSINESS_ID) return aura(null, history);
       const session = await loadClinicSession(db, clinic.id, channel);
       return session ? { notice: null, session, history } : aura(null, history);
+    }
+    if (channel === "Phone") {
+      const mentionedId = await resolveMentionedClinicId(db, history);
+      if (mentionedId) {
+        const session = await loadClinicSession(db, mentionedId, channel);
+        if (session) return { notice: null, session, history };
+      }
     }
     if (defaultBusinessId !== undefined) {
       if (!defaultBusinessId || defaultBusinessId === PUBLIC_SAMPLE_BUSINESS_ID)
