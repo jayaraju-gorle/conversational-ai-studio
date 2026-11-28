@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Clock3,
   Copy,
+  ExternalLink,
   Globe,
   Plug,
   ShieldCheck,
@@ -22,6 +23,9 @@ const PAGE_URL = `https://conversationalaistudio.online${PAGE_PATH}`;
 const PAGE_TITLE = "AI Assistant Booking (ChatGPT, Claude & Gemini) | Mira";
 const PAGE_DESCRIPTION =
   "Make your clinic discoverable and bookable directly inside ChatGPT, Claude, and Gemini. Powered by our live MCP server and OpenAPI integration — requests land in your staff portal to confirm.";
+
+const INTRO_VIDEO_URL =
+  "https://docs.google.com/videos/d/1ievL2tg1-HGOD01R9MJFWzPOwdy9vzqtq-xGJEVtqvQ/play?usp=sharing";
 
 const ENDPOINTS = [
   {
@@ -232,6 +236,39 @@ function AiAssistantsPage() {
             </Link>
           </Button>
         </div>
+
+        {/* INTRO VIDEO */}
+        <section aria-labelledby="intro-video" className="mt-12">
+          <h2 id="intro-video" className="sr-only">
+            How AI assistant booking works
+          </h2>
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
+            <div className="relative aspect-video w-full bg-muted">
+              <iframe
+                src={INTRO_VIDEO_URL}
+                title="How patients book clinic appointments through ChatGPT, Claude & Gemini"
+                loading="lazy"
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-sm">
+              <p className="text-muted-foreground">
+                See how a patient books an appointment from an AI chat in under a minute.
+              </p>
+              <a
+                href={INTRO_VIDEO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+              >
+                Open video in new tab
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </section>
 
         {/* HOW IT WORKS */}
         <section aria-labelledby="how-it-works" className="mt-16">
