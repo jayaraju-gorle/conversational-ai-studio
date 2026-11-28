@@ -84,6 +84,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      {
+        name: "description",
+        content:
+          "Done-for-you 24/7 AI appointment assistant for clinics across phone, WhatsApp, website chat, and AI assistants (ChatGPT, Claude & Gemini).",
+      },
       { name: "google-site-verification", content: "RLYvH5LDhzHwCQjqlfkS1HLyaxrnWerWSL8nOfEmDGA" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

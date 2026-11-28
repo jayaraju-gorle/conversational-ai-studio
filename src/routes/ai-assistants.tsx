@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 
 const PAGE_PATH = "/ai-assistants";
 const PAGE_URL = `https://conversationalaistudio.online${PAGE_PATH}`;
-const PAGE_TITLE = "AI Assistant Booking (ChatGPT, Claude & Gemini) — Conversational Flows Studio";
+const PAGE_TITLE = "AI Assistant Booking (ChatGPT, Claude & Gemini) | Mira";
 const PAGE_DESCRIPTION =
   "Make your clinic discoverable and bookable directly inside ChatGPT, Claude, and Gemini. Powered by our live MCP server and OpenAPI integration — requests land in your staff portal to confirm.";
 

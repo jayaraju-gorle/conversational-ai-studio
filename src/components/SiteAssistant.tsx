@@ -199,12 +199,15 @@ export function EmbeddedClinicAssistant({ className }: { className?: string }) {
 
 export function SiteAssistant() {
   const [open, setOpen] = useState(false);
-  const { scopedClinicId, scopedClinicUuid, scopedShortCode } = useRouterState({
+  const [prefillPrompt, setPrefillPrompt] = useState<string | undefined>(undefined);
+  const { scopedClinicId, scopedClinicUuid, scopedShortCode, searchStr } = useRouterState({
     select: (state) => {
-      const match = state.matches.find((m) => m.routeId === "/web-agent_/$id");
-      const params = match?.params as { id?: string } | undefined;
+      const match = state.matches.find(
+        (m) => m.routeId === "/c/$slug" || m.routeId === "/web-agent_/$id",
+      );
+      const params = match?.params as { id?: string; slug?: string } | undefined;
       const loader = match?.loaderData as { id?: string; shortCode?: string } | null | undefined;
-      const rawId = params?.id?.trim() || undefined;
+      const rawId = params?.id?.trim() || params?.slug?.trim() || undefined;
       const uuid =
         loader?.id && UUID_RE.test(loader.id)
           ? loader.id
@@ -214,9 +217,24 @@ export function SiteAssistant() {
       const shortCode =
         loader?.shortCode?.trim().toUpperCase() ||
         (rawId && !UUID_RE.test(rawId) ? rawId.toUpperCase() : undefined);
-      return { scopedClinicId: rawId, scopedClinicUuid: uuid, scopedShortCode: shortCode };
+      return {
+        scopedClinicId: rawId,
+        scopedClinicUuid: uuid,
+        scopedShortCode: shortCode,
+        searchStr: state.location.searchStr ?? "",
+      };
     },
   });
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchStr);
+    const prompt = params.get("prompt")?.trim();
+    if (prompt) {
+      setPrefillPrompt(prompt.slice(0, 2000));
+      setOpen(true);
+    }
+  }, [searchStr]);
+
   const { id, initial, demoBusiness, busy, setBusy, restart } = useFloSession(
     open,
     scopedClinicId,
@@ -257,6 +275,7 @@ export function SiteAssistant() {
               clinicId={scopedClinicId}
               shortCode={scopedShortCode}
               initial={initial}
+              initialPrompt={prefillPrompt}
               demoBusiness={demoBusiness}
               onBusyChange={setBusy}
             />
@@ -285,6 +304,7 @@ function ChatBody({
   clinicId,
   shortCode,
   initial,
+  initialPrompt,
   demoBusiness,
   onBusyChange,
 }: {
@@ -292,6 +312,7 @@ function ChatBody({
   clinicId?: string | undefined;
   shortCode?: string | undefined;
   initial: UIMessage[];
+  initialPrompt?: string | undefined;
   demoBusiness: string | null;
   onBusyChange: (busy: boolean) => void;
 }) {
@@ -328,7 +349,10 @@ function ChatBody({
     if (!busy) textarea.current?.focus();
   }, [busy]);
   const visibleMessages = useMemo(() => [...messages, ...captions], [messages, captions]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialPrompt ?? "");
+  useEffect(() => {
+    if (initialPrompt) setText((prev) => (prev ? prev : initialPrompt));
+  }, [initialPrompt]);
   const latestContactCall = messages
     .flatMap((m) => m.parts)
     .filter(

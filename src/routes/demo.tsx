@@ -118,6 +118,7 @@ function Demo() {
   }
 
   return <div className="flex min-h-screen flex-col">
+    <h1 className="sr-only">Guest Demo — Conversational Flows Studio Playground</h1>
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-background/80 px-4 py-2.5 backdrop-blur">
       <Link to="/" className="col-span-2 flex min-w-0 items-center gap-2 font-semibold"><Logo className="h-6 w-6 shrink-0" /><span>Conversational Flows Studio</span></Link>
       <nav className="col-span-2 flex min-w-0 items-center gap-1 text-sm sm:col-span-1"><Button variant="secondary" size="sm" onClick={() => { setLibraryOpen(false); setHistoryOpen(false); }}>Playground</Button><Button variant="ghost" size="sm" onClick={() => setHistoryOpen(true)}><History className="h-3.5 w-3.5" /> History</Button><Button variant="ghost" size="sm" onClick={() => setLibraryOpen(true)}><BookOpen className="h-3.5 w-3.5" /> Library</Button></nav>
