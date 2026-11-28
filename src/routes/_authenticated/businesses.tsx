@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
+import { ClinicBulkImportDialog } from "@/components/clinic/ClinicBulkImportDialog";
 import { readLastUpdatedBy } from "@/lib/clinic-store";
 import { PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clinic-demo";
 import { DEMO_BUSINESS_SETTING_KEY, parseDemoBusinessId } from "@/lib/demo-business";
@@ -94,11 +95,26 @@ function Clinics() {
             AI assistants you've set up for client businesses — clinics, firms and more.
           </p>
         </div>
-        {isAdmin && <Button asChild>
-          <Link to="/clinics/new">
-            <Plus className="h-4 w-4" /> New business
-          </Link>
-        </Button>}
+        {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ClinicBulkImportDialog
+              userId={user.id}
+              existingNames={new Set((data ?? []).map((c) => c.name.trim().toLowerCase()))}
+              existingCodes={
+                new Set(
+                  (data ?? [])
+                    .map((c) => c.test_code?.trim().toUpperCase())
+                    .filter((v): v is string => Boolean(v)),
+                )
+              }
+            />
+            <Button asChild>
+              <Link to="/clinics/new">
+                <Plus className="h-4 w-4" /> New business
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
       {isAdmin && <section

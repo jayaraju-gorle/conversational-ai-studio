@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildClinicOutreachMessage,
+  cleanClinicName,
+  convertPlacesHours,
+  extractPublicWebsiteHints,
+  generateClinicShortCode,
+  isQualifiedClinic,
+  normalizeWhatsAppDigits,
+  placeToClinicInput,
+} from "./clinic-discovery";
+
+describe("clinic-discovery helpers", () => {
+  it("converts Google Places periods into Monday..Sunday slots", () => {
+    const hours = convertPlacesHours([
+      { open: { day: 1, hour: 10, minute: 0 }, close: { day: 1, hour: 14, minute: 0 } },
+      { open: { day: 1, hour: 17, minute: 0 }, close: { day: 1, hour: 20, minute: 30 } },
+      { open: { day: 0, hour: 10, minute: 0 }, close: { day: 0, hour: 13, minute: 0 } },
+    ]);
+    const mon = hours.find((h) => h.day === "Monday");
+    const tue = hours.find((h) => h.day === "Tuesday");
+    const sun = hours.find((h) => h.day === "Sunday");
+    expect(mon).toEqual({
+      day: "Monday",
+      open: true,
+      slots: [
+        { from: "10:00", to: "14:00" },
+        { from: "17:00", to: "20:30" },
+      ],
+    });
+    expect(tue?.open).toBe(false);
+    expect(sun?.open).toBe(true);
+  });
+
+  it("generates unique uppercase short codes skipping generic stopwords", () => {
+    const used = new Set(["SUNRISE"]);
+    expect(generateClinicShortCode("Sunrise Dental Clinic Kondapur", used)).toBe("SUNRISE2");
+    expect(generateClinicShortCode("Hanvi's Kondapur Dental Hospital", used)).toBe("HANVI");
+  });
+
+  it("normalizes Indian mobile numbers to E.164 digits for wa.me", () => {
+    expect(normalizeWhatsAppDigits("098765 43210")).toBe("919876543210");
+    expect(normalizeWhatsAppDigits("+91 99596 39696")).toBe("919959639696");
+    expect(normalizeWhatsAppDigits("123")).toBeNull();
+  });
+
+  it("extracts doctor names and fee hints from public website HTML", () => {
+    const html = `<html><body><h1>Welcome</h1><p>Consult Dr. Anika Rao and Dr. Rohan Mehta. Consultation fee ₹600.</p></body></html>`;
+    const hints = extractPublicWebsiteHints(html);
+    expect(hints.feeHint).toBe("₹600");
+    expect(hints.doctors.map((d) => d.name)).toEqual(["Dr. Anika Rao", "Dr. Rohan Mehta"]);
+  });
+
+  it("builds ClinicInput and personalized WhatsApp outreach link", () => {
+    const clinic = placeToClinicInput({
+      id: "place-1",
+      displayName: { text: "Lotus Dental Care" },
+      formattedAddress: "Kondapur, Hyderabad",
+      internationalPhoneNumber: "+91 98765 43210",
+      rating: 4.9,
+      userRatingCount: 120,
+    });
+    expect(clinic.name).toBe("Lotus Dental Care");
+    const outreach = buildClinicOutreachMessage({
+      clinicName: clinic.name,
+      shortCode: "LOTUS",
+    });
+    expect(outreach.bookingUrl).toBe("https://conversationalaistudio.online/c/lotus-dental-care-lotus");
+    expect(outreach.outreachHref(clinic.phone)).toContain("https://wa.me/919876543210?text=");
+  });
+
+  it("cleans keyword-stuffed clinic names and filters out noise/no-phone listings", () => {
+    expect(
+      cleanClinicName(
+        "Dr. Sameer Khan-Consult With Best General Practitioner Doctor Near Me | 14+ Yrs. of Exp.",
+      ),
+    ).toBe("Dr. Sameer Khan");
+
+    expect(
+      isQualifiedClinic({
+        id: "ok",
+        displayName: { text: "Smile Dental Clinic" },
+        internationalPhoneNumber: "+91 98765 43210",
+        rating: 4.8,
+        userRatingCount: 85,
+      }),
+    ).toBe(true);
+
+    expect(
+      isQualifiedClinic({
+        id: "salon",
+        displayName: { text: "La' Beige luxury salon" },
+        internationalPhoneNumber: "+91 91210 03333",
+        rating: 4.7,
+        userRatingCount: 2000,
+      }),
+    ).toBe(false);
+
+    expect(
+      isQualifiedClinic({
+        id: "nophone",
+        displayName: { text: "Quiet Clinic" },
+        rating: 4.9,
+        userRatingCount: 50,
+      }),
+    ).toBe(false);
+  });
+});
