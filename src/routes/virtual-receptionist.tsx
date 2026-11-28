@@ -167,7 +167,7 @@ export const Route = createFileRoute("/virtual-receptionist")({
                 "@type": "ServiceChannel",
                 servicePhone: {
                   "@type": "ContactPoint",
-                  telephone: "+91-7965481796",
+                  telephone: "+91-7965861525",
                   contactType: "sales",
                 },
               },

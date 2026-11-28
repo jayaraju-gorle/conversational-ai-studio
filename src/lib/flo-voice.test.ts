@@ -23,8 +23,8 @@ describe("Mira voice identity and conversation", () => {
     expect(new URL(WHATSAPP_ASSISTANT_URL).pathname).toBe("/916302392274");
   });
   it("dials the public telephone assistant with India's country code", () => {
-    expect(PHONE_ASSISTANT_NUMBER).toBe("7965481796");
-    expect(PHONE_ASSISTANT_URL).toBe("tel:+917965481796");
-    expect(PHONE_ASSISTANT_DISPLAY).toBe("+91 7965481796");
+    expect(PHONE_ASSISTANT_NUMBER).toBe("7965861525");
+    expect(PHONE_ASSISTANT_URL).toBe("tel:+917965861525");
+    expect(PHONE_ASSISTANT_DISPLAY).toBe("+91 7965861525");
   });
 });
