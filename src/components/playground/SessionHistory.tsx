@@ -21,11 +21,42 @@ export function SessionHistory() {
       <div className="mt-4 space-y-1">
         <span className="text-xs text-muted-foreground">Timestamps in</span>
         <Select value={zone} onValueChange={v => void setZone(v)} disabled={saving}>
-          <SelectTrigger aria-label="Session history timezone" className="w-48"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Session history timezone" className="w-full sm:w-48"><SelectValue /></SelectTrigger>
           <SelectContent>{TIMEZONES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      <div className="mt-6 overflow-x-auto rounded-lg border border-border">
+      {/* Mobile stacked session cards */}
+      <div className="mt-6 space-y-3 md:hidden">
+        {isLoading && <div className="rounded-lg border border-border px-3 py-6 text-center"><LoadingIndicator label="Loading sessions…" /></div>}
+        {isError && <div className="rounded-lg border border-border px-3 py-6 text-center text-sm text-destructive">Couldn't load sessions. Please try again.</div>}
+        {data?.length === 0 && <div className="rounded-lg border border-border px-3 py-6 text-center text-sm text-muted-foreground">No sessions yet.</div>}
+        {data?.map(c => {
+          const metrics = (c.turns as { metrics: any }[]).map(t => t.metrics);
+          const latencies = metrics.map(m => m?.v2vMs).filter((v): v is number => typeof v === "number");
+          const average = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : null;
+          const cost = metrics.reduce((sum, m) => sum + (m?.cost?.total ?? 0), 0);
+          return (
+            <Link
+              key={c.id}
+              to="/history/$id"
+              params={{ id: c.id }}
+              className="block space-y-2 rounded-xl border border-border bg-card p-3.5 text-sm hover:border-primary/50"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-medium text-foreground">{c.title}</span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">{formatUsd(cost)}</span>
+              </div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span>{c.mode}{c.compare ? " · compare" : ""}</span>
+                <span>{metrics.length} turns</span>
+                <span>{average != null ? `${average} ms` : "—"}</span>
+                <span>{format(c.created_at)}</span>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+      <div className="mt-6 hidden overflow-x-auto rounded-lg border border-border md:block">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-card font-mono text-[11px] uppercase text-muted-foreground">
             <tr>

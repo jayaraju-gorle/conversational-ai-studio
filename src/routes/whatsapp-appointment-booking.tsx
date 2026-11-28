@@ -121,11 +121,11 @@ export const Route = createFileRoute("/whatsapp-appointment-booking")({
 
 function WhatsAppAppointmentBookingPage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       <PublicSiteHeader />
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">WhatsApp for clinics</p>
-        <h1 className="mt-4 max-w-4xl text-4xl font-semibold leading-[1.1] sm:text-5xl">
+        <h1 className="mt-4 max-w-4xl text-3xl font-semibold leading-[1.1] sm:text-5xl">
           Capture Clinic Appointment Requests 24/7 on WhatsApp
         </h1>
         <p className="mt-6 max-w-3xl text-lg text-muted-foreground">
@@ -189,8 +189,8 @@ function WhatsAppAppointmentBookingPage() {
                   key={index}
                   className={
                     message.from === "patient"
-                      ? "ml-8 rounded-lg bg-secondary px-3 py-2"
-                      : "mr-8 rounded-lg border border-border bg-background px-3 py-2"
+                      ? "ml-4 rounded-lg bg-secondary px-3 py-2 sm:ml-8"
+                      : "mr-4 rounded-lg border border-border bg-background px-3 py-2 sm:mr-8"
                   }
                 >
                   <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">{message.name}</p>

@@ -206,14 +206,14 @@ function CopyUrlButton({ url }: { url: string }) {
 
 function AiAssistantsPage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       <PublicSiteHeader />
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12">
         <p className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-primary">
           <Sparkles className="h-3.5 w-3.5" />
           AI assistants · ChatGPT, Claude &amp; Gemini
         </p>
-        <h1 className="mt-4 max-w-4xl text-4xl font-semibold leading-[1.1] sm:text-5xl">
+        <h1 className="mt-4 max-w-4xl text-3xl font-semibold leading-[1.1] sm:text-5xl">
           Let Patients Book Your Clinic Inside ChatGPT, Claude &amp; Gemini
         </h1>
         <p className="mt-6 max-w-3xl text-lg text-muted-foreground">
@@ -303,8 +303,8 @@ function AiAssistantsPage() {
                   key={index}
                   className={
                     message.from === "patient"
-                      ? "ml-8 rounded-lg bg-secondary px-3.5 py-2.5"
-                      : "mr-8 rounded-lg border border-border bg-background px-3.5 py-2.5"
+                      ? "ml-4 rounded-lg bg-secondary px-3.5 py-2.5 sm:ml-8"
+                      : "mr-4 rounded-lg border border-border bg-background px-3.5 py-2.5 sm:mr-8"
                   }
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -370,7 +370,7 @@ function AiAssistantsPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{endpoint.label}</p>
                   <p className="text-xs text-muted-foreground">{endpoint.hint}</p>
-                  <code className="mt-1.5 block truncate font-mono text-xs text-primary">
+                  <code className="mt-1.5 block break-all font-mono text-xs text-primary sm:truncate">
                     {endpoint.url}
                   </code>
                 </div>

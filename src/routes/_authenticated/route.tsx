@@ -96,7 +96,7 @@ function Layout() {
     );
   };
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-hidden">
       <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
         <div className="flex items-center gap-3 px-4 py-2.5">
           <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold" onClick={closeMenu}>
@@ -114,7 +114,7 @@ function Layout() {
           </div>
           <button
             type="button"
-            className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground md:hidden"
+            className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground md:hidden"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}

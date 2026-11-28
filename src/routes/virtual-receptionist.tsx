@@ -191,13 +191,13 @@ export const Route = createFileRoute("/virtual-receptionist")({
 
 function VirtualReceptionistPage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       <PublicSiteHeader />
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
           24/7 phone answering
         </p>
-        <h1 className="mt-4 max-w-5xl text-4xl font-semibold leading-[1.1] sm:text-5xl">
+        <h1 className="mt-4 max-w-5xl text-3xl font-semibold leading-[1.1] sm:text-5xl">
           24/7 Phone Answering &amp; Virtual Receptionist for Clinics and Local Businesses
         </h1>
         <p className="mt-6 max-w-3xl text-lg text-muted-foreground">
@@ -234,7 +234,34 @@ function VirtualReceptionistPage() {
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             Add round-the-clock coverage without replacing the people your callers already trust.
           </p>
-          <div className="mt-6 overflow-x-auto rounded-lg border border-border bg-card/60">
+          {/* Mobile stacked comparison cards */}
+          <div className="mt-6 space-y-3 md:hidden">
+            {COMPARISON_ROWS.map((row) => (
+              <div
+                key={row.feature}
+                className="space-y-2.5 rounded-xl border border-border bg-card/60 p-4 text-sm"
+              >
+                <h3 className="font-semibold text-foreground">{row.feature}</h3>
+                <div className="space-y-1.5 text-xs">
+                  <p className="text-muted-foreground">
+                    <span className="font-medium text-foreground">Human desk alone:</span>{" "}
+                    {row.human}
+                  </p>
+                  <p className="text-muted-foreground">
+                    <span className="font-medium text-foreground">Traditional IVR:</span> {row.ivr}
+                  </p>
+                  <p className="flex items-start gap-1.5 rounded-lg bg-primary/10 p-2.5 text-foreground">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>
+                      <strong className="text-primary">Studio:</strong> {row.studio}
+                    </span>
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Desktop comparison table */}
+          <div className="mt-6 hidden overflow-x-auto rounded-lg border border-border bg-card/60 md:block">
             <table className="w-full min-w-[760px] border-collapse text-left text-sm">
               <caption className="sr-only">
                 Comparison of a human desk alone, traditional IVR, and Conversational Flows Studio

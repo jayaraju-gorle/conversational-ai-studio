@@ -87,13 +87,13 @@ export function ClinicWizard({ userId, initial, existing }: { userId: string; in
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6 overflow-x-hidden">
       <ol className="grid grid-cols-4 gap-2 text-xs">
         {STEPS.map((s, i) => (
           <li key={s}>
             <button type="button" disabled={saving || (i === 3 ? !saved : i > step && !saved)}
               onClick={() => setStep(i)}
-              className={cn("w-full border-t-2 pt-2 text-left disabled:opacity-50", i <= step ? "border-primary text-foreground" : "border-border text-muted-foreground")}>
+              className={cn("min-h-10 w-full border-t-2 pt-2 text-left disabled:opacity-50", i <= step ? "border-primary text-foreground" : "border-border text-muted-foreground")}>
               <span className="font-mono">0{i + 1}</span> <span className="hidden sm:inline">{s}</span>
             </button>
           </li>

@@ -612,7 +612,53 @@ function Appointments({ clinicId }: { clinicId: string }) {
       {isLoading && <LoadingIndicator />}
       {isError && <p className="text-sm text-destructive">Couldn't load requests.</p>}
       {data && !data.length && <p className="text-sm text-muted-foreground">No requests yet.</p>}
-      <div className="overflow-x-auto">
+      {/* Mobile stacked appointment request cards */}
+      {data && data.length > 0 && (
+        <div className="space-y-3 md:hidden">
+          {data.map((r) => (
+            <div key={r.id} className="space-y-2 rounded-xl border border-border bg-card p-3.5 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-medium">{r.patient_name}</p>
+                  {r.phone && (
+                    <a href={`tel:${r.phone}`} className="text-xs text-primary hover:underline">
+                      {r.phone}
+                    </a>
+                  )}
+                </div>
+                <select
+                  value={r.status}
+                  onChange={(e) => setStatus(r.id, e.target.value)}
+                  aria-label="Request status"
+                  className="min-h-9 shrink-0 rounded border border-border bg-background px-2 py-1 text-xs"
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span>
+                  <strong className="text-foreground">Doctor:</strong> {r.doctor || "—"}
+                </span>
+                <span>
+                  <strong className="text-foreground">Slot:</strong>{" "}
+                  {r.preferred_time
+                    ? resolvePreferredTime(r.preferred_time, r.created_at, tz.zone)
+                    : "—"}
+                </span>
+              </div>
+              {r.reason && <p className="text-xs text-muted-foreground">{r.reason}</p>}
+              <p className="text-[11px] text-muted-foreground">
+                {tz.format(r.created_at)} · via {r.channel}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr className="border-b border-border">
