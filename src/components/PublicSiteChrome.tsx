@@ -83,6 +83,7 @@ const FOOTER_LINKS = [
   { to: "/whatsapp-appointment-booking", label: "WhatsApp appointment booking for clinics" },
   { to: "/web-agent", label: "Website assistant — live clinic website demo" },
   { to: "/virtual-receptionist", label: "24/7 virtual receptionist & phone answering" },
+  { to: "/ai-assistants", label: "AI assistant booking (ChatGPT, Claude & Gemini)" },
 ] as const;
 
 export function PublicSiteFooter() {
@@ -109,7 +110,7 @@ export function PublicSiteFooter() {
           </div>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
             A done-for-you 24/7 AI appointment assistant for clinics — on your phone line, WhatsApp,
-            and website.
+            website, and AI assistants.
           </p>
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <Link

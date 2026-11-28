@@ -51,6 +51,9 @@ describe("App routing", () => {
     expect(xml).toContain(
       "<loc>https://conversationalaistudio.online/whatsapp-appointment-booking</loc><priority>0.8</priority>",
     );
+    expect(xml).toContain(
+      "<loc>https://conversationalaistudio.online/ai-assistants</loc><priority>0.8</priority>",
+    );
     expect(xml).not.toContain("/embed/assistant");
   });
 
@@ -64,6 +67,12 @@ describe("App routing", () => {
     const matches = await loadAt("/whatsapp-appointment-booking");
     expect(failedMatches(matches)).toEqual([]);
     expect(matches.some((match) => match.pathname === "/whatsapp-appointment-booking")).toBe(true);
+  });
+
+  it("loads the AI assistants landing page", async () => {
+    const matches = await loadAt("/ai-assistants");
+    expect(failedMatches(matches)).toEqual([]);
+    expect(matches.some((match) => match.pathname === "/ai-assistants")).toBe(true);
   });
 
   it("loads the public guest demo without sign-in", async () => {

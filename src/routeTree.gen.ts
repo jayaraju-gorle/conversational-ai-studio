@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AdminPortalRouteImport } from './routes/admin-portal'
+import { Route as AiAssistantsRouteImport } from './routes/ai-assistants'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRouteImport } from './routes/c4a9e27f8b314d609a5e1f2c8d7b3a41[.]txt'
 import { Route as DemoRouteImport } from './routes/demo'
@@ -67,6 +68,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AdminPortalRoute = AdminPortalRouteImport.update({
   id: '/admin-portal',
   path: '/admin-portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiAssistantsRoute = AiAssistantsRouteImport.update({
+  id: '/ai-assistants',
+  path: '/ai-assistants',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -293,6 +299,7 @@ const ApiPublicBolnaV1ChatCompletionsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin-portal': typeof AdminPortalRoute
+  '/ai-assistants': typeof AiAssistantsRoute
   '/auth': typeof AuthRoute
   '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
@@ -339,6 +346,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin-portal': typeof AdminPortalRoute
+  '/ai-assistants': typeof AiAssistantsRoute
   '/auth': typeof AuthRoute
   '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
@@ -387,6 +395,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/admin-portal': typeof AdminPortalRoute
+  '/ai-assistants': typeof AiAssistantsRoute
   '/auth': typeof AuthRoute
   '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
@@ -435,6 +444,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin-portal'
+    | '/ai-assistants'
     | '/auth'
     | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
@@ -481,6 +491,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin-portal'
+    | '/ai-assistants'
     | '/auth'
     | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
@@ -528,6 +539,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/admin-portal'
+    | '/ai-assistants'
     | '/auth'
     | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
@@ -576,6 +588,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AdminPortalRoute: typeof AdminPortalRoute
+  AiAssistantsRoute: typeof AiAssistantsRoute
   AuthRoute: typeof AuthRoute
   C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute: typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   DemoRoute: typeof DemoRoute
@@ -632,6 +645,13 @@ declare module '@tanstack/react-router' {
       path: '/admin-portal'
       fullPath: '/admin-portal'
       preLoaderRoute: typeof AdminPortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-assistants': {
+      id: '/ai-assistants'
+      path: '/ai-assistants'
+      fullPath: '/ai-assistants'
+      preLoaderRoute: typeof AiAssistantsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -971,6 +991,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AdminPortalRoute: AdminPortalRoute,
+  AiAssistantsRoute: AiAssistantsRoute,
   AuthRoute: AuthRoute,
   C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute:
     C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute,

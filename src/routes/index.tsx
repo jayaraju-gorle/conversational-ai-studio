@@ -130,7 +130,7 @@ const CHANNELS = [
     icon: Sparkles,
     title: "AI assistants",
     text: "Patients on ChatGPT, Claude, or Gemini can check your doctor timings and fees and request appointments directly via our live MCP integration.",
-    action: { label: "See AI integration", href: "/llms.txt", external: true },
+    action: { label: "See AI integration", to: "/ai-assistants" as const },
   },
 ] as const;
 
