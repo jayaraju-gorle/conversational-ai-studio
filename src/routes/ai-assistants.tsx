@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Clock3,
   Copy,
-  ExternalLink,
   Globe,
   Plug,
   ShieldCheck,
@@ -24,8 +23,8 @@ const PAGE_TITLE = "AI Assistant Booking (ChatGPT, Claude & Gemini) | Mira";
 const PAGE_DESCRIPTION =
   "Make your clinic discoverable and bookable directly inside ChatGPT, Claude, and Gemini. Powered by our live MCP server and OpenAPI integration — requests land in your staff portal to confirm.";
 
-const INTRO_VIDEO_URL =
-  "https://docs.google.com/videos/d/1ievL2tg1-HGOD01R9MJFWzPOwdy9vzqtq-xGJEVtqvQ/play?usp=sharing";
+const INTRO_VIDEO_SRC = "/videos/how-ai-books-clinic-appointments.mp4";
+const INTRO_VIDEO_POSTER = "/videos/how-ai-books-clinic-appointments-poster.jpg";
 
 const ENDPOINTS = [
   {
@@ -237,39 +236,6 @@ function AiAssistantsPage() {
           </Button>
         </div>
 
-        {/* INTRO VIDEO */}
-        <section aria-labelledby="intro-video" className="mt-12">
-          <h2 id="intro-video" className="sr-only">
-            How AI assistant booking works
-          </h2>
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
-            <div className="relative aspect-video w-full bg-muted">
-              <iframe
-                src={INTRO_VIDEO_URL}
-                title="How patients book clinic appointments through ChatGPT, Claude & Gemini"
-                loading="lazy"
-                allow="autoplay; fullscreen; picture-in-picture"
-                allowFullScreen
-                className="absolute inset-0 h-full w-full border-0"
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-sm">
-              <p className="text-muted-foreground">
-                See how a patient books an appointment from an AI chat in under a minute.
-              </p>
-              <a
-                href={INTRO_VIDEO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-              >
-                Open video in new tab
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          </div>
-        </section>
-
         {/* HOW IT WORKS */}
         <section aria-labelledby="how-it-works" className="mt-16">
           <h2 id="how-it-works" className="text-2xl font-semibold sm:text-3xl">
@@ -286,16 +252,35 @@ function AiAssistantsPage() {
           </ol>
         </section>
 
-        {/* SAMPLE CONVERSATION */}
+        {/* SAMPLE CONVERSATION + INTRO VIDEO */}
         <section aria-labelledby="preview" className="mt-16">
           <h2 id="preview" className="text-2xl font-semibold sm:text-3xl">
             What a booking inside an AI assistant looks like
           </h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            An illustrative conversation in ChatGPT, Claude, or Gemini connected to our MCP server
-            using the fictional Aura Health Clinic sample.
+            Watch the 1-minute vertical walkthrough or read an illustrative conversation in ChatGPT,
+            Claude, or Gemini connected to our MCP server using the fictional Aura Health Clinic
+            sample.
           </p>
-          <figure className="mx-auto mt-6 w-full max-w-xl rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
+            <figure className="mx-auto w-full max-w-[300px] overflow-hidden rounded-2xl border border-border bg-card shadow-lg lg:mx-0">
+              <video
+                controls
+                playsInline
+                preload="metadata"
+                poster={INTRO_VIDEO_POSTER}
+                aria-label="How AI assistants book clinic appointments"
+                className="aspect-[9/16] w-full bg-black object-cover"
+              >
+                <source src={INTRO_VIDEO_SRC} type="video/mp4" />
+                Your browser does not support embedded video playback.
+              </video>
+              <figcaption className="border-t border-border px-3.5 py-2.5 text-xs text-muted-foreground">
+                1-min walkthrough · How AI books clinic appointments
+              </figcaption>
+            </figure>
+
+            <figure className="w-full rounded-2xl border border-border bg-card p-4 sm:p-5">
             <figcaption className="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
@@ -336,7 +321,8 @@ function AiAssistantsPage() {
                 </li>
               ))}
             </ol>
-          </figure>
+            </figure>
+          </div>
         </section>
 
         {/* HIGHLIGHTS */}
