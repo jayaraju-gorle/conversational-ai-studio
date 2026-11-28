@@ -1699,8 +1699,8 @@ function FloModelSettings() {
           <p className="mt-3 text-sm text-muted-foreground">No replies recorded yet.</p>
         )}
         {byModel.size > 0 && (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="-mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[680px] text-sm">
               <thead className="text-left font-mono text-[11px] uppercase text-muted-foreground">
                 <tr>
                   <th className="py-1 pr-4">Model</th>
@@ -1758,8 +1758,8 @@ function FloModelSettings() {
       {logs.data && logs.data.length > 0 && (
         <section className="rounded-lg border border-border bg-card p-4">
           <h2 className="font-medium">Recent replies</h2>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="-mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="text-muted-foreground">
                 <tr>
                   {[

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/privacy")({
 
 function PrivacyPolicyPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
       <PublicSiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">Legal</p>

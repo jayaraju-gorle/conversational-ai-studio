@@ -272,7 +272,7 @@ export function WebAgentStorefront({
                     <ExternalLink className="h-3.5 w-3.5 opacity-70" />
                   </a>
                 </Button>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Button asChild variant="outline" size="sm" className="h-10 text-xs">
                     <a href={googleAiModeHref} target="_blank" rel="noopener noreferrer">
                       <Sparkles className="h-3.5 w-3.5 text-primary" />
