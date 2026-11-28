@@ -24,7 +24,7 @@ import {
 const PAGE_URL = "https://conversationalaistudio.online/virtual-receptionist";
 const PAGE_TITLE = "24/7 Virtual Receptionist & Phone Answering for Clinics";
 const PAGE_DESCRIPTION =
-  "Automate inbound business phone answering 24/7. Handle after-hours calls, triage clinic inquiries, and capture appointment requests without busy signals or missed callers.";
+  "Automate 24/7 clinic phone answering. Handle after-hours calls, answer timings and fees, and capture appointment requests with zero missed calls.";
 
 const COMPARISON_ROWS = [
   {

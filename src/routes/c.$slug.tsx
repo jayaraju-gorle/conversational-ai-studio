@@ -22,10 +22,14 @@ export const Route = createFileRoute("/c/$slug")({
     const title = clinicName
       ? `${clinicName} — Book Appointment Online 24/7`
       : "Clinic not found — 24/7 Appointment Assistant";
-    const description = clinicName
+    const rawDescription = clinicName
       ? loaderData?.notes?.trim() ||
         `Book appointments online 24/7, check doctor timings, consultation fees, and FAQs for ${clinicName}.`
       : "The requested clinic booking page could not be found.";
+    const description =
+      rawDescription.length <= 158
+        ? rawDescription
+        : `${rawDescription.slice(0, 155).replace(/\s+\S*$/, "")}…`;
     const canonicalSlug =
       loaderData && loaderData.shortCode
         ? buildClinicSlug(loaderData.name, loaderData.shortCode)
