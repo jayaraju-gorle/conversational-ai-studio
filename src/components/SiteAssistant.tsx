@@ -1,11 +1,11 @@
 import { webAssistantGreeting } from "@/lib/web-assistant";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { clinicVisitorKey } from "@/lib/clinic";
 import { useStickToBottomContext } from "use-stick-to-bottom";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { MessageCircle, Phone, RotateCcw, UserCheck, X } from "lucide-react";
+import { MessageCircle, Phone, RotateCcw, Sparkles, UserCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
@@ -237,7 +237,7 @@ export function SiteAssistant() {
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold">Mira · 24/7 assistant</div>
               <div className="text-xs text-muted-foreground">
-                {demoBusiness ?? "Phone · WhatsApp · Web"}
+                {demoBusiness ?? "Phone · WhatsApp · Web · AI Assistants"}
               </div>
             </div>
             <RestartConversation disabled={busy || !initial} onRestart={restart} />
@@ -491,6 +491,12 @@ function ChatBody({
               <Phone className="h-3 w-3" />
               Call {PHONE_ASSISTANT_DISPLAY}
             </a>
+          </Button>
+          <Button asChild variant="link" size="sm" className="h-auto px-0 text-xs">
+            <Link to="/ai-assistants">
+              <Sparkles className="h-3 w-3" />
+              AI Assistants
+            </Link>
           </Button>
         </div>
       </div>
