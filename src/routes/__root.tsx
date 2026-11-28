@@ -90,8 +90,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Done-for-you 24/7 AI appointment assistant for clinics across phone, WhatsApp, website chat, and AI assistants (ChatGPT, Claude & Gemini).",
       },
       { name: "google-site-verification", content: "RLYvH5LDhzHwCQjqlfkS1HLyaxrnWerWSL8nOfEmDGA" },
+      { property: "og:site_name", content: "Conversational Flows Studio" },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://conversationalaistudio.online/og-image.jpg" },
+      {
+        property: "og:image:secure_url",
+        content: "https://conversationalaistudio.online/og-image.jpg",
+      },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      {
+        property: "og:image:alt",
+        content:
+          "Conversational Flows Studio — 24/7 conversational doctor appointment booking across WhatsApp, phone, web & AI assistants",
+      },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://conversationalaistudio.online/og-image.jpg" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
