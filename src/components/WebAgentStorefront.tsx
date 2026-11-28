@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -10,11 +11,14 @@ import {
   MessageCircle,
   Mic,
   Phone,
+  Send,
   ShieldCheck,
   Sparkles,
   Stethoscope,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { buildClinicSlug } from "@/lib/ai-booking";
 import { assistantClock } from "@/lib/assistant-speech";
 import { DAYS, type ClinicInput } from "@/lib/clinic";
 import { parseClinicNotes } from "@/lib/clinic-form-helpers";
@@ -96,6 +100,26 @@ export function WebAgentStorefront({
   const shortCode = clinic?.shortCode?.trim();
   const waHref = isDemoPreview ? WHATSAPP_ASSISTANT_URL : whatsappAssistantHref(shortCode);
   const { overview, faqs } = parseClinicNotes(clinic?.notes ?? "");
+  const [quickPrompt, setQuickPrompt] = useState("I want an appointment for tomorrow at 11 AM");
+  const bookingPath =
+    !isDemoPreview && clinic?.name && shortCode
+      ? `/c/${encodeURIComponent(buildClinicSlug(clinic.name, shortCode))}`
+      : "/web-agent";
+  const bookingUrl = `https://conversationalaistudio.online${bookingPath}`;
+  const trimmedPrompt = quickPrompt.trim() || "I want an appointment for tomorrow at 11 AM";
+  const miraPrefillHref = `${bookingPath}?prompt=${encodeURIComponent(trimmedPrompt)}`;
+  const aiModeQuery = `${trimmedPrompt} at ${clinicName} (${bookingUrl})`;
+  const googleAiModeHref = `https://www.google.com/search?udm=50&q=${encodeURIComponent(aiModeQuery)}`;
+
+  const handleOpenGemini = async () => {
+    try {
+      await navigator.clipboard.writeText(aiModeQuery);
+      toast.success("Prompt copied — paste it into Gemini!");
+    } catch {
+      toast.info("Opening Gemini — paste your appointment request there.");
+    }
+    window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+  };
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -208,39 +232,103 @@ export function WebAgentStorefront({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
-              {isDemoPreview ? "How to test this page" : "How to book or ask"}
-            </p>
-            <ol className="mt-4 space-y-3 text-sm text-muted-foreground">
-              <li className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-xs font-semibold text-primary">
-                  1
-                </span>
-                <span>
-                  Tap the <strong className="text-foreground">Ask Mira</strong> bubble in the
-                  bottom-right corner to expand it.
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-xs font-semibold text-primary">
-                  2
-                </span>
-                <span>
-                  Ask about doctor timings, fees, or tap{" "}
-                  <strong className="text-foreground">Talk to Mira</strong> for live browser voice.
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-xs font-semibold text-primary">
-                  3
-                </span>
-                <span>
-                  Share your phone number to see WhatsApp and phone call context carry over
-                  seamlessly.
-                </span>
-              </li>
-            </ol>
+          <div className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-lg">
+            <div>
+              <p className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.18em] text-primary">
+                <Sparkles className="h-3.5 w-3.5" />
+                Quick appointment prompt
+              </p>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                Edit or tap a prompt to launch a pre-filled booking chat in a new tab.
+              </p>
+              <textarea
+                rows={2}
+                aria-label="Pre-filled appointment prompt"
+                value={quickPrompt}
+                onChange={(e) => setQuickPrompt(e.target.value)}
+                className="mt-3 w-full resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[
+                  "I want an appointment for tomorrow at 11 AM",
+                  "Any evening slot available today?",
+                  "What are the doctor timings and consultation fee?",
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setQuickPrompt(preset)}
+                    className="rounded-full border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3.5 flex flex-col gap-2">
+                <Button asChild className="h-11 w-full">
+                  <a href={miraPrefillHref} target="_blank" rel="noopener noreferrer">
+                    <Send className="h-4 w-4" />
+                    Book with Mira (New Tab)
+                    <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+                  </a>
+                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button asChild variant="outline" size="sm" className="h-10 text-xs">
+                    <a href={googleAiModeHref} target="_blank" rel="noopener noreferrer">
+                      <Sparkles className="h-3.5 w-3.5 text-primary" />
+                      Google AI Mode
+                      <ExternalLink className="h-3 w-3 opacity-70" />
+                    </a>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-10 text-xs"
+                    onClick={() => void handleOpenGemini()}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-primary" />
+                    Copy &amp; Open Gemini
+                    <ExternalLink className="h-3 w-3 opacity-70" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-border pt-4">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                {isDemoPreview ? "How to test this page" : "How to book or ask"}
+              </p>
+              <ol className="mt-3 space-y-2.5 text-xs text-muted-foreground">
+                <li className="flex gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[11px] font-semibold text-primary">
+                    1
+                  </span>
+                  <span>
+                    Tap <strong className="text-foreground">Book with Mira</strong> above or the{" "}
+                    <strong className="text-foreground">Ask Mira</strong> bubble at bottom right.
+                  </span>
+                </li>
+                <li className="flex gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[11px] font-semibold text-primary">
+                    2
+                  </span>
+                  <span>
+                    Ask about doctor timings, fees, or tap{" "}
+                    <strong className="text-foreground">Talk to Mira</strong> for live browser voice.
+                  </span>
+                </li>
+                <li className="flex gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[11px] font-semibold text-primary">
+                    3
+                  </span>
+                  <span>
+                    Share your phone number to see WhatsApp and phone call context carry over
+                    seamlessly.
+                  </span>
+                </li>
+              </ol>
+            </div>
           </div>
         </section>
 

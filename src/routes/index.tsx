@@ -32,8 +32,7 @@ import {
   WHATSAPP_ASSISTANT_URL,
 } from "@/lib/flo-voice";
 
-const TITLE =
-  "24/7 Appointment Assistant for Clinics — Phone, WhatsApp, Website & AI Assistants";
+const TITLE = "24/7 Clinic Appointment Assistant — WhatsApp, Phone & AI";
 const DESCRIPTION =
   "Mira answers your clinic's phone calls, WhatsApp messages, website chats, and AI assistant enquiries (ChatGPT, Claude & Gemini) 24/7 — shares doctor timings and fees, and captures appointment requests for your staff to confirm. Done-for-you setup.";
 

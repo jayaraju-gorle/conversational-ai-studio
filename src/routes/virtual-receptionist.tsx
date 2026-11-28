@@ -22,7 +22,7 @@ import {
 } from "@/lib/flo-voice";
 
 const PAGE_URL = "https://conversationalaistudio.online/virtual-receptionist";
-const PAGE_TITLE = "24/7 Virtual Receptionist & Phone Answering — Conversational Flows Studio";
+const PAGE_TITLE = "24/7 Virtual Receptionist & Phone Answering for Clinics";
 const PAGE_DESCRIPTION =
   "Automate inbound business phone answering 24/7. Handle after-hours calls, triage clinic inquiries, and capture appointment requests without busy signals or missed callers.";
 
