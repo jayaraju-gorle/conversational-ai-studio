@@ -48,6 +48,7 @@ async function admin() {
 const Body = z.object({
   visitorId: VisitorId,
   clinicId: z.string().trim().min(1).max(160).optional(),
+  callerPhone: z.string().trim().max(40).optional(),
   messages: z.array(z.any()).min(1).max(200),
 });
 
@@ -62,7 +63,7 @@ export async function handleAssistantPost({
 }): Promise<Response> {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "Invalid request" }, 400);
-  const { visitorId, clinicId } = parsed.data;
+  const { visitorId, clinicId, callerPhone } = parsed.data;
   if (visitorId.startsWith("bolna_") && channel !== "Bolna")
     return json({ error: "Invalid request" }, 400);
   const messages = publicTrialHistory(parsed.data.messages as UIMessage[]);
@@ -96,7 +97,8 @@ export async function handleAssistantPost({
   };
 
   // TRY <code> switches to that saved business's assistant; AURA is the public sample.
-  const trial = await resolveTrial(db, messages, "Website", undefined, clinicId);
+  const clinicChannel = channel === "Bolna" ? "Phone" : "Website";
+  const trial = await resolveTrial(db, messages, clinicChannel, undefined, clinicId);
   const notice = trial.notice;
   if (notice) {
     const text = notice;
@@ -170,8 +172,18 @@ export async function handleAssistantPost({
     abortSignal: request.signal,
     stopWhen: isStepCount(4),
     tools: trial.session
-      ? clinicAppointmentTools(db, trial.session.id, "Website", phoneContext?.phone)
-      : floTools(db, convo.id, channel, phoneContext?.phone ?? phoneFromMessages(messages) ?? ""),
+      ? clinicAppointmentTools(
+          db,
+          trial.session.id,
+          clinicChannel,
+          phoneContext?.phone ?? normalizeCallerPhone(callerPhone) ?? phoneFromMessages(messages) ?? "",
+        )
+      : floTools(
+          db,
+          convo.id,
+          channel,
+          phoneContext?.phone ?? normalizeCallerPhone(callerPhone) ?? phoneFromMessages(messages) ?? "",
+        ),
     providerOptions,
     onChunk: ({ chunk }) => {
       if (firstToken == null && chunk.type === "text-delta") firstToken = Date.now();

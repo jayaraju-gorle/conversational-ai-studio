@@ -119,9 +119,10 @@ export async function handleBolnaChat(request: Request): Promise<Response> {
   // Response cancellation must stop paid generation, not just the stream reader.
   const generation = new AbortController();
   const generationSignal = AbortSignal.any([request.signal, generation.signal]);
+  const callerPhone = normalizeCallerPhone(input.metadata?.caller_number ?? input.metadata?.contact_number) ?? undefined;
   const { handleAssistantPost } = await import("@/lib/server/assistant-handler.server");
   const transport = new DefaultChatTransport({
-    api: "/api/public/assistant", body: { visitorId },
+    api: "/api/public/assistant", body: { visitorId, ...(callerPhone ? { callerPhone } : {}) },
     fetch: async (_url, init) => handleAssistantPost({ request: new Request("https://assistant.internal/api/public/assistant", {
       ...init, signal: generationSignal, headers: { "Content-Type": "application/json" },
     }), voice: true, channel: "Bolna" }),
