@@ -20,6 +20,9 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Local clinic discovery state & outreach queues
+data/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
