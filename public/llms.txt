@@ -6,7 +6,7 @@ Conversational Flows Studio provides automated phone call answering, WhatsApp me
 
 ## Core Services
 
-- **24/7 Telephone Reception**: Inbound voice answering on +91 7965481796. Handles after-hours calls, answers common clinic questions, and collects caller requests.
+- **24/7 Telephone Reception**: Inbound voice answering on +91 7965861525. Handles after-hours calls, answers common clinic questions, and collects caller requests.
 - **WhatsApp Appointment Booking**: 24/7 WhatsApp messaging assistant on +91 63023 92274. Captures preferred dates, doctors, and patient details for staff review.
 - **Website Voice & Chat Widget**: Interactive browser assistant with real-time speech and text responses for visitors.
 - **Human-in-the-Loop Confirmation**: The assistant records preferred appointment slots and logs requests for clinic staff to confirm, avoiding accidental overbooking.
@@ -19,7 +19,7 @@ Conversational Flows Studio provides automated phone call answering, WhatsApp me
 - [WhatsApp Appointment Booking Guide](https://conversationalaistudio.online/whatsapp-appointment-booking): Clinic workflow guide for WhatsApp appointment requests, FAQs, and staff confirmation process.
 - [24/7 Virtual Receptionist Guide](https://conversationalaistudio.online/virtual-receptionist): Guide to 24/7 phone answering, after-hours triage, and clinic call handling.
 - [Live WhatsApp Assistant Demo](https://wa.me/916302392274?text=TRY%20AURA): Interactive WhatsApp demo with Mira for the fictional Aura Health Clinic.
-- [Live Phone Demo](tel:+917965481796): Live phone call demonstration on +91 7965481796.
+- [Live Phone Demo](tel:+917965861525): Live phone call demonstration on +91 7965861525.
 
 ## Reference Demo (Aura Health Clinic)
 

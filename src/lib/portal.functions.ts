@@ -11,7 +11,7 @@ import { PUBLIC_CLINIC_NAME, PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clin
 
 const AURA_FALLBACK_DETAILS: ClinicInput = {
   name: PUBLIC_CLINIC_NAME,
-  phone: "+91 7965481796",
+  phone: "+91 7965861525",
   emergency_phone: "",
   email: "",
   address:
