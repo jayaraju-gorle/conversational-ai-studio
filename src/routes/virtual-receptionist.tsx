@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   CalendarCheck,
   Check,
@@ -367,7 +367,12 @@ function VirtualReceptionistPage() {
           </h2>
           <p className="mb-4 mt-2 max-w-3xl text-sm text-muted-foreground">
             Tell us about your business and how you handle calls today. We’ll configure the assistant
-            with your information, forwarding setup and staff confirmation process.
+            with your information, forwarding setup and staff confirmation process — or explore our
+            full{" "}
+            <Link to="/" className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">
+              conversational doctor appointment booking
+            </Link>{" "}
+            solution across phone, WhatsApp, website, and AI assistants.
           </p>
           <LeadForm
             businessPlaceholder="e.g. dental clinic, diagnostic centre"

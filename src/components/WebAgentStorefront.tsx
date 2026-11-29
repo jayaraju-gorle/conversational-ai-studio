@@ -418,7 +418,14 @@ export function WebAgentStorefront({
               <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                 We set the assistant up on your existing website — you keep your domain, design
                 and phone number. Visitors get answers in seconds, and your staff keep control of
-                every appointment.
+                every appointment, connected to our{" "}
+                <Link
+                  to="/"
+                  className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+                >
+                  conversational doctor appointment booking
+                </Link>{" "}
+                system across web, WhatsApp, and phone.
               </p>
             </div>
             <ul className="grid gap-4 md:grid-cols-2">

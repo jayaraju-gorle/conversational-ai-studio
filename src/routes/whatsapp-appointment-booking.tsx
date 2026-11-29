@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, Clock3, MapPin, MessageCircle, ShieldCheck, Stethoscope } from "lucide-react";
 import { LeadForm } from "@/components/LeadForm";
 import { PublicSiteFooter, PublicSiteHeader } from "@/components/PublicSiteChrome";
@@ -135,6 +135,11 @@ function WhatsAppAppointmentBookingPage() {
         <p className="mt-3 max-w-3xl text-base text-muted-foreground">
           She captures the request, the patient details, and the preferred slot. Your clinic team reviews and
           confirms the visit. Mira does not guarantee an instant calendar booking, and she does not diagnose.
+          WhatsApp works alongside phone, website, and AI channels in our{" "}
+          <Link to="/" className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">
+            conversational doctor appointment booking
+          </Link>{" "}
+          platform.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button asChild size="lg" className="min-h-11">
