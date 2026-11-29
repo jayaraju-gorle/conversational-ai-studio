@@ -424,7 +424,11 @@ function AiAssistantsPage() {
           </h2>
           <p className="mt-1 mb-4 max-w-3xl text-sm text-muted-foreground">
             Share your clinic details and we&apos;ll configure your assistant across WhatsApp,
-            phone, website, and AI assistants (ChatGPT, Claude &amp; Gemini) — done for you.
+            phone, website, and AI assistants (ChatGPT, Claude &amp; Gemini) — all part of our{" "}
+            <Link to="/" className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">
+              conversational doctor appointment booking
+            </Link>{" "}
+            platform, done for you.
           </p>
           <LeadForm
             businessPlaceholder="e.g. dental clinic, pediatric clinic"
