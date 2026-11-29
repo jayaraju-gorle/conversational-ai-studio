@@ -52,4 +52,35 @@ describe("Website assistant demo page copy", () => {
     expect(screen.queryByText(/What the website assistant does/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Live sample clinic demo/)).not.toBeInTheDocument();
   });
+
+  it("presents a downloadable booking QR code on real business booking pages", () => {
+    render(<WebAgentStorefront clinic={{ name: "Hanvi Dental", shortCode: "HANVI" }} />);
+
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Scan QR code to initiate appointment booking",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTitle("Hanvi Dental appointment booking QR code")).toBeInTheDocument();
+    expect(
+      screen.getByText("conversationalaistudio.online/c/hanvi-dental-hanvi"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Download QR \(PNG\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Copy booking link/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Booking QR" })).toHaveAttribute("href", "#booking-qr");
+  });
+
+  it("shows a sample booking QR section on the fictional demo preview", () => {
+    render(<WebAgentStorefront isDemoPreview />);
+
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Scan QR code to initiate appointment booking",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Appointment booking QR code (Sample)")).toBeInTheDocument();
+    expect(screen.getByText("conversationalaistudio.online/web-agent")).toBeInTheDocument();
+  });
 });
