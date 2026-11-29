@@ -341,3 +341,212 @@ export function aggregateClinicAppointments(
 
   return acc;
 }
+
+export type ParsedTrackerEntry = {
+  business_name: string;
+  contact_name?: string | undefined;
+  phone: string;
+  stage: LeadStage;
+  noteText: string;
+  last_contacted_at: string | null;
+  next_follow_up: string | null;
+  isDoNotCall: boolean;
+};
+
+const MONTH_MAP: Record<string, number> = {
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  may: 4,
+  jun: 5,
+  jul: 6,
+  aug: 7,
+  sep: 8,
+  oct: 9,
+  nov: 10,
+  dec: 11,
+};
+
+function stripMarkdown(s: string): string {
+  return s.replace(/\*\*/g, "").replace(/__/g, "").trim();
+}
+
+function parseTrackerDateIso(
+  rawDate: string,
+  referenceYear = new Date().getFullYear(),
+): string | null {
+  const clean = stripMarkdown(rawDate);
+  const match = clean.match(/^(\d{1,2})\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?$/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const monthKey = (match[2] ?? "").slice(0, 3).toLowerCase();
+  const month = MONTH_MAP[monthKey];
+  if (month === undefined || day < 1 || day > 31) return null;
+  const year = match[3] ? Number(match[3]) : referenceYear;
+  const iso = new Date(Date.UTC(year, month, day, 12, 0, 0)).toISOString();
+  return iso;
+}
+
+function inferFollowUpDate(
+  nextStep: string,
+  outcome: string,
+  referenceYear = new Date().getFullYear(),
+): string | null {
+  const combined = `${outcome} ${nextStep}`.toLowerCase();
+  if (/follow\s*up\s+in\s+dec|call\s+after\s+a\s+month/i.test(combined)) {
+    return `${referenceYear}-12-18`;
+  }
+  return null;
+}
+
+export function inferStageFromCallOutcome(
+  outcome: string,
+  nextStep: string,
+): {
+  stage: LeadStage;
+  isDoNotCall: boolean;
+} {
+  const combined = `${outcome} ${nextStep}`.toLowerCase();
+  if (/do not call|❌|remove\b/.test(combined)) {
+    return { stage: "paused", isDoNotCall: true };
+  }
+  if (/pilot\s+live/.test(combined)) {
+    return { stage: "pilot_live", isDoNotCall: false };
+  }
+  if (/demo\s+done|demo\s+sent/.test(combined)) {
+    return { stage: "demo_sent", isDoNotCall: false };
+  }
+  return { stage: "contacted", isDoNotCall: false };
+}
+
+/**
+ * Parses pipe-separated (`|`) or tab-separated call tracker tables:
+ * Date | Clinic / Contact | Phone Number | Call Time | Outcome / Notes | Next Step
+ */
+export function parseCallTrackerText(
+  raw: string,
+  referenceYear = new Date().getFullYear(),
+): ParsedTrackerEntry[] {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const results: ParsedTrackerEntry[] = [];
+
+  for (const line of lines) {
+    if (!line.includes("|") && !line.includes("\t")) continue;
+    const delimiter = line.includes("|") ? "|" : "\t";
+    const cols = line
+      .split(delimiter)
+      .map((c) => stripMarkdown(c))
+      .filter((_, idx, arr) => {
+        // Trim leading/trailing empty cells from markdown tables like `| a | b |`
+        if (idx === 0 && arr[0] === "") return false;
+        if (idx === arr.length - 1 && arr[arr.length - 1] === "") return false;
+        return true;
+      });
+
+    if (cols.length < 3) continue;
+    // Skip header or separator rows
+    const firstLower = (cols[0] ?? "").toLowerCase();
+    if (firstLower === "date" || /^[-:\s]+$/.test(cols[0] ?? "")) continue;
+
+    const [
+      dateCol = "",
+      clinicContactCol = "",
+      phoneCol = "",
+      callTimeCol = "",
+      outcomeCol = "",
+      nextStepCol = "",
+    ] = cols;
+    if (!clinicContactCol) continue;
+
+    // Split "Clinic Name - Dr. Contact" when a dash separates clinic and contact person
+    let businessName = clinicContactCol;
+    let contactName: string | undefined;
+    const dashMatch = clinicContactCol.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+    if (dashMatch && dashMatch[1] && dashMatch[2]) {
+      businessName = dashMatch[1].trim();
+      contactName = dashMatch[2].trim();
+    }
+
+    const { stage, isDoNotCall } = inferStageFromCallOutcome(outcomeCol, nextStepCol);
+    const lastContactedAt = parseTrackerDateIso(dateCol, referenceYear);
+    const nextFollowUp = inferFollowUpDate(nextStepCol, outcomeCol, referenceYear);
+
+    const noteParts = [
+      dateCol ? `Call (${dateCol}${callTimeCol ? `, ${callTimeCol}` : ""}):` : null,
+      outcomeCol || null,
+      nextStepCol ? `Next step: ${nextStepCol}` : null,
+    ].filter(Boolean);
+
+    results.push({
+      business_name: businessName,
+      ...(contactName ? { contact_name: contactName } : {}),
+      phone: phoneCol,
+      stage,
+      noteText: noteParts.join(" "),
+      last_contacted_at: lastContactedAt,
+      next_follow_up: nextFollowUp,
+      isDoNotCall,
+    });
+  }
+
+  return results;
+}
+
+export type PhoneLookupRecord = {
+  kind: "clinic" | "manual_prospect" | "inbound_lead";
+  id: string;
+  businessName: string;
+  contactName?: string | undefined;
+  phone: string;
+  shortCode?: string | undefined;
+  stage: LeadStage;
+  notes: CrmNote[];
+  lastContactedAt?: string | null | undefined;
+  nextFollowUp?: string | null | undefined;
+};
+
+export type PhoneLookupMatch = PhoneLookupRecord & {
+  wasContacted: boolean;
+  isDoNotCall: boolean;
+};
+
+export function phoneComparisonKey(phone: string | null | undefined): string {
+  if (!phone) return "";
+  const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
+  if (digits.length < 7) return "";
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+export function findPhoneMatches(
+  inputPhone: string,
+  records: PhoneLookupRecord[],
+): PhoneLookupMatch[] {
+  const key = phoneComparisonKey(inputPhone);
+  if (!key) return [];
+
+  const matches: PhoneLookupMatch[] = [];
+  for (const rec of records) {
+    const recKey = phoneComparisonKey(rec.phone);
+    if (!recKey) continue;
+    if (recKey === key || (key.length >= 7 && recKey.endsWith(key))) {
+      const notesText = rec.notes
+        .map((n) => n.text)
+        .join(" ")
+        .toLowerCase();
+      const isDoNotCall = rec.stage === "paused" || /do not call|not interested|❌/.test(notesText);
+      const wasContacted =
+        Boolean(rec.lastContactedAt) || rec.stage !== "new" || rec.notes.length > 0;
+      matches.push({
+        ...rec,
+        wasContacted,
+        isDoNotCall,
+      });
+    }
+  }
+  return matches;
+}

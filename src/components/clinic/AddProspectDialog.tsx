@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, CheckCircle2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,13 +13,23 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VoiceNoteInput } from "@/components/clinic/VoiceNoteInput";
-import { LEAD_STAGES, type LeadStage, type ProspectiveLead } from "@/lib/business-crm";
+import {
+  findPhoneMatches,
+  LEAD_STAGE_MAP,
+  LEAD_STAGES,
+  phoneComparisonKey,
+  type LeadStage,
+  type PhoneLookupRecord,
+  type ProspectiveLead,
+} from "@/lib/business-crm";
 import { cn } from "@/lib/utils";
 
 export function AddProspectDialog({
+  existingRecords = [],
   saving,
   onAdd,
 }: {
+  existingRecords?: PhoneLookupRecord[];
   saving: boolean;
   onAdd: (prospect: ProspectiveLead) => Promise<void>;
 }) {
@@ -32,6 +42,11 @@ export function AddProspectDialog({
   const [stage, setStage] = useState<LeadStage>("new");
   const [initialNote, setInitialNote] = useState("");
   const [usedVoice, setUsedVoice] = useState(false);
+
+  const phoneMatches = useMemo(() => {
+    if (phoneComparisonKey(phone).length < 7) return [];
+    return findPhoneMatches(phone, existingRecords);
+  }, [phone, existingRecords]);
 
   const reset = () => {
     setBusinessName("");
@@ -125,12 +140,37 @@ export function AddProspectDialog({
               <Input
                 id="prospect-phone"
                 type="tel"
+                inputMode="tel"
                 placeholder="+91 98765 43210"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
             </div>
           </div>
+
+          {phoneMatches.length > 0 && (
+            <div className="space-y-1.5 rounded-lg border border-amber-300 bg-amber-50/70 p-3 text-xs dark:border-amber-800 dark:bg-amber-950/30">
+              {phoneMatches.map((m) => (
+                <div key={`${m.kind}-${m.id}`} className="space-y-1">
+                  <p className="flex flex-wrap items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-200">
+                    {m.isDoNotCall ? (
+                      <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-amber-700" />
+                    )}
+                    <span>
+                      Already in CRM: {m.businessName} ({LEAD_STAGE_MAP[m.stage].label})
+                    </span>
+                  </p>
+                  {m.notes[0] && (
+                    <p className="line-clamp-2 text-muted-foreground">
+                      Last note: {m.notes[0].text}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">

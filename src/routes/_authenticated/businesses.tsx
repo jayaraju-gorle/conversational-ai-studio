@@ -27,6 +27,8 @@ import { Switch } from "@/components/ui/switch";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { ClinicBulkImportDialog } from "@/components/clinic/ClinicBulkImportDialog";
 import { AddProspectDialog } from "@/components/clinic/AddProspectDialog";
+import { FieldQuickCheckBar } from "@/components/clinic/FieldQuickCheckBar";
+import { ProspectTrackerImportDialog } from "@/components/clinic/ProspectTrackerImportDialog";
 import {
   BusinessNotesDialog,
   type NotesDialogAccount,
@@ -44,12 +46,16 @@ import {
   LEAD_STAGE_MAP,
   LEAD_STAGES,
   mergeClinicCrm,
+  normalizePhoneDigits,
   parseInboundLeadMetaMap,
   parseManualProspects,
   readClinicCrm,
   type ClinicAppointmentStats,
   type ClinicCrmData,
   type LeadStage,
+  type ParsedTrackerEntry,
+  type PhoneLookupMatch,
+  type PhoneLookupRecord,
   type ProspectiveLead,
 } from "@/lib/business-crm";
 import { cn } from "@/lib/utils";
@@ -349,6 +355,35 @@ function Clinics() {
     }));
   }, [data, appointmentStats]);
 
+  const phoneLookupRecords: PhoneLookupRecord[] = useMemo(() => {
+    const clinicRecords: PhoneLookupRecord[] = clinicsWithCrm
+      .filter((item) => item.clinic.id !== PUBLIC_SAMPLE_BUSINESS_ID)
+      .map(({ clinic, crm }) => ({
+        kind: "clinic",
+        id: clinic.id,
+        businessName: clinic.name,
+        contactName: crm.contact_name,
+        phone: clinic.phone,
+        shortCode: clinic.test_code,
+        stage: crm.stage,
+        notes: crm.notes,
+        lastContactedAt: crm.last_contacted_at,
+        nextFollowUp: crm.next_follow_up,
+      }));
+    const prospectRecords: PhoneLookupRecord[] = prospectiveLeads.map((lead) => ({
+      kind: lead.source === "manual" ? "manual_prospect" : "inbound_lead",
+      id: lead.id,
+      businessName: lead.business_name,
+      contactName: lead.contact_name,
+      phone: lead.phone,
+      stage: lead.stage,
+      notes: lead.notes,
+      lastContactedAt: lead.last_contacted_at,
+      nextFollowUp: lead.next_follow_up,
+    }));
+    return [...clinicRecords, ...prospectRecords];
+  }, [clinicsWithCrm, prospectiveLeads]);
+
   // Pipeline counts across all businesses + prospective leads
   const stageCounts = useMemo(() => {
     const counts: Record<LeadStage, number> = {
@@ -543,6 +578,135 @@ function Clinics() {
     toast.success(`Removed ${prospect.business_name}`);
   };
 
+  const handleImportTracker = async (
+    rows: Array<{ entry: ParsedTrackerEntry; matchedClinicId: string | null }>,
+  ) => {
+    let updatedClinics = 0;
+    let addedProspects = 0;
+    let updatedProspects = 0;
+    const now = new Date().toISOString();
+    let nextManualProspects = [...(manualProspectsQuery.data ?? [])];
+
+    for (const { entry, matchedClinicId } of rows) {
+      const noteObj = entry.noteText.trim()
+        ? {
+            id: crypto.randomUUID(),
+            text: entry.noteText.trim(),
+            source: "typed" as const,
+            created_at: entry.last_contacted_at ?? now,
+          }
+        : null;
+
+      if (matchedClinicId) {
+        const clinicRow = data?.find((c) => c.id === matchedClinicId);
+        if (clinicRow) {
+          const existingCrm = readClinicCrm(clinicRow.call_settings);
+          const alreadyHasNote =
+            noteObj && existingCrm.notes.some((n) => n.text.trim() === noteObj.text);
+          await clinicCrmMutation.mutateAsync({
+            clinicId: matchedClinicId,
+            callSettings: clinicRow.call_settings,
+            crm: {
+              ...existingCrm,
+              stage: entry.stage,
+              ...(entry.contact_name
+                ? { contact_name: entry.contact_name }
+                : existingCrm.contact_name
+                  ? { contact_name: existingCrm.contact_name }
+                  : {}),
+              last_contacted_at: entry.last_contacted_at ?? existingCrm.last_contacted_at ?? null,
+              next_follow_up: entry.next_follow_up ?? existingCrm.next_follow_up ?? null,
+              notes: noteObj && !alreadyHasNote ? [noteObj, ...existingCrm.notes] : existingCrm.notes,
+            },
+          });
+          updatedClinics += 1;
+        }
+        continue;
+      }
+
+      const entryDigits = normalizePhoneDigits(entry.phone);
+      const existingIdx = nextManualProspects.findIndex(
+        (p) =>
+          (entryDigits && normalizePhoneDigits(p.phone) === entryDigits) ||
+          p.business_name.trim().toLowerCase() === entry.business_name.trim().toLowerCase(),
+      );
+
+      if (existingIdx >= 0) {
+        const existing = nextManualProspects[existingIdx]!;
+        const alreadyHasNote =
+          noteObj && existing.notes.some((n) => n.text.trim() === noteObj.text);
+        nextManualProspects[existingIdx] = {
+          ...existing,
+          stage: entry.stage,
+          ...(entry.contact_name ? { contact_name: entry.contact_name } : {}),
+          phone: entry.phone || existing.phone,
+          last_contacted_at: entry.last_contacted_at ?? existing.last_contacted_at ?? null,
+          next_follow_up: entry.next_follow_up ?? existing.next_follow_up ?? null,
+          notes: noteObj && !alreadyHasNote ? [noteObj, ...existing.notes] : existing.notes,
+          updated_at: now,
+        };
+        updatedProspects += 1;
+      } else {
+        nextManualProspects = [
+          {
+            id: crypto.randomUUID(),
+            business_name: entry.business_name,
+            ...(entry.contact_name ? { contact_name: entry.contact_name } : {}),
+            phone: entry.phone,
+            source: "manual",
+            stage: entry.stage,
+            notes: noteObj ? [noteObj] : [],
+            last_contacted_at: entry.last_contacted_at,
+            next_follow_up: entry.next_follow_up,
+            created_at: entry.last_contacted_at ?? now,
+            updated_at: now,
+          },
+          ...nextManualProspects,
+        ];
+        addedProspects += 1;
+      }
+    }
+
+    if (addedProspects > 0 || updatedProspects > 0) {
+      await manualProspectsMutation.mutateAsync(nextManualProspects);
+    }
+
+    const parts = [
+      updatedClinics ? `${updatedClinics} clinic${updatedClinics === 1 ? "" : "s"} updated` : null,
+      addedProspects ? `${addedProspects} prospect${addedProspects === 1 ? "" : "s"} added` : null,
+      updatedProspects
+        ? `${updatedProspects} prospect${updatedProspects === 1 ? "" : "s"} updated`
+        : null,
+    ].filter(Boolean);
+    toast.success(parts.length ? `Tracker imported: ${parts.join(", ")}.` : "No changes to import.");
+  };
+
+  const handleOpenNotesForMatch = (match: PhoneLookupMatch) => {
+    if (match.kind === "clinic") {
+      setNotesTarget({ kind: "clinic", clinicId: match.id });
+    } else if (match.kind === "manual_prospect") {
+      setNotesTarget({ kind: "manual_prospect", prospectId: match.id });
+    } else {
+      setNotesTarget({ kind: "inbound_lead", leadId: match.id });
+    }
+  };
+
+  const handleLogOutreachForMatch = (match: PhoneLookupMatch) => {
+    const stamped: ClinicCrmData = {
+      stage: match.stage === "new" ? "contacted" : match.stage,
+      notes: match.notes,
+      contact_name: match.contactName,
+      last_contacted_at: new Date().toISOString(),
+      next_follow_up: match.nextFollowUp ?? null,
+    };
+    if (match.kind === "clinic") {
+      void updateClinicCrm(match.id, stamped, true);
+    } else {
+      const lead = prospectiveLeads.find((p) => p.id === match.id);
+      if (lead) void updateProspectCrm(lead, stamped, true);
+    }
+  };
+
   const isSavingCrm =
     clinicCrmMutation.isPending ||
     manualProspectsMutation.isPending ||
@@ -564,7 +728,27 @@ function Clinics() {
         </div>
         {isAdmin && (
           <div className="flex flex-wrap items-center gap-2">
-            <AddProspectDialog saving={manualProspectsMutation.isPending} onAdd={handleAddProspect} />
+            <AddProspectDialog
+              existingRecords={phoneLookupRecords}
+              saving={manualProspectsMutation.isPending}
+              onAdd={handleAddProspect}
+            />
+            <ProspectTrackerImportDialog
+              existingClinics={(data ?? []).map((c) => ({
+                id: c.id,
+                name: c.name,
+                phone: c.phone,
+              }))}
+              existingProspectPhones={
+                new Set(
+                  (manualProspectsQuery.data ?? [])
+                    .map((p) => normalizePhoneDigits(p.phone))
+                    .filter(Boolean),
+                )
+              }
+              importing={clinicCrmMutation.isPending || manualProspectsMutation.isPending}
+              onImport={handleImportTracker}
+            />
             <ClinicBulkImportDialog
               userId={user.id}
               existingNames={new Set((data ?? []).map((c) => c.name.trim().toLowerCase()))}
@@ -584,6 +768,17 @@ function Clinics() {
           </div>
         )}
       </div>
+
+      {/* Mobile-first Field Phone Lookup & Quick Prospect Capture */}
+      {isAdmin && (
+        <FieldQuickCheckBar
+          records={phoneLookupRecords}
+          saving={manualProspectsMutation.isPending}
+          onAddProspect={handleAddProspect}
+          onOpenNotes={handleOpenNotesForMatch}
+          onLogOutreach={handleLogOutreachForMatch}
+        />
+      )}
 
       {/* Pipeline Summary KPI Strip */}
       <section aria-label="Pipeline summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
