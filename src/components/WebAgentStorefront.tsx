@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
   CalendarCheck,
+  Check,
   Clock3,
+  Copy,
+  Download,
   ExternalLink,
   Globe,
   HelpCircle,
@@ -11,6 +15,7 @@ import {
   MessageCircle,
   Mic,
   Phone,
+  QrCode,
   Send,
   ShieldCheck,
   Sparkles,
@@ -22,6 +27,7 @@ import { buildClinicSlug } from "@/lib/ai-booking";
 import { assistantClock } from "@/lib/assistant-speech";
 import { DAYS, type ClinicInput } from "@/lib/clinic";
 import { parseClinicNotes } from "@/lib/clinic-form-helpers";
+import { downloadBookingQrPng } from "@/lib/qr-download";
 import {
   PHONE_ASSISTANT_DISPLAY,
   PHONE_ASSISTANT_URL,
@@ -124,15 +130,53 @@ export function WebAgentStorefront({
   const waHref = isDemoPreview ? WHATSAPP_ASSISTANT_URL : whatsappAssistantHref(shortCode);
   const { overview, faqs } = parseClinicNotes(clinic?.notes ?? "");
   const [quickPrompt, setQuickPrompt] = useState("I want an appointment for tomorrow at 11 AM");
-  const bookingPath =
-    !isDemoPreview && clinic?.name && shortCode
-      ? `/c/${encodeURIComponent(buildClinicSlug(clinic.name, shortCode))}`
-      : "/web-agent";
+  const [copiedBookingLink, setCopiedBookingLink] = useState(false);
+  const [downloadingQr, setDownloadingQr] = useState(false);
+  const qrContainerRef = useRef<HTMLDivElement>(null);
+  const bookingSlug =
+    !isDemoPreview && clinic?.name && shortCode ? buildClinicSlug(clinic.name, shortCode) : null;
+  const bookingPath = bookingSlug ? `/c/${encodeURIComponent(bookingSlug)}` : "/web-agent";
   const bookingUrl = `https://conversationalaistudio.online${bookingPath}`;
+  const displayBookingUrl = bookingUrl.replace(/^https?:\/\//, "");
+  const qrCtaText = "Scan QR code to initiate appointment booking";
   const trimmedPrompt = quickPrompt.trim() || "I want an appointment for tomorrow at 11 AM";
   const miraPrefillHref = `${bookingPath}?prompt=${encodeURIComponent(trimmedPrompt)}`;
   const aiModeQuery = `${trimmedPrompt} at ${clinicName} (${bookingUrl})`;
   const googleAiModeHref = `https://www.google.com/search?udm=50&q=${encodeURIComponent(aiModeQuery)}`;
+
+  const handleCopyBookingLink = async () => {
+    try {
+      await navigator.clipboard.writeText(bookingUrl);
+      setCopiedBookingLink(true);
+      toast.success("Booking link copied");
+      window.setTimeout(() => setCopiedBookingLink(false), 1800);
+    } catch {
+      toast.error("Couldn't copy the link. Please copy it manually.");
+    }
+  };
+
+  const handleDownloadQr = async () => {
+    const svgElement = qrContainerRef.current?.querySelector("svg");
+    if (!svgElement) {
+      toast.error("QR code is not ready yet. Please try again.");
+      return;
+    }
+    setDownloadingQr(true);
+    try {
+      await downloadBookingQrPng({
+        svgElement,
+        clinicName,
+        ctaText: qrCtaText,
+        displayUrl: displayBookingUrl,
+        fileName: `${bookingSlug ?? "clinic"}-booking-qr`,
+      });
+      toast.success("Booking QR code downloaded");
+    } catch {
+      toast.error("Couldn't download the QR code. Please try again.");
+    } finally {
+      setDownloadingQr(false);
+    }
+  };
 
   const handleOpenGemini = async () => {
     try {
@@ -201,6 +245,9 @@ export function WebAgentStorefront({
             </a>
             <a href="#visit" className="hover:text-foreground">
               Hours &amp; Location
+            </a>
+            <a href="#booking-qr" className="hover:text-foreground">
+              Booking QR
             </a>
             {faqs.length > 0 && (
               <a href="#faqs" className="hover:text-foreground">
@@ -394,6 +441,80 @@ export function WebAgentStorefront({
             </p>
           </section>
         )}
+
+        <section
+          id="booking-qr"
+          aria-labelledby="booking-qr-heading"
+          className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8"
+        >
+          <div className="grid items-center gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8">
+            <div className="flex flex-col items-center gap-2.5">
+              <div
+                ref={qrContainerRef}
+                className="rounded-2xl border border-border bg-white p-4 shadow-sm"
+              >
+                <QRCodeSVG
+                  value={bookingUrl}
+                  size={176}
+                  level="M"
+                  title={`${clinicName} appointment booking QR code`}
+                />
+              </div>
+              <p className="text-center text-xs font-medium text-muted-foreground">
+                {qrCtaText}
+              </p>
+            </div>
+
+            <div className="min-w-0 space-y-3.5 text-center sm:text-left">
+              <p className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.18em] text-primary">
+                <QrCode className="h-3.5 w-3.5" />
+                {isDemoPreview
+                  ? "Appointment booking QR code (Sample)"
+                  : "Appointment booking QR code"}
+              </p>
+              <h2
+                id="booking-qr-heading"
+                className="text-xl font-semibold tracking-tight sm:text-2xl"
+              >
+                {qrCtaText}
+              </h2>
+              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                Point any phone camera at this QR code to open {clinicName}&apos;s 24/7
+                appointment booking page. Download and share it at your reception desk, on
+                posters, visiting cards, or WhatsApp so visitors can book future appointments
+                anytime.
+              </p>
+              <p className="truncate font-mono text-xs text-muted-foreground">
+                {displayBookingUrl}
+              </p>
+              <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap">
+                <Button
+                  type="button"
+                  size="sm"
+                  loading={downloadingQr}
+                  loadingLabel="Preparing QR…"
+                  onClick={() => void handleDownloadQr()}
+                >
+                  <Download className="h-4 w-4" />
+                  Download QR (PNG)
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleCopyBookingLink()}
+                >
+                  {copiedBookingLink ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  {copiedBookingLink ? "Copied link" : "Copy booking link"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section id="services" className="space-y-5">
           <h2 className="text-2xl font-semibold tracking-tight">Clinic Services</h2>

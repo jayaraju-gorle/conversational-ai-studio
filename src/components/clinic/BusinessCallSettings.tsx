@@ -23,7 +23,16 @@ export function BusinessCallSettings({ businessId, initial, businessHours }: { b
     if (error) return void toast.error(error);
     setSaving(true);
     try {
-      const clean = { ...settings, forwarding_number: settings.forwarding_number.replace(/[\s()-]/g, ""), hours: settings.use_business_hours ? businessHours : settings.hours };
+      const existingMeta =
+        initial && typeof initial === "object" && !Array.isArray(initial)
+          ? (initial as Record<string, unknown>)
+          : {};
+      const clean = {
+        ...existingMeta,
+        ...settings,
+        forwarding_number: settings.forwarding_number.replace(/[\s()-]/g, ""),
+        hours: settings.use_business_hours ? businessHours : settings.hours,
+      };
       const result = await supabase.from("clinics").update({ call_settings: clean as unknown as Json, updated_at: new Date().toISOString() }).eq("id", businessId).select("id").single();
       if (result.error) throw result.error;
       await qc.invalidateQueries({ queryKey: ["clinics", businessId] });
