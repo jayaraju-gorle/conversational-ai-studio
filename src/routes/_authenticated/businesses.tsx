@@ -1,30 +1,74 @@
+import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, Plus, Radio } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  Activity,
+  ArrowRight,
+  Building2,
+  Calendar,
+  Clock,
+  MessageCircle,
+  Mic,
+  Phone,
+  Plus,
+  Radio,
+  Search,
+  StickyNote,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { ClinicBulkImportDialog } from "@/components/clinic/ClinicBulkImportDialog";
+import { AddProspectDialog } from "@/components/clinic/AddProspectDialog";
+import {
+  BusinessNotesDialog,
+  type NotesDialogAccount,
+} from "@/components/clinic/BusinessNotesDialog";
 import { readLastUpdatedBy } from "@/lib/clinic-store";
 import { PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clinic-demo";
 import { DEMO_BUSINESS_SETTING_KEY, parseDemoBusinessId } from "@/lib/demo-business";
 import { useSiteAdmin } from "@/hooks/use-site-admin";
+import { getBusinessAppointmentStats } from "@/lib/business-crm.functions";
+import {
+  buildCallHref,
+  buildWhatsAppReachUrl,
+  CRM_INBOUND_META_SETTING_KEY,
+  CRM_PROSPECTS_SETTING_KEY,
+  LEAD_STAGE_MAP,
+  LEAD_STAGES,
+  mergeClinicCrm,
+  parseInboundLeadMetaMap,
+  parseManualProspects,
+  readClinicCrm,
+  type ClinicAppointmentStats,
+  type ClinicCrmData,
+  type LeadStage,
+  type ProspectiveLead,
+} from "@/lib/business-crm";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/businesses")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Businesses — Conversational Flows Studio" },
+      { title: "Businesses CRM — Conversational Flows Studio" },
       {
         name: "description",
-        content: "Set up AI assistants for client businesses and track their calls.",
+        content:
+          "Manage client businesses and prospective leads, track stages, reach via WhatsApp or phone, capture voice notes, and monitor appointment activity.",
       },
-      { property: "og:title", content: "Businesses — Conversational Flows Studio" },
+      { property: "og:title", content: "Businesses CRM — Conversational Flows Studio" },
       {
         property: "og:description",
-        content: "Set up AI assistants for client businesses and track their calls.",
+        content:
+          "Manage client businesses and prospective leads, track stages, reach via WhatsApp or phone, capture voice notes, and monitor appointment activity.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -33,21 +77,99 @@ export const Route = createFileRoute("/_authenticated/businesses")({
   component: Clinics,
 });
 
+type ViewScope = "all" | "with_info" | "prospects";
+type ActivityFilter = "all" | "active_only" | "no_appointments";
+
+type NotesTarget =
+  | { kind: "clinic"; clinicId: string }
+  | { kind: "manual_prospect"; prospectId: string }
+  | { kind: "inbound_lead"; leadId: string };
+
+function AppointmentActivityBadge({ stats }: { stats?: ClinicAppointmentStats | undefined }) {
+  if (!stats || stats.level === "none") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+        <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
+        No appointments yet
+      </span>
+    );
+  }
+
+  if (stats.level === "active") {
+    return (
+      <span
+        className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-800"
+        title={`${stats.last7Days} in last 7 days · ${stats.last30Days} in last 30 days · ${stats.total} total (${stats.confirmed} confirmed)`}
+      >
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        </span>
+        Actively booking · {stats.last7Days > 0 ? `${stats.last7Days} in 7d` : `${stats.last30Days} in 30d`} ({stats.total} total)
+      </span>
+    );
+  }
+
+  if (stats.level === "recent") {
+    return (
+      <span
+        className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-sky-800 ring-1 ring-inset ring-sky-200 dark:bg-sky-950/60 dark:text-sky-200 dark:ring-sky-800"
+        title={`${stats.last30Days} in last 30 days · ${stats.total} total (${stats.confirmed} confirmed)`}
+      >
+        <Activity className="h-3 w-3" />
+        Recent bookings · {stats.last30Days} in 30d ({stats.total} total)
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800"
+      title={
+        stats.lastAppointmentAt
+          ? `Last appointment: ${new Date(stats.lastAppointmentAt).toLocaleDateString()}`
+          : undefined
+      }
+    >
+      <Clock className="h-3 w-3" />
+      Quiet · {stats.total} past{" "}
+      {stats.lastAppointmentAt
+        ? `(last ${new Date(stats.lastAppointmentAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })})`
+        : ""}
+    </span>
+  );
+}
+
 function Clinics() {
   const { user } = Route.useRouteContext();
   const { data: isAdmin = false } = useSiteAdmin(user.id);
   const queryClient = useQueryClient();
+  const fetchAppointmentStats = useServerFn(getBusinessAppointmentStats);
+
+  const [viewScope, setViewScope] = useState<ViewScope>("all");
+  const [stageFilter, setStageFilter] = useState<LeadStage | "all">("all");
+  const [activityFilter, setActivityFilter] = useState<ActivityFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [notesTarget, setNotesTarget] = useState<NotesTarget | null>(null);
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ["clinics"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clinics")
-        .select("id,name,phone,address,created_at,updated_at,call_settings,test_code")
+        .select("id,name,phone,email,address,created_at,updated_at,call_settings,test_code")
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return data;
     },
   });
+
+  const statsQuery = useQuery({
+    queryKey: ["clinic-appointment-stats"],
+    queryFn: () => fetchAppointmentStats(),
+    staleTime: 60_000,
+  });
+
   const demoQuery = useQuery({
     queryKey: ["demo-business-default"],
     enabled: isAdmin,
@@ -61,6 +183,47 @@ function Clinics() {
       return parseDemoBusinessId(data?.value);
     },
   });
+
+  const manualProspectsQuery = useQuery({
+    queryKey: ["crm-manual-prospects"],
+    enabled: isAdmin,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", CRM_PROSPECTS_SETTING_KEY)
+        .maybeSingle();
+      if (error) throw error;
+      return parseManualProspects(data?.value);
+    },
+  });
+
+  const inboundLeadsQuery = useQuery({
+    queryKey: ["crm-inbound-leads"],
+    enabled: isAdmin,
+    queryFn: async () => {
+      const [{ data: leadsRows, error: leadsErr }, { data: metaRow, error: metaErr }] =
+        await Promise.all([
+          supabase
+            .from("leads")
+            .select("id,name,company,email,phone,interest,status,created_at")
+            .order("created_at", { ascending: false })
+            .limit(200),
+          supabase
+            .from("app_settings")
+            .select("value")
+            .eq("key", CRM_INBOUND_META_SETTING_KEY)
+            .maybeSingle(),
+        ]);
+      if (leadsErr) throw leadsErr;
+      if (metaErr) throw metaErr;
+      return {
+        leads: leadsRows ?? [],
+        metaMap: parseInboundLeadMetaMap(metaRow?.value),
+      };
+    },
+  });
+
   const demoMutation = useMutation({
     mutationFn: async (clinicId: string | null) => {
       const { error } = await supabase.from("app_settings").upsert({
@@ -83,20 +246,324 @@ function Clinics() {
     onError: () => toast.error("Couldn't change the demo business. Please try again."),
   });
 
+  const clinicCrmMutation = useMutation({
+    mutationFn: async ({
+      clinicId,
+      callSettings,
+      crm,
+    }: {
+      clinicId: string;
+      callSettings: unknown;
+      crm: ClinicCrmData;
+    }) => {
+      const merged = mergeClinicCrm(callSettings, crm);
+      const { error } = await supabase
+        .from("clinics")
+        .update({
+          call_settings: merged as unknown as Json,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", clinicId);
+      if (error) throw error;
+      return { clinicId, merged };
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["clinics"] });
+    },
+    onError: () => toast.error("Couldn't save CRM changes. Please try again."),
+  });
+
+  const manualProspectsMutation = useMutation({
+    mutationFn: async (nextList: ProspectiveLead[]) => {
+      const { error } = await supabase.from("app_settings").upsert({
+        key: CRM_PROSPECTS_SETTING_KEY,
+        value: nextList as unknown as Json,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      return nextList;
+    },
+    onSuccess: (nextList) => {
+      queryClient.setQueryData(["crm-manual-prospects"], nextList);
+    },
+    onError: () => toast.error("Couldn't save prospective leads. Please try again."),
+  });
+
+  const inboundMetaMutation = useMutation({
+    mutationFn: async (nextMap: Record<string, ClinicCrmData>) => {
+      const { error } = await supabase.from("app_settings").upsert({
+        key: CRM_INBOUND_META_SETTING_KEY,
+        value: nextMap as unknown as Json,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      return nextMap;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["crm-inbound-leads"] });
+    },
+    onError: () => toast.error("Couldn't save lead updates. Please try again."),
+  });
+
+  const appointmentStats = statsQuery.data ?? {};
   const defaultId = demoQuery.data ?? null;
   const defaultName = data?.find((clinic) => clinic.id === defaultId)?.name;
 
+  // Combine manual prospects + inbound leads into unified Prospective Leads (without business info)
+  const prospectiveLeads: ProspectiveLead[] = useMemo(() => {
+    if (!isAdmin) return [];
+    const manual = manualProspectsQuery.data ?? [];
+    const inboundRows = inboundLeadsQuery.data?.leads ?? [];
+    const metaMap = inboundLeadsQuery.data?.metaMap ?? {};
+
+    const inboundMapped: ProspectiveLead[] = inboundRows.map((lead) => {
+      const meta = metaMap[lead.id];
+      const businessName = lead.company?.trim() || lead.name?.trim() || lead.email;
+      const contactName =
+        meta?.contact_name || (lead.company?.trim() ? lead.name?.trim() : undefined);
+      return {
+        id: lead.id,
+        business_name: businessName,
+        ...(contactName ? { contact_name: contactName } : {}),
+        phone: lead.phone?.trim() ?? "",
+        email: lead.email,
+        ...(lead.interest?.trim() ? { interest: lead.interest.trim() } : {}),
+        source: "inbound",
+        stage: meta?.stage ?? "new",
+        notes: meta?.notes ?? [],
+        last_contacted_at: meta?.last_contacted_at ?? null,
+        next_follow_up: meta?.next_follow_up ?? null,
+        created_at: lead.created_at,
+        updated_at: lead.created_at,
+      };
+    });
+
+    return [...manual, ...inboundMapped].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }, [isAdmin, manualProspectsQuery.data, inboundLeadsQuery.data]);
+
+  const clinicsWithCrm = useMemo(() => {
+    return (data ?? []).map((clinic) => ({
+      clinic,
+      crm: readClinicCrm(clinic.call_settings),
+      stats: appointmentStats[clinic.id],
+    }));
+  }, [data, appointmentStats]);
+
+  // Pipeline counts across all businesses + prospective leads
+  const stageCounts = useMemo(() => {
+    const counts: Record<LeadStage, number> = {
+      new: 0,
+      contacted: 0,
+      demo_sent: 0,
+      pilot_live: 0,
+      active: 0,
+      paused: 0,
+    };
+    for (const item of clinicsWithCrm) {
+      if (item.clinic.id === PUBLIC_SAMPLE_BUSINESS_ID) continue;
+      counts[item.crm.stage] += 1;
+    }
+    for (const lead of prospectiveLeads) {
+      counts[lead.stage] += 1;
+    }
+    return counts;
+  }, [clinicsWithCrm, prospectiveLeads]);
+
+  const activelyBookingCount = useMemo(
+    () =>
+      clinicsWithCrm.filter(
+        (item) =>
+          item.clinic.id !== PUBLIC_SAMPLE_BUSINESS_ID &&
+          (item.stats?.level === "active" || item.stats?.level === "recent"),
+      ).length,
+    [clinicsWithCrm],
+  );
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredClinics = useMemo(() => {
+    return clinicsWithCrm.filter(({ clinic, crm, stats }) => {
+      if (stageFilter !== "all" && crm.stage !== stageFilter) return false;
+      if (activityFilter === "active_only" && stats?.level !== "active" && stats?.level !== "recent") {
+        return false;
+      }
+      if (activityFilter === "no_appointments" && stats && stats.total > 0) return false;
+      if (!normalizedQuery) return true;
+      const haystack = [
+        clinic.name,
+        clinic.phone,
+        clinic.address,
+        clinic.test_code,
+        crm.contact_name,
+        ...crm.notes.map((n) => n.text),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+  }, [clinicsWithCrm, stageFilter, activityFilter, normalizedQuery]);
+
+  const filteredProspects = useMemo(() => {
+    return prospectiveLeads.filter((lead) => {
+      if (stageFilter !== "all" && lead.stage !== stageFilter) return false;
+      if (!normalizedQuery) return true;
+      const haystack = [
+        lead.business_name,
+        lead.contact_name,
+        lead.phone,
+        lead.email,
+        lead.address,
+        lead.interest,
+        ...lead.notes.map((n) => n.text),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+  }, [prospectiveLeads, stageFilter, normalizedQuery]);
+
+  // Resolve currently open notes dialog account
+  const activeNotesAccount: NotesDialogAccount | null = useMemo(() => {
+    if (!notesTarget) return null;
+    if (notesTarget.kind === "clinic") {
+      const found = clinicsWithCrm.find((c) => c.clinic.id === notesTarget.clinicId);
+      if (!found) return null;
+      return {
+        id: found.clinic.id,
+        businessName: found.clinic.name,
+        phone: found.clinic.phone,
+        email: found.clinic.email,
+        subtitle: found.clinic.address || "Business profile set up in portal",
+        crm: found.crm,
+      };
+    }
+    const targetId =
+      notesTarget.kind === "manual_prospect" ? notesTarget.prospectId : notesTarget.leadId;
+    const found = prospectiveLeads.find((p) => p.id === targetId);
+    if (!found) return null;
+    return {
+      id: found.id,
+      businessName: found.business_name,
+      phone: found.phone,
+      email: found.email,
+      subtitle:
+        found.source === "inbound"
+          ? `Inbound lead${found.interest ? ` · ${found.interest}` : ""}`
+          : found.address || "Prospective lead (no business info yet)",
+      crm: {
+        stage: found.stage,
+        notes: found.notes,
+        contact_name: found.contact_name,
+        last_contacted_at: found.last_contacted_at,
+        next_follow_up: found.next_follow_up,
+      },
+    };
+  }, [notesTarget, clinicsWithCrm, prospectiveLeads]);
+
+  const updateClinicCrm = async (clinicId: string, nextCrm: ClinicCrmData, silent = false) => {
+    const row = data?.find((c) => c.id === clinicId);
+    if (!row) return;
+    await clinicCrmMutation.mutateAsync({
+      clinicId,
+      callSettings: row.call_settings,
+      crm: nextCrm,
+    });
+    if (!silent) toast.success("Business CRM updated");
+  };
+
+  const updateProspectCrm = async (lead: ProspectiveLead, nextCrm: ClinicCrmData, silent = false) => {
+    if (lead.source === "manual") {
+      const current = manualProspectsQuery.data ?? [];
+      const now = new Date().toISOString();
+      const nextList = current.map((item) =>
+        item.id === lead.id
+          ? {
+              ...item,
+              stage: nextCrm.stage,
+              notes: nextCrm.notes,
+              contact_name: nextCrm.contact_name,
+              last_contacted_at: nextCrm.last_contacted_at ?? null,
+              next_follow_up: nextCrm.next_follow_up ?? null,
+              updated_at: now,
+            }
+          : item,
+      );
+      await manualProspectsMutation.mutateAsync(nextList);
+    } else {
+      const currentMap = inboundLeadsQuery.data?.metaMap ?? {};
+      await inboundMetaMutation.mutateAsync({
+        ...currentMap,
+        [lead.id]: nextCrm,
+      });
+    }
+    if (!silent) toast.success("Lead updated");
+  };
+
+  const handleSaveNotesDialog = async (nextCrm: ClinicCrmData) => {
+    if (!notesTarget) return;
+    if (notesTarget.kind === "clinic") {
+      await updateClinicCrm(notesTarget.clinicId, nextCrm);
+      return;
+    }
+    const targetId =
+      notesTarget.kind === "manual_prospect" ? notesTarget.prospectId : notesTarget.leadId;
+    const lead = prospectiveLeads.find((p) => p.id === targetId);
+    if (lead) await updateProspectCrm(lead, nextCrm);
+  };
+
+  const handleLogOutreachFromDialog = () => {
+    if (!notesTarget || !activeNotesAccount) return;
+    const stamped: ClinicCrmData = {
+      ...activeNotesAccount.crm,
+      last_contacted_at: new Date().toISOString(),
+      stage: activeNotesAccount.crm.stage === "new" ? "contacted" : activeNotesAccount.crm.stage,
+    };
+    if (notesTarget.kind === "clinic") {
+      void updateClinicCrm(notesTarget.clinicId, stamped, true);
+    } else {
+      const targetId =
+        notesTarget.kind === "manual_prospect" ? notesTarget.prospectId : notesTarget.leadId;
+      const lead = prospectiveLeads.find((p) => p.id === targetId);
+      if (lead) void updateProspectCrm(lead, stamped, true);
+    }
+  };
+
+  const handleAddProspect = async (prospect: ProspectiveLead) => {
+    const current = manualProspectsQuery.data ?? [];
+    await manualProspectsMutation.mutateAsync([prospect, ...current]);
+    toast.success(`${prospect.business_name} added to prospective leads`);
+  };
+
+  const handleDeleteManualProspect = async (prospect: ProspectiveLead) => {
+    const current = manualProspectsQuery.data ?? [];
+    await manualProspectsMutation.mutateAsync(current.filter((p) => p.id !== prospect.id));
+    toast.success(`Removed ${prospect.business_name}`);
+  };
+
+  const isSavingCrm =
+    clinicCrmMutation.isPending ||
+    manualProspectsMutation.isPending ||
+    inboundMetaMutation.isPending;
+
+  const showClinicsSection = viewScope === "all" || viewScope === "with_info";
+  const showProspectsSection = isAdmin && (viewScope === "all" || viewScope === "prospects");
+
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Businesses</h1>
+          <h1 className="text-2xl font-semibold">Businesses CRM</h1>
           <p className="text-sm text-muted-foreground">
-            AI assistants you've set up for client businesses — clinics, firms and more.
+            Manage client accounts and prospective leads, track stages, reach out via WhatsApp or
+            phone, dictate notes, and monitor live booking activity.
           </p>
         </div>
         {isAdmin && (
           <div className="flex flex-wrap items-center gap-2">
+            <AddProspectDialog saving={manualProspectsMutation.isPending} onAdd={handleAddProspect} />
             <ClinicBulkImportDialog
               userId={user.id}
               existingNames={new Set((data ?? []).map((c) => c.name.trim().toLowerCase()))}
@@ -117,129 +584,727 @@ function Clinics() {
         )}
       </div>
 
-      {isAdmin && <section
-        className="rounded-lg border border-border bg-card p-4"
-        aria-labelledby="demo-default-heading"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="max-w-2xl">
-            <h2 id="demo-default-heading" className="flex items-center gap-2 font-medium">
-              <Radio className="h-4 w-4 text-primary" /> Default public demo
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Turn on one business below to make it the starting assistant on website chat and
-              voice, WhatsApp, and phone. Turn it off to return every channel to Aura. TRY codes
-              still work during a demo; EXIT or TRY AURA returns that conversation to Aura.
-            </p>
-            {defaultName && (
-              <p className="mt-2 text-sm font-medium text-primary">Currently live: {defaultName}</p>
+      {/* Pipeline Summary KPI Strip */}
+      <section aria-label="Pipeline summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => {
+            setViewScope("with_info");
+            setActivityFilter("all");
+          }}
+          className={cn(
+            "rounded-xl border bg-card p-3.5 text-left transition-colors hover:border-primary/50",
+            viewScope === "with_info" && activityFilter === "all"
+              ? "border-primary ring-1 ring-primary/30"
+              : "border-border",
+          )}
+        >
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Building2 className="h-3.5 w-3.5 text-primary" />
+            With business info
+          </p>
+          <p className="mt-1 text-2xl font-semibold">{clinicsWithCrm.length}</p>
+        </button>
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              setViewScope("prospects");
+              setActivityFilter("all");
+            }}
+            className={cn(
+              "rounded-xl border bg-card p-3.5 text-left transition-colors hover:border-primary/50",
+              viewScope === "prospects" ? "border-primary ring-1 ring-primary/30" : "border-border",
             )}
+          >
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Users className="h-3.5 w-3.5 text-amber-600" />
+              Prospective leads
+            </p>
+            <p className="mt-1 text-2xl font-semibold">{prospectiveLeads.length}</p>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setViewScope("with_info");
+            setActivityFilter((prev) => (prev === "active_only" ? "all" : "active_only"));
+          }}
+          className={cn(
+            "rounded-xl border bg-card p-3.5 text-left transition-colors hover:border-emerald-500/50",
+            activityFilter === "active_only"
+              ? "border-emerald-500 ring-1 ring-emerald-500/30"
+              : "border-border",
+          )}
+        >
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Activity className="h-3.5 w-3.5 text-emerald-600" />
+            Getting appointments
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
+            {activelyBookingCount}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setViewScope("all");
+            setStageFilter("pilot_live");
+            setActivityFilter("all");
+          }}
+          className={cn(
+            "rounded-xl border bg-card p-3.5 text-left transition-colors hover:border-primary/50",
+            stageFilter === "pilot_live"
+              ? "border-amber-500 ring-1 ring-amber-500/30"
+              : "border-border",
+          )}
+        >
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Radio className="h-3.5 w-3.5 text-amber-600" />
+            Pilot Live / Active
+          </p>
+          <p className="mt-1 text-2xl font-semibold">
+            {stageCounts.pilot_live + stageCounts.active}
+          </p>
+        </button>
+      </section>
+
+      {/* Search, View Scope & Stage Pipeline Filters */}
+      <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Search businesses, leads, phone, or notes"
+              placeholder="Search name, contact, phone, area, or notes…"
+              className="pl-9"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
-          {defaultId && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={demoMutation.isPending}
-              onClick={() => demoMutation.mutate(null)}
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "all", label: `All (${clinicsWithCrm.length + prospectiveLeads.length})` },
+                { id: "with_info", label: `With info (${clinicsWithCrm.length})` },
+                ...(isAdmin
+                  ? [{ id: "prospects" as const, label: `Prospective (${prospectiveLeads.length})` }]
+                  : []),
+              ] as const
+            ).map((tab) => (
+              <Button
+                key={tab.id}
+                type="button"
+                size="sm"
+                variant={viewScope === tab.id ? "default" : "outline"}
+                onClick={() => setViewScope(tab.id)}
+              >
+                {tab.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Stage pipeline filter chips */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <button
+            type="button"
+            onClick={() => setStageFilter("all")}
+            className={cn(
+              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+              stageFilter === "all"
+                ? "bg-foreground text-background"
+                : "border border-border bg-background text-muted-foreground hover:text-foreground",
+            )}
+          >
+            All stages
+          </button>
+          {LEAD_STAGES.map((stage) => {
+            const active = stageFilter === stage.id;
+            return (
+              <button
+                key={stage.id}
+                type="button"
+                onClick={() => setStageFilter(active ? "all" : stage.id)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all",
+                  active
+                    ? `${stage.badgeClass} ring-2 ring-primary/50`
+                    : "border border-border bg-background text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className={cn("h-1.5 w-1.5 rounded-full", stage.dotClass)} />
+                {stage.shortLabel}
+                <span className="opacity-75">({stageCounts[stage.id]})</span>
+              </button>
+            );
+          })}
+
+          {showClinicsSection && (
+            <select
+              aria-label="Filter by appointment activity"
+              value={activityFilter}
+              onChange={(e) => setActivityFilter(e.target.value as ActivityFilter)}
+              className="ml-auto h-7 rounded-full border border-border bg-background px-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
             >
-              Return all channels to Aura
-            </Button>
+              <option value="all">All booking activity</option>
+              <option value="active_only">Actively getting appointments</option>
+              <option value="no_appointments">No appointments yet</option>
+            </select>
           )}
         </div>
-        {demoQuery.isError && (
-          <p className="mt-3 text-sm text-destructive">
-            Couldn't load the current demo setting. Refresh before changing it.
-          </p>
-        )}
-      </section>}
+      </section>
+
+      {/* Default Public Demo Banner (Site Admin) */}
+      {isAdmin && (
+        <section
+          className="rounded-xl border border-border bg-card p-4"
+          aria-labelledby="demo-default-heading"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="max-w-2xl">
+              <h2 id="demo-default-heading" className="flex items-center gap-2 text-sm font-medium">
+                <Radio className="h-4 w-4 text-primary" /> Default public demo
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Turn on one business below to make it the starting assistant on website chat and
+                voice, WhatsApp, and phone. TRY codes still work during a demo.
+              </p>
+              {defaultName && (
+                <p className="mt-1.5 text-xs font-medium text-primary">
+                  Currently live: {defaultName}
+                </p>
+              )}
+            </div>
+            {defaultId && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={demoMutation.isPending}
+                onClick={() => demoMutation.mutate(null)}
+              >
+                Return all channels to Aura
+              </Button>
+            )}
+          </div>
+          {demoQuery.isError && (
+            <p className="mt-2 text-xs text-destructive">
+              Couldn't load the current demo setting. Refresh before changing it.
+            </p>
+          )}
+        </section>
+      )}
 
       {isLoading && <LoadingIndicator />}
       {isError && <p className="text-sm text-destructive">Couldn't load businesses.</p>}
-      {data && !data.length && (
-        <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          {isAdmin ? "No businesses yet. Add a business to get started." : "No businesses have been assigned to your account yet."}
-        </div>
-      )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {data?.map((c) => {
-          const isDefault = defaultId === c.id;
-          return (
-            <article
-              key={c.id}
-              className={`rounded-lg border bg-card transition-colors ${isDefault ? "border-primary" : "border-border"}`}
-            >
-              <Link
-                to="/clinics/$id"
-                params={{ id: c.id }}
-                className="block p-4 pb-3 hover:text-primary"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{c.name}</span>
-                  {isDefault && (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                      Live default
-                    </span>
-                  )}
-                </div>
-                {c.id === PUBLIC_SAMPLE_BUSINESS_ID && (
-                  <p className="mt-1 text-xs text-primary">
-                    Public fictional sample · Mira across all channels
-                  </p>
-                )}
-                <div className="mt-1 text-sm text-muted-foreground">
-                  {c.phone}
-                  {c.address ? ` · ${c.address}` : ""}
-                </div>
-                {(() => {
-                  const updatedBy = readLastUpdatedBy(c.call_settings);
-                  const updatedAt = c.updated_at || c.created_at;
-                  const byClinicAdmin = updatedBy === "Clinic Admin";
-                  return (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        Updated{" "}
-                        {new Date(updatedAt).toLocaleString(undefined, {
-                          day: "numeric",
-                          month: "short",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
-                      </span>
-                      <span
-                        className={
-                          byClinicAdmin
-                            ? "rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200"
-                            : "rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
-                        }
-                      >
-                        by {updatedBy ?? "Super Admin"}
-                      </span>
-                    </div>
+
+      {/* SECTION 1: Leads WITH Business Info Already Added */}
+      {showClinicsSection && (
+        <section aria-labelledby="businesses-with-info-heading" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-primary" />
+              <h2 id="businesses-with-info-heading" className="text-base font-semibold">
+                Businesses with Info Added ({filteredClinics.length})
+              </h2>
+            </div>
+            <span className="text-xs text-muted-foreground">
+              Full clinic profiles set up with booking pages &amp; AI assistants
+            </span>
+          </div>
+
+          {!isLoading && filteredClinics.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              {clinicsWithCrm.length === 0
+                ? isAdmin
+                  ? "No businesses yet. Add a business or promote a prospective lead to get started."
+                  : "No businesses have been assigned to your account yet."
+                : "No businesses match your current search or filters."}
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {filteredClinics.map(({ clinic: c, crm, stats }) => {
+                const isDefault = defaultId === c.id;
+                const isPublicSample = c.id === PUBLIC_SAMPLE_BUSINESS_ID;
+                const stageMeta = LEAD_STAGE_MAP[crm.stage];
+                const waUrl = buildWhatsAppReachUrl(c.phone, c.name);
+                const telUrl = buildCallHref(c.phone);
+                const latestNote = crm.notes[0];
+                const updatedBy = readLastUpdatedBy(c.call_settings);
+                const updatedAt = c.updated_at || c.created_at;
+                const byClinicAdmin = updatedBy === "Clinic Admin";
+
+                const logOutreach = () => {
+                  void updateClinicCrm(
+                    c.id,
+                    {
+                      ...crm,
+                      last_contacted_at: new Date().toISOString(),
+                      stage: crm.stage === "new" ? "contacted" : crm.stage,
+                    },
+                    true,
                   );
-                })()}
-              </Link>
-              {isAdmin && c.id !== PUBLIC_SAMPLE_BUSINESS_ID && (
-                <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
-                  <div>
-                    <label htmlFor={`demo-${c.id}`} className="text-sm font-medium">
-                      Use as default demo
-                    </label>
-                    <p className="text-xs text-muted-foreground">Web, WhatsApp &amp; phone</p>
-                  </div>
-                  <Switch
-                    id={`demo-${c.id}`}
-                    aria-label={`Use ${c.name} as the default demo on all public channels`}
-                    checked={isDefault}
-                    disabled={demoMutation.isPending || demoQuery.isLoading || demoQuery.isError}
-                    onCheckedChange={(checked) => demoMutation.mutate(checked ? c.id : null)}
-                  />
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
+                };
+
+                return (
+                  <article
+                    key={c.id}
+                    className={cn(
+                      "flex flex-col justify-between rounded-xl border bg-card shadow-sm transition-colors",
+                      isDefault ? "border-primary" : "border-border",
+                    )}
+                  >
+                    <div className="space-y-3 p-4">
+                      {/* Top row: Name + Stage selector */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to="/clinics/$id"
+                              params={{ id: c.id }}
+                              className="truncate font-semibold hover:text-primary hover:underline"
+                            >
+                              {c.name}
+                            </Link>
+                            {c.test_code && (
+                              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                                {c.test_code}
+                              </span>
+                            )}
+                            {isDefault && (
+                              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                                Live default
+                              </span>
+                            )}
+                          </div>
+                          {isPublicSample && (
+                            <p className="mt-0.5 text-xs text-primary">
+                              Public fictional sample · Mira across all channels
+                            </p>
+                          )}
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {crm.contact_name ? `${crm.contact_name} · ` : ""}
+                            {c.phone || "No phone"}
+                            {c.address ? ` · ${c.address}` : ""}
+                          </p>
+                        </div>
+
+                        {!isPublicSample && (
+                          <select
+                            aria-label={`Lead stage for ${c.name}`}
+                            value={crm.stage}
+                            disabled={clinicCrmMutation.isPending}
+                            onChange={(e) =>
+                              void updateClinicCrm(c.id, {
+                                ...crm,
+                                stage: e.target.value as LeadStage,
+                              })
+                            }
+                            className={cn(
+                              "shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50",
+                              stageMeta.badgeClass,
+                            )}
+                          >
+                            {LEAD_STAGES.map((s) => (
+                              <option key={s.id} value={s.id} className="bg-background text-foreground">
+                                {s.label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+
+                      {/* Appointment Activity Indicator + Follow-up */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <AppointmentActivityBadge stats={stats} />
+                        {crm.next_follow_up && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+                            <Calendar className="h-3 w-3" />
+                            Follow-up {crm.next_follow_up}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Latest Note Preview */}
+                      {latestNote && (
+                        <button
+                          type="button"
+                          onClick={() => setNotesTarget({ kind: "clinic", clinicId: c.id })}
+                          className="block w-full rounded-lg border border-border/80 bg-muted/40 px-3 py-2 text-left transition-colors hover:bg-muted/70"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                              {latestNote.source === "voice" ? (
+                                <Mic className="h-3 w-3 text-primary" />
+                              ) : (
+                                <StickyNote className="h-3 w-3 text-primary" />
+                              )}
+                              Latest note{crm.notes.length > 1 ? ` (${crm.notes.length} total)` : ""}
+                            </span>
+                            <span>
+                              {new Date(latestNote.created_at).toLocaleDateString(undefined, {
+                                day: "numeric",
+                                month: "short",
+                              })}
+                            </span>
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                            {latestNote.text}
+                          </p>
+                        </button>
+                      )}
+
+                      {/* Direct CRM Action CTAs */}
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        {waUrl ? (
+                          <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={logOutreach}
+                            >
+                              <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                              WhatsApp
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled>
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            WhatsApp
+                          </Button>
+                        )}
+                        {telUrl ? (
+                          <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                            <a href={telUrl} onClick={logOutreach}>
+                              <Phone className="h-3.5 w-3.5 text-primary" />
+                              Call clinic
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled>
+                            <Phone className="h-3.5 w-3.5" />
+                            Call clinic
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs"
+                          onClick={() => setNotesTarget({ kind: "clinic", clinicId: c.id })}
+                        >
+                          <Mic className="h-3.5 w-3.5 text-primary" />
+                          {crm.notes.length > 0 ? `Notes (${crm.notes.length})` : "Add note"}
+                        </Button>
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="ghost"
+                          className="ml-auto h-8 text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          <Link to="/clinics/$id" params={{ id: c.id }}>
+                            Manage <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </Button>
+                      </div>
+
+                      {/* Updated metadata */}
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          Updated{" "}
+                          {new Date(updatedAt).toLocaleString(undefined, {
+                            day: "numeric",
+                            month: "short",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                        <span
+                          className={
+                            byClinicAdmin
+                              ? "rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200"
+                              : "rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground"
+                          }
+                        >
+                          by {updatedBy ?? "Super Admin"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {isAdmin && !isPublicSample && (
+                      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
+                        <div>
+                          <label htmlFor={`demo-${c.id}`} className="text-xs font-medium">
+                            Use as default demo
+                          </label>
+                          <p className="text-[11px] text-muted-foreground">
+                            Web, WhatsApp &amp; phone
+                          </p>
+                        </div>
+                        <Switch
+                          id={`demo-${c.id}`}
+                          aria-label={`Use ${c.name} as the default demo on all public channels`}
+                          checked={isDefault}
+                          disabled={
+                            demoMutation.isPending || demoQuery.isLoading || demoQuery.isError
+                          }
+                          onCheckedChange={(checked) => demoMutation.mutate(checked ? c.id : null)}
+                        />
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* SECTION 2: Prospective Leads WITHOUT Business Info Added */}
+      {showProspectsSection && (
+        <section
+          aria-labelledby="prospective-leads-heading"
+          className="space-y-3 border-t border-border pt-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-amber-600" />
+              <h2 id="prospective-leads-heading" className="text-base font-semibold">
+                Prospective Leads — No Business Info Yet ({filteredProspects.length})
+              </h2>
+            </div>
+            <span className="text-xs text-muted-foreground">
+              Outreach prospects &amp; inbound inquiries ready to be onboarded
+            </span>
+          </div>
+
+          {filteredProspects.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              {prospectiveLeads.length === 0
+                ? "No prospective leads yet. Click Add prospect above to start tracking outreach."
+                : "No prospective leads match your current search or stage filter."}
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {filteredProspects.map((lead) => {
+                const stageMeta = LEAD_STAGE_MAP[lead.stage];
+                const waUrl = buildWhatsAppReachUrl(lead.phone, lead.business_name);
+                const telUrl = buildCallHref(lead.phone);
+                const latestNote = lead.notes[0];
+                const leadCrm: ClinicCrmData = {
+                  stage: lead.stage,
+                  notes: lead.notes,
+                  contact_name: lead.contact_name,
+                  last_contacted_at: lead.last_contacted_at,
+                  next_follow_up: lead.next_follow_up,
+                };
+
+                const openNotes = () =>
+                  setNotesTarget(
+                    lead.source === "manual"
+                      ? { kind: "manual_prospect", prospectId: lead.id }
+                      : { kind: "inbound_lead", leadId: lead.id },
+                  );
+
+                const logOutreach = () => {
+                  void updateProspectCrm(
+                    lead,
+                    {
+                      ...leadCrm,
+                      last_contacted_at: new Date().toISOString(),
+                      stage: leadCrm.stage === "new" ? "contacted" : leadCrm.stage,
+                    },
+                    true,
+                  );
+                };
+
+                return (
+                  <article
+                    key={`${lead.source}-${lead.id}`}
+                    className="flex flex-col justify-between rounded-xl border border-dashed border-border bg-card/80 p-4 shadow-sm"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="truncate font-semibold">{lead.business_name}</span>
+                            <span
+                              className={
+                                lead.source === "inbound"
+                                  ? "rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-800 ring-1 ring-inset ring-sky-200"
+                                  : "rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                              }
+                            >
+                              {lead.source === "inbound" ? "Inbound lead" : "Manual prospect"}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {[lead.contact_name, lead.phone, lead.email, lead.address]
+                              .filter(Boolean)
+                              .join(" · ") || "No contact details added yet"}
+                          </p>
+                          {lead.interest && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Interest: {lead.interest}
+                            </p>
+                          )}
+                        </div>
+
+                        <select
+                          aria-label={`Lead stage for ${lead.business_name}`}
+                          value={lead.stage}
+                          disabled={isSavingCrm}
+                          onChange={(e) =>
+                            void updateProspectCrm(lead, {
+                              ...leadCrm,
+                              stage: e.target.value as LeadStage,
+                            })
+                          }
+                          className={cn(
+                            "shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50",
+                            stageMeta.badgeClass,
+                          )}
+                        >
+                          {LEAD_STAGES.map((s) => (
+                            <option key={s.id} value={s.id} className="bg-background text-foreground">
+                              {s.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {lead.next_follow_up && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+                          <Calendar className="h-3 w-3" />
+                          Follow-up {lead.next_follow_up}
+                        </span>
+                      )}
+
+                      {latestNote && (
+                        <button
+                          type="button"
+                          onClick={openNotes}
+                          className="block w-full rounded-lg border border-border/80 bg-muted/40 px-3 py-2 text-left transition-colors hover:bg-muted/70"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                              {latestNote.source === "voice" ? (
+                                <Mic className="h-3 w-3 text-primary" />
+                              ) : (
+                                <StickyNote className="h-3 w-3 text-primary" />
+                              )}
+                              Latest note{lead.notes.length > 1 ? ` (${lead.notes.length} total)` : ""}
+                            </span>
+                            <span>
+                              {new Date(latestNote.created_at).toLocaleDateString(undefined, {
+                                day: "numeric",
+                                month: "short",
+                              })}
+                            </span>
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                            {latestNote.text}
+                          </p>
+                        </button>
+                      )}
+
+                      {/* Direct CRM CTAs + Promote to Business */}
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        {waUrl ? (
+                          <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={logOutreach}
+                            >
+                              <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                              WhatsApp
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled>
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            WhatsApp
+                          </Button>
+                        )}
+                        {telUrl ? (
+                          <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                            <a href={telUrl} onClick={logOutreach}>
+                              <Phone className="h-3.5 w-3.5 text-primary" />
+                              Call
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled>
+                            <Phone className="h-3.5 w-3.5" />
+                            Call
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs"
+                          onClick={openNotes}
+                        >
+                          <Mic className="h-3.5 w-3.5 text-primary" />
+                          {lead.notes.length > 0 ? `Notes (${lead.notes.length})` : "Add note"}
+                        </Button>
+                        <Button asChild size="sm" variant="secondary" className="ml-auto h-8 text-xs">
+                          <Link
+                            to="/clinics/new"
+                            search={{
+                              name: lead.business_name,
+                              phone: lead.phone || undefined,
+                              email: lead.email || undefined,
+                              address: lead.address || undefined,
+                            }}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Add business info
+                          </Link>
+                        </Button>
+                        {lead.source === "manual" && (
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            aria-label={`Remove ${lead.business_name}`}
+                            disabled={manualProspectsMutation.isPending}
+                            onClick={() => void handleDeleteManualProspect(lead)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Notes & Voice Transcription Dialog */}
+      <BusinessNotesDialog
+        account={activeNotesAccount}
+        open={Boolean(notesTarget)}
+        onOpenChange={(open) => {
+          if (!open) setNotesTarget(null);
+        }}
+        saving={isSavingCrm}
+        onSave={handleSaveNotesDialog}
+        onLogOutreach={handleLogOutreachFromDialog}
+      />
     </main>
   );
 }
