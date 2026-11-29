@@ -433,6 +433,7 @@ function Clinics() {
       return {
         id: found.clinic.id,
         businessName: found.clinic.name,
+        shortCode: found.clinic.test_code,
         phone: found.clinic.phone,
         email: found.clinic.email,
         subtitle: found.clinic.address || "Business profile set up in portal",
@@ -551,7 +552,7 @@ function Clinics() {
   const showProspectsSection = isAdmin && (viewScope === "all" || viewScope === "prospects");
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-6xl space-y-6 overflow-x-hidden p-4 sm:p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -749,7 +750,7 @@ function Clinics() {
               aria-label="Filter by appointment activity"
               value={activityFilter}
               onChange={(e) => setActivityFilter(e.target.value as ActivityFilter)}
-              className="ml-auto h-7 rounded-full border border-border bg-background px-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
+              className="mt-1 h-8 w-full rounded-full border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-none sm:ml-auto sm:mt-0 sm:h-7 sm:w-auto"
             >
               <option value="all">All booking activity</option>
               <option value="active_only">Actively getting appointments</option>
@@ -826,12 +827,14 @@ function Clinics() {
                 : "No businesses match your current search or filters."}
             </div>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {filteredClinics.map(({ clinic: c, crm, stats }) => {
                 const isDefault = defaultId === c.id;
                 const isPublicSample = c.id === PUBLIC_SAMPLE_BUSINESS_ID;
                 const stageMeta = LEAD_STAGE_MAP[crm.stage];
-                const waUrl = buildWhatsAppReachUrl(c.phone, c.name);
+                const waUrl = buildWhatsAppReachUrl(c.phone, c.name, {
+                  shortCode: c.test_code,
+                });
                 const telUrl = buildCallHref(c.phone);
                 const latestNote = crm.notes[0];
                 const updatedBy = readLastUpdatedBy(c.call_settings);
@@ -854,29 +857,29 @@ function Clinics() {
                   <article
                     key={c.id}
                     className={cn(
-                      "flex flex-col justify-between rounded-xl border bg-card shadow-sm transition-colors",
+                      "flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border bg-card shadow-sm transition-colors",
                       isDefault ? "border-primary" : "border-border",
                     )}
                   >
-                    <div className="space-y-3 p-4">
+                    <div className="min-w-0 space-y-3 p-4">
                       {/* Top row: Name + Stage selector */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <Link
                               to="/clinics/$id"
                               params={{ id: c.id }}
-                              className="truncate font-semibold hover:text-primary hover:underline"
+                              className="break-words font-semibold hover:text-primary hover:underline"
                             >
                               {c.name}
                             </Link>
                             {c.test_code && (
-                              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
                                 {c.test_code}
                               </span>
                             )}
                             {isDefault && (
-                              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                                 Live default
                               </span>
                             )}
@@ -886,7 +889,7 @@ function Clinics() {
                               Public fictional sample · Mira across all channels
                             </p>
                           )}
-                          <p className="mt-1 text-xs text-muted-foreground">
+                          <p className="mt-1 break-words text-xs text-muted-foreground">
                             {crm.contact_name ? `${crm.contact_name} · ` : ""}
                             {c.phone || "No phone"}
                             {c.address ? ` · ${c.address}` : ""}
@@ -905,7 +908,7 @@ function Clinics() {
                               })
                             }
                             className={cn(
-                              "shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50",
+                              "self-start shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50",
                               stageMeta.badgeClass,
                             )}
                           >
@@ -959,35 +962,35 @@ function Clinics() {
                       )}
 
                       {/* Direct CRM Action CTAs */}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center">
                         {waUrl ? (
-                          <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                          <Button asChild size="sm" variant="outline" className="h-9 w-full text-xs sm:h-8 sm:w-auto">
                             <a
                               href={waUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={logOutreach}
                             >
-                              <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                              <MessageCircle className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                               WhatsApp
                             </a>
                           </Button>
                         ) : (
-                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled>
-                            <MessageCircle className="h-3.5 w-3.5" />
+                          <Button size="sm" variant="outline" className="h-9 w-full text-xs sm:h-8 sm:w-auto" disabled>
+                            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                             WhatsApp
                           </Button>
                         )}
                         {telUrl ? (
-                          <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                          <Button asChild size="sm" variant="outline" className="h-9 w-full text-xs sm:h-8 sm:w-auto">
                             <a href={telUrl} onClick={logOutreach}>
-                              <Phone className="h-3.5 w-3.5 text-primary" />
+                              <Phone className="h-3.5 w-3.5 shrink-0 text-primary" />
                               Call clinic
                             </a>
                           </Button>
                         ) : (
-                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled>
-                            <Phone className="h-3.5 w-3.5" />
+                          <Button size="sm" variant="outline" className="h-9 w-full text-xs sm:h-8 sm:w-auto" disabled>
+                            <Phone className="h-3.5 w-3.5 shrink-0" />
                             Call clinic
                           </Button>
                         )}
@@ -995,20 +998,20 @@ function Clinics() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          className="h-8 text-xs"
+                          className="h-9 w-full text-xs sm:h-8 sm:w-auto"
                           onClick={() => setNotesTarget({ kind: "clinic", clinicId: c.id })}
                         >
-                          <Mic className="h-3.5 w-3.5 text-primary" />
+                          <Mic className="h-3.5 w-3.5 shrink-0 text-primary" />
                           {crm.notes.length > 0 ? `Notes (${crm.notes.length})` : "Add note"}
                         </Button>
                         <Button
                           asChild
                           size="sm"
-                          variant="ghost"
-                          className="ml-auto h-8 text-xs text-muted-foreground hover:text-foreground"
+                          variant="secondary"
+                          className="h-9 w-full text-xs sm:ml-auto sm:h-8 sm:w-auto"
                         >
                           <Link to="/clinics/$id" params={{ id: c.id }}>
-                            Manage <ArrowRight className="h-3.5 w-3.5" />
+                            Manage <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                           </Link>
                         </Button>
                       </div>
@@ -1039,7 +1042,7 @@ function Clinics() {
 
                     {isAdmin && !isPublicSample && (
                       <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
-                        <div>
+                        <div className="min-w-0">
                           <label htmlFor={`demo-${c.id}`} className="text-xs font-medium">
                             Use as default demo
                           </label>
@@ -1049,6 +1052,7 @@ function Clinics() {
                         </div>
                         <Switch
                           id={`demo-${c.id}`}
+                          className="shrink-0"
                           aria-label={`Use ${c.name} as the default demo on all public channels`}
                           checked={isDefault}
                           disabled={
@@ -1091,7 +1095,7 @@ function Clinics() {
                 : "No prospective leads match your current search or stage filter."}
             </div>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {filteredProspects.map((lead) => {
                 const stageMeta = LEAD_STAGE_MAP[lead.stage];
                 const waUrl = buildWhatsAppReachUrl(lead.phone, lead.business_name);
@@ -1127,30 +1131,30 @@ function Clinics() {
                 return (
                   <article
                     key={`${lead.source}-${lead.id}`}
-                    className="flex flex-col justify-between rounded-xl border border-dashed border-border bg-card/80 p-4 shadow-sm"
+                    className="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-dashed border-border bg-card/80 p-4 shadow-sm"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="truncate font-semibold">{lead.business_name}</span>
+                    <div className="min-w-0 space-y-3">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="break-words font-semibold">{lead.business_name}</span>
                             <span
                               className={
                                 lead.source === "inbound"
-                                  ? "rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-800 ring-1 ring-inset ring-sky-200"
-                                  : "rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                                  ? "shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-800 ring-1 ring-inset ring-sky-200"
+                                  : "shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
                               }
                             >
                               {lead.source === "inbound" ? "Inbound lead" : "Manual prospect"}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-muted-foreground">
+                          <p className="mt-1 break-words text-xs text-muted-foreground">
                             {[lead.contact_name, lead.phone, lead.email, lead.address]
                               .filter(Boolean)
                               .join(" · ") || "No contact details added yet"}
                           </p>
                           {lead.interest && (
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            <p className="mt-1 break-words text-xs text-muted-foreground">
                               Interest: {lead.interest}
                             </p>
                           )}
@@ -1167,7 +1171,7 @@ function Clinics() {
                             })
                           }
                           className={cn(
-                            "shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50",
+                            "self-start shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50",
                             stageMeta.badgeClass,
                           )}
                         >
@@ -1215,35 +1219,35 @@ function Clinics() {
                       )}
 
                       {/* Direct CRM CTAs + Promote to Business */}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center">
                         {waUrl ? (
-                          <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                          <Button asChild size="sm" variant="outline" className="h-9 w-full text-xs sm:h-8 sm:w-auto">
                             <a
                               href={waUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={logOutreach}
                             >
-                              <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                              <MessageCircle className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                               WhatsApp
                             </a>
                           </Button>
                         ) : (
-                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled>
-                            <MessageCircle className="h-3.5 w-3.5" />
+                          <Button size="sm" variant="outline" className="h-9 w-full text-xs sm:h-8 sm:w-auto" disabled>
+                            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                             WhatsApp
                           </Button>
                         )}
                         {telUrl ? (
-                          <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                          <Button asChild size="sm" variant="outline" className="h-9 w-full text-xs sm:h-8 sm:w-auto">
                             <a href={telUrl} onClick={logOutreach}>
-                              <Phone className="h-3.5 w-3.5 text-primary" />
+                              <Phone className="h-3.5 w-3.5 shrink-0 text-primary" />
                               Call
                             </a>
                           </Button>
                         ) : (
-                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled>
-                            <Phone className="h-3.5 w-3.5" />
+                          <Button size="sm" variant="outline" className="h-9 w-full text-xs sm:h-8 sm:w-auto" disabled>
+                            <Phone className="h-3.5 w-3.5 shrink-0" />
                             Call
                           </Button>
                         )}
@@ -1251,13 +1255,13 @@ function Clinics() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          className="h-8 text-xs"
+                          className="h-9 w-full text-xs sm:h-8 sm:w-auto"
                           onClick={openNotes}
                         >
-                          <Mic className="h-3.5 w-3.5 text-primary" />
+                          <Mic className="h-3.5 w-3.5 shrink-0 text-primary" />
                           {lead.notes.length > 0 ? `Notes (${lead.notes.length})` : "Add note"}
                         </Button>
-                        <Button asChild size="sm" variant="secondary" className="ml-auto h-8 text-xs">
+                        <Button asChild size="sm" variant="secondary" className="h-9 w-full text-xs sm:ml-auto sm:h-8 sm:w-auto">
                           <Link
                             to="/clinics/new"
                             search={{
@@ -1267,21 +1271,22 @@ function Clinics() {
                               address: lead.address || undefined,
                             }}
                           >
-                            <Plus className="h-3.5 w-3.5" />
+                            <Plus className="h-3.5 w-3.5 shrink-0" />
                             Add business info
                           </Link>
                         </Button>
                         {lead.source === "manual" && (
                           <Button
                             type="button"
-                            size="icon"
+                            size="sm"
                             variant="ghost"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            className="col-span-2 h-8 text-xs text-muted-foreground hover:text-destructive sm:col-span-1 sm:w-8 sm:px-0"
                             aria-label={`Remove ${lead.business_name}`}
                             disabled={manualProspectsMutation.isPending}
                             onClick={() => void handleDeleteManualProspect(lead)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
+                            <span className="sm:hidden">Remove prospect</span>
                           </Button>
                         )}
                       </div>

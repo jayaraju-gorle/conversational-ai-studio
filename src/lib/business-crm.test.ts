@@ -51,13 +51,23 @@ describe("business-crm helpers", () => {
     });
   });
 
-  it("builds direct WhatsApp and tel links cleanly", () => {
-    expect(buildWhatsAppReachUrl("98765 43210", "Hanvi Dental")).toContain(
-      "https://wa.me/919876543210?text=",
+  it("builds direct WhatsApp and tel links cleanly with elaborative outreach copy", () => {
+    const clinicWa = buildWhatsAppReachUrl("98765 43210", "Hanvi Dental", { shortCode: "HANVI" });
+    expect(clinicWa).toContain("https://wa.me/919876543210?text=");
+    const decodedClinicMsg = decodeURIComponent(clinicWa!.split("?text=")[1]!);
+    expect(decodedClinicMsg).toContain(
+      "https://conversationalaistudio.online/c/hanvi-dental-hanvi",
     );
-    expect(buildWhatsAppReachUrl("+91 98765-43210", "Hanvi Dental")).toContain(
-      "https://wa.me/919876543210?text=",
-    );
+    expect(decodedClinicMsg).toContain("TRY%20HANVI");
+    expect(decodedClinicMsg).toContain("Jayaraju Gorle");
+    expect(decodedClinicMsg).toContain("free 1-month pilot");
+
+    const prospectWa = buildWhatsAppReachUrl("+91 98765-43210", "Apex Dental");
+    expect(prospectWa).toContain("https://wa.me/919876543210?text=");
+    const decodedProspectMsg = decodeURIComponent(prospectWa!.split("?text=")[1]!);
+    expect(decodedProspectMsg).toContain("https://conversationalaistudio.online/web-agent");
+    expect(decodedProspectMsg).toContain("Jayaraju Gorle");
+
     expect(buildWhatsAppReachUrl("", "Hanvi Dental")).toBeNull();
 
     expect(buildCallHref("+91 98765 43210")).toBe("tel:+919876543210");

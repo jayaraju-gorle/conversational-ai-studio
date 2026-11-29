@@ -1,3 +1,5 @@
+import { buildClinicOutreachMessage, normalizeWhatsAppDigits } from "@/lib/clinic-discovery";
+
 export type LeadStage = "new" | "contacted" | "demo_sent" | "pilot_live" | "active" | "paused";
 
 export type LeadStageMeta = {
@@ -241,25 +243,45 @@ export function parseInboundLeadMetaMap(value: unknown): Record<string, ClinicCr
 }
 
 export function normalizePhoneDigits(phone: string | null | undefined): string {
-  if (!phone) return "";
-  const digits = phone.replace(/\D/g, "");
-  if (!digits) return "";
-  // Default 10-digit Indian mobile/landline numbers to country code 91 for WhatsApp links.
-  if (digits.length === 10) return `91${digits}`;
-  return digits;
+  return normalizeWhatsAppDigits(phone ?? undefined) ?? "";
+}
+
+export function buildProspectIntroMessage(businessName: string): string {
+  return [
+    `Hi ${businessName} team,`,
+    "",
+    `I'm building 24/7 AI appointment assistants for clinics that work across WhatsApp, website chat, phone, and AI assistants (ChatGPT & Gemini) — so patients can check timings/fees and request appointments anytime.`,
+    "",
+    `Live sample demo: https://conversationalaistudio.online/web-agent`,
+    "",
+    "Every appointment request goes to a simple staff portal so your team stays in full control and confirms every slot.",
+    "",
+    `Would you like me to set up a free preview for *${businessName}* and run a free 1-month pilot?`,
+    "",
+    "Warm regards,",
+    "Jayaraju Gorle",
+    "Ex-Apollo Healthcare | Conversational AI Studio",
+  ].join("\n");
 }
 
 export function buildWhatsAppReachUrl(
   phone: string | null | undefined,
   businessName: string,
-  customMessage?: string,
+  options?: { shortCode?: string | undefined; customMessage?: string | undefined },
 ): string | null {
   const digits = normalizePhoneDigits(phone);
   if (digits.length < 7) return null;
-  const text =
-    customMessage ??
-    `Hi ${businessName} team, reaching out from Conversational Flows Studio regarding your 24/7 AI appointment assistant.`;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  if (options?.customMessage) {
+    return `https://wa.me/${digits}?text=${encodeURIComponent(options.customMessage)}`;
+  }
+  const code = options?.shortCode?.trim();
+  if (code) {
+    return buildClinicOutreachMessage({
+      clinicName: businessName,
+      shortCode: code,
+    }).outreachHref(phone ?? undefined);
+  }
+  return `https://wa.me/${digits}?text=${encodeURIComponent(buildProspectIntroMessage(businessName))}`;
 }
 
 export function buildCallHref(phone: string | null | undefined): string | null {

@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 export type NotesDialogAccount = {
   id: string;
   businessName: string;
+  shortCode?: string | undefined;
   phone?: string | undefined;
   email?: string | undefined;
   subtitle?: string | undefined;
@@ -62,7 +63,9 @@ export function BusinessNotesDialog({
 
   if (!account) return null;
 
-  const waUrl = buildWhatsAppReachUrl(account.phone, account.businessName);
+  const waUrl = buildWhatsAppReachUrl(account.phone, account.businessName, {
+    shortCode: account.shortCode,
+  });
   const telUrl = buildCallHref(account.phone);
 
   const handleSaveMeta = async () => {
