@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/switch";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { ClinicBulkImportDialog } from "@/components/clinic/ClinicBulkImportDialog";
 import { AddProspectDialog } from "@/components/clinic/AddProspectDialog";
+import { FieldQuickCheckBar } from "@/components/clinic/FieldQuickCheckBar";
 import { ProspectTrackerImportDialog } from "@/components/clinic/ProspectTrackerImportDialog";
 import {
   BusinessNotesDialog,
@@ -53,6 +54,8 @@ import {
   type ClinicCrmData,
   type LeadStage,
   type ParsedTrackerEntry,
+  type PhoneLookupMatch,
+  type PhoneLookupRecord,
   type ProspectiveLead,
 } from "@/lib/business-crm";
 import { cn } from "@/lib/utils";
@@ -352,6 +355,35 @@ function Clinics() {
     }));
   }, [data, appointmentStats]);
 
+  const phoneLookupRecords: PhoneLookupRecord[] = useMemo(() => {
+    const clinicRecords: PhoneLookupRecord[] = clinicsWithCrm
+      .filter((item) => item.clinic.id !== PUBLIC_SAMPLE_BUSINESS_ID)
+      .map(({ clinic, crm }) => ({
+        kind: "clinic",
+        id: clinic.id,
+        businessName: clinic.name,
+        contactName: crm.contact_name,
+        phone: clinic.phone,
+        shortCode: clinic.test_code,
+        stage: crm.stage,
+        notes: crm.notes,
+        lastContactedAt: crm.last_contacted_at,
+        nextFollowUp: crm.next_follow_up,
+      }));
+    const prospectRecords: PhoneLookupRecord[] = prospectiveLeads.map((lead) => ({
+      kind: lead.source === "manual" ? "manual_prospect" : "inbound_lead",
+      id: lead.id,
+      businessName: lead.business_name,
+      contactName: lead.contact_name,
+      phone: lead.phone,
+      stage: lead.stage,
+      notes: lead.notes,
+      lastContactedAt: lead.last_contacted_at,
+      nextFollowUp: lead.next_follow_up,
+    }));
+    return [...clinicRecords, ...prospectRecords];
+  }, [clinicsWithCrm, prospectiveLeads]);
+
   // Pipeline counts across all businesses + prospective leads
   const stageCounts = useMemo(() => {
     const counts: Record<LeadStage, number> = {
@@ -649,6 +681,32 @@ function Clinics() {
     toast.success(parts.length ? `Tracker imported: ${parts.join(", ")}.` : "No changes to import.");
   };
 
+  const handleOpenNotesForMatch = (match: PhoneLookupMatch) => {
+    if (match.kind === "clinic") {
+      setNotesTarget({ kind: "clinic", clinicId: match.id });
+    } else if (match.kind === "manual_prospect") {
+      setNotesTarget({ kind: "manual_prospect", prospectId: match.id });
+    } else {
+      setNotesTarget({ kind: "inbound_lead", leadId: match.id });
+    }
+  };
+
+  const handleLogOutreachForMatch = (match: PhoneLookupMatch) => {
+    const stamped: ClinicCrmData = {
+      stage: match.stage === "new" ? "contacted" : match.stage,
+      notes: match.notes,
+      contact_name: match.contactName,
+      last_contacted_at: new Date().toISOString(),
+      next_follow_up: match.nextFollowUp ?? null,
+    };
+    if (match.kind === "clinic") {
+      void updateClinicCrm(match.id, stamped, true);
+    } else {
+      const lead = prospectiveLeads.find((p) => p.id === match.id);
+      if (lead) void updateProspectCrm(lead, stamped, true);
+    }
+  };
+
   const isSavingCrm =
     clinicCrmMutation.isPending ||
     manualProspectsMutation.isPending ||
@@ -670,7 +728,11 @@ function Clinics() {
         </div>
         {isAdmin && (
           <div className="flex flex-wrap items-center gap-2">
-            <AddProspectDialog saving={manualProspectsMutation.isPending} onAdd={handleAddProspect} />
+            <AddProspectDialog
+              existingRecords={phoneLookupRecords}
+              saving={manualProspectsMutation.isPending}
+              onAdd={handleAddProspect}
+            />
             <ProspectTrackerImportDialog
               existingClinics={(data ?? []).map((c) => ({
                 id: c.id,
@@ -706,6 +768,17 @@ function Clinics() {
           </div>
         )}
       </div>
+
+      {/* Mobile-first Field Phone Lookup & Quick Prospect Capture */}
+      {isAdmin && (
+        <FieldQuickCheckBar
+          records={phoneLookupRecords}
+          saving={manualProspectsMutation.isPending}
+          onAddProspect={handleAddProspect}
+          onOpenNotes={handleOpenNotesForMatch}
+          onLogOutreach={handleLogOutreachForMatch}
+        />
+      )}
 
       {/* Pipeline Summary KPI Strip */}
       <section aria-label="Pipeline summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4">

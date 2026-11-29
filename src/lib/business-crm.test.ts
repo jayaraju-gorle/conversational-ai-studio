@@ -3,6 +3,7 @@ import {
   aggregateClinicAppointments,
   buildCallHref,
   buildWhatsAppReachUrl,
+  findPhoneMatches,
   mergeClinicCrm,
   parseCallTrackerText,
   parseManualProspects,
@@ -161,5 +162,65 @@ Date | Clinic / Contact | Phone Number | Call Time | Outcome / Notes | Next Step
       last_contacted_at: "2026-11-18T12:00:00.000Z",
       next_follow_up: "2026-12-18",
     });
+  });
+
+  it("matches phone numbers across formats and flags contacted vs Do-Not-Call vs new", () => {
+    const records = [
+      {
+        kind: "clinic" as const,
+        id: "c1",
+        businessName: "Hanvi's Kondapur Dental Hospital",
+        contactName: "Dr. Sandeep",
+        phone: "+91 99596 39696",
+        shortCode: "HANVI",
+        stage: "demo_sent" as const,
+        lastContactedAt: "2026-11-19T12:00:00.000Z",
+        notes: [
+          {
+            id: "n1",
+            text: "Demo done",
+            source: "typed" as const,
+            created_at: "2026-11-19T12:00:00.000Z",
+          },
+        ],
+      },
+      {
+        kind: "manual_prospect" as const,
+        id: "p1",
+        businessName: "Idea Clinics",
+        phone: "080081 66166",
+        stage: "paused" as const,
+        lastContactedAt: "2026-11-19T12:00:00.000Z",
+        notes: [
+          {
+            id: "n2",
+            text: "NOT INTERESTED - DO NOT CALL",
+            source: "typed" as const,
+            created_at: "2026-11-19T12:00:00.000Z",
+          },
+        ],
+      },
+    ];
+
+    // Matches with leading 0 or raw 10 digits
+    const hanviMatches = findPhoneMatches("09959639696", records);
+    expect(hanviMatches).toHaveLength(1);
+    expect(hanviMatches[0]).toMatchObject({
+      businessName: "Hanvi's Kondapur Dental Hospital",
+      wasContacted: true,
+      isDoNotCall: false,
+    });
+
+    // Flags Do-Not-Call / paused
+    const ideaMatches = findPhoneMatches("+91 80081 66166", records);
+    expect(ideaMatches).toHaveLength(1);
+    expect(ideaMatches[0]).toMatchObject({
+      businessName: "Idea Clinics",
+      wasContacted: true,
+      isDoNotCall: true,
+    });
+
+    // Returns empty array for brand new number
+    expect(findPhoneMatches("98480 12345", records)).toEqual([]);
   });
 });

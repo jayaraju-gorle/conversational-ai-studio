@@ -496,3 +496,57 @@ export function parseCallTrackerText(
 
   return results;
 }
+
+export type PhoneLookupRecord = {
+  kind: "clinic" | "manual_prospect" | "inbound_lead";
+  id: string;
+  businessName: string;
+  contactName?: string | undefined;
+  phone: string;
+  shortCode?: string | undefined;
+  stage: LeadStage;
+  notes: CrmNote[];
+  lastContactedAt?: string | null | undefined;
+  nextFollowUp?: string | null | undefined;
+};
+
+export type PhoneLookupMatch = PhoneLookupRecord & {
+  wasContacted: boolean;
+  isDoNotCall: boolean;
+};
+
+export function phoneComparisonKey(phone: string | null | undefined): string {
+  if (!phone) return "";
+  const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
+  if (digits.length < 7) return "";
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+export function findPhoneMatches(
+  inputPhone: string,
+  records: PhoneLookupRecord[],
+): PhoneLookupMatch[] {
+  const key = phoneComparisonKey(inputPhone);
+  if (!key) return [];
+
+  const matches: PhoneLookupMatch[] = [];
+  for (const rec of records) {
+    const recKey = phoneComparisonKey(rec.phone);
+    if (!recKey) continue;
+    if (recKey === key || (key.length >= 7 && recKey.endsWith(key))) {
+      const notesText = rec.notes
+        .map((n) => n.text)
+        .join(" ")
+        .toLowerCase();
+      const isDoNotCall = rec.stage === "paused" || /do not call|not interested|❌/.test(notesText);
+      const wasContacted =
+        Boolean(rec.lastContactedAt) || rec.stage !== "new" || rec.notes.length > 0;
+      matches.push({
+        ...rec,
+        wasContacted,
+        isDoNotCall,
+      });
+    }
+  }
+  return matches;
+}
