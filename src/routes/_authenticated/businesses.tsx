@@ -17,6 +17,7 @@ import {
   StickyNote,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -727,7 +728,7 @@ function Clinics() {
           </p>
         </div>
         {isAdmin && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <AddProspectDialog
               existingRecords={phoneLookupRecords}
               saving={manualProspectsMutation.isPending}
@@ -869,44 +870,113 @@ function Clinics() {
       </section>
 
       {/* Search, View Scope & Stage Pipeline Filters */}
-      <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <section className="space-y-2.5 rounded-xl border border-border bg-card p-3.5 sm:space-y-3 sm:p-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="relative flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               aria-label="Search businesses, leads, phone, or notes"
-              placeholder="Search name, contact, phone, area, or notes…"
-              className="pl-9"
+              placeholder="Search name, phone, area, or notes…"
+              className="h-10 pl-9 pr-8 text-sm sm:h-9"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Segmented View Scope Switcher */}
+          <div
+            role="tablist"
+            aria-label="Account view"
+            className={cn(
+              "grid gap-1 rounded-lg bg-muted p-1 sm:inline-flex sm:w-auto",
+              isAdmin ? "grid-cols-3" : "grid-cols-2",
+            )}
+          >
             {(
               [
                 { id: "all", label: `All (${clinicsWithCrm.length + prospectiveLeads.length})` },
-                { id: "with_info", label: `With info (${clinicsWithCrm.length})` },
+                { id: "with_info", label: `Info (${clinicsWithCrm.length})`, desktopLabel: `With info (${clinicsWithCrm.length})` },
                 ...(isAdmin
-                  ? [{ id: "prospects" as const, label: `Prospective (${prospectiveLeads.length})` }]
+                  ? [
+                      {
+                        id: "prospects" as const,
+                        label: `Leads (${prospectiveLeads.length})`,
+                        desktopLabel: `Prospective (${prospectiveLeads.length})`,
+                      },
+                    ]
                   : []),
-              ] as const
-            ).map((tab) => (
-              <Button
-                key={tab.id}
-                type="button"
-                size="sm"
-                variant={viewScope === tab.id ? "default" : "outline"}
-                onClick={() => setViewScope(tab.id)}
-              >
-                {tab.label}
-              </Button>
-            ))}
+              ] as Array<{ id: ViewScope; label: string; desktopLabel?: string }>
+            ).map((tab) => {
+              const active = viewScope === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setViewScope(tab.id)}
+                  className={cn(
+                    "truncate rounded-md px-2 py-1.5 text-xs font-medium transition-colors sm:px-3",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <span className="sm:hidden">{tab.label}</span>
+                  <span className="hidden sm:inline">{tab.desktopLabel ?? tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Stage pipeline filter chips */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+        {/* Mobile: Compact 2-column native dropdowns for Stage & Booking Activity */}
+        <div
+          className={cn(
+            "grid gap-2 sm:hidden",
+            showClinicsSection ? "grid-cols-2" : "grid-cols-1",
+          )}
+        >
+          <select
+            aria-label="Filter by lead stage"
+            value={stageFilter}
+            onChange={(e) => setStageFilter(e.target.value as LeadStage | "all")}
+            className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+          >
+            <option value="all">All stages</option>
+            {LEAD_STAGES.map((stage) => (
+              <option key={stage.id} value={stage.id}>
+                {stage.shortLabel} ({stageCounts[stage.id]})
+              </option>
+            ))}
+          </select>
+
+          {showClinicsSection && (
+            <select
+              aria-label="Filter by appointment activity"
+              value={activityFilter}
+              onChange={(e) => setActivityFilter(e.target.value as ActivityFilter)}
+              className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+            >
+              <option value="all">All activity</option>
+              <option value="active_only">Getting appointments</option>
+              <option value="no_appointments">No appointments yet</option>
+            </select>
+          )}
+        </div>
+
+        {/* Desktop: Stage pipeline filter chips + booking activity select */}
+        <div className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-1.5 sm:pt-1">
           <button
             type="button"
             onClick={() => setStageFilter("all")}
@@ -945,7 +1015,7 @@ function Clinics() {
               aria-label="Filter by appointment activity"
               value={activityFilter}
               onChange={(e) => setActivityFilter(e.target.value as ActivityFilter)}
-              className="mt-1 h-8 w-full rounded-full border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-none sm:ml-auto sm:mt-0 sm:h-7 sm:w-auto"
+              className="ml-auto h-7 rounded-full border border-border bg-background px-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
             >
               <option value="all">All booking activity</option>
               <option value="active_only">Actively getting appointments</option>
@@ -953,6 +1023,23 @@ function Clinics() {
             </select>
           )}
         </div>
+
+        {(searchQuery || stageFilter !== "all" || activityFilter !== "all") && (
+          <div className="flex items-center justify-between pt-0.5 text-xs text-muted-foreground">
+            <span>Filters active</span>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setStageFilter("all");
+                setActivityFilter("all");
+              }}
+              className="font-medium text-primary hover:underline"
+            >
+              Reset filters
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Default Public Demo Banner (Site Admin) */}
