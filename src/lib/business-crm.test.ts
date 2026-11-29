@@ -4,6 +4,7 @@ import {
   buildCallHref,
   buildWhatsAppReachUrl,
   mergeClinicCrm,
+  parseCallTrackerText,
   parseManualProspects,
   readClinicCrm,
 } from "@/lib/business-crm";
@@ -126,5 +127,39 @@ describe("business-crm helpers", () => {
     expect(parsed[0]?.business_name).toBe("Apex Dental");
     expect(parsed[0]?.stage).toBe("contacted");
     expect(parsed[0]?.notes[0]?.source).toBe("voice");
+  });
+
+  it("parses pipe-separated call tracker rows with stages, contacts, dates, and follow-ups", () => {
+    const raw = `
+Date | Clinic / Contact | Phone Number | Call Time | Outcome / Notes | Next Step
+19 Nov | Hanvi Dental Clinic - Dr. Sandeep | +91 99596 39696 | 2m 8s | Interested, demo done. Silence after GBP update mentioned. | Contact on phone again
+19 Nov | Idea Clinics | 080081 66166 | 1m 44s | **NOT INTERESTED - DO NOT CALL** | ❌ Remove
+**18 Nov** | **Sun Dental - Dr. Sujatha** | **098664 11877** | **52s** | **Son's wedding, busy. Call after a month.** | **Follow up in Dec**
+`;
+    const entries = parseCallTrackerText(raw, 2026);
+    expect(entries).toHaveLength(3);
+
+    expect(entries[0]).toMatchObject({
+      business_name: "Hanvi Dental Clinic",
+      contact_name: "Dr. Sandeep",
+      phone: "+91 99596 39696",
+      stage: "demo_sent",
+      last_contacted_at: "2026-11-19T12:00:00.000Z",
+      isDoNotCall: false,
+    });
+
+    expect(entries[1]).toMatchObject({
+      business_name: "Idea Clinics",
+      stage: "paused",
+      isDoNotCall: true,
+    });
+
+    expect(entries[2]).toMatchObject({
+      business_name: "Sun Dental",
+      contact_name: "Dr. Sujatha",
+      stage: "contacted",
+      last_contacted_at: "2026-11-18T12:00:00.000Z",
+      next_follow_up: "2026-12-18",
+    });
   });
 });

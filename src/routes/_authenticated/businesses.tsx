@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/switch";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { ClinicBulkImportDialog } from "@/components/clinic/ClinicBulkImportDialog";
 import { AddProspectDialog } from "@/components/clinic/AddProspectDialog";
+import { ProspectTrackerImportDialog } from "@/components/clinic/ProspectTrackerImportDialog";
 import {
   BusinessNotesDialog,
   type NotesDialogAccount,
@@ -44,12 +45,14 @@ import {
   LEAD_STAGE_MAP,
   LEAD_STAGES,
   mergeClinicCrm,
+  normalizePhoneDigits,
   parseInboundLeadMetaMap,
   parseManualProspects,
   readClinicCrm,
   type ClinicAppointmentStats,
   type ClinicCrmData,
   type LeadStage,
+  type ParsedTrackerEntry,
   type ProspectiveLead,
 } from "@/lib/business-crm";
 import { cn } from "@/lib/utils";
@@ -543,6 +546,109 @@ function Clinics() {
     toast.success(`Removed ${prospect.business_name}`);
   };
 
+  const handleImportTracker = async (
+    rows: Array<{ entry: ParsedTrackerEntry; matchedClinicId: string | null }>,
+  ) => {
+    let updatedClinics = 0;
+    let addedProspects = 0;
+    let updatedProspects = 0;
+    const now = new Date().toISOString();
+    let nextManualProspects = [...(manualProspectsQuery.data ?? [])];
+
+    for (const { entry, matchedClinicId } of rows) {
+      const noteObj = entry.noteText.trim()
+        ? {
+            id: crypto.randomUUID(),
+            text: entry.noteText.trim(),
+            source: "typed" as const,
+            created_at: entry.last_contacted_at ?? now,
+          }
+        : null;
+
+      if (matchedClinicId) {
+        const clinicRow = data?.find((c) => c.id === matchedClinicId);
+        if (clinicRow) {
+          const existingCrm = readClinicCrm(clinicRow.call_settings);
+          const alreadyHasNote =
+            noteObj && existingCrm.notes.some((n) => n.text.trim() === noteObj.text);
+          await clinicCrmMutation.mutateAsync({
+            clinicId: matchedClinicId,
+            callSettings: clinicRow.call_settings,
+            crm: {
+              ...existingCrm,
+              stage: entry.stage,
+              ...(entry.contact_name
+                ? { contact_name: entry.contact_name }
+                : existingCrm.contact_name
+                  ? { contact_name: existingCrm.contact_name }
+                  : {}),
+              last_contacted_at: entry.last_contacted_at ?? existingCrm.last_contacted_at ?? null,
+              next_follow_up: entry.next_follow_up ?? existingCrm.next_follow_up ?? null,
+              notes: noteObj && !alreadyHasNote ? [noteObj, ...existingCrm.notes] : existingCrm.notes,
+            },
+          });
+          updatedClinics += 1;
+        }
+        continue;
+      }
+
+      const entryDigits = normalizePhoneDigits(entry.phone);
+      const existingIdx = nextManualProspects.findIndex(
+        (p) =>
+          (entryDigits && normalizePhoneDigits(p.phone) === entryDigits) ||
+          p.business_name.trim().toLowerCase() === entry.business_name.trim().toLowerCase(),
+      );
+
+      if (existingIdx >= 0) {
+        const existing = nextManualProspects[existingIdx]!;
+        const alreadyHasNote =
+          noteObj && existing.notes.some((n) => n.text.trim() === noteObj.text);
+        nextManualProspects[existingIdx] = {
+          ...existing,
+          stage: entry.stage,
+          ...(entry.contact_name ? { contact_name: entry.contact_name } : {}),
+          phone: entry.phone || existing.phone,
+          last_contacted_at: entry.last_contacted_at ?? existing.last_contacted_at ?? null,
+          next_follow_up: entry.next_follow_up ?? existing.next_follow_up ?? null,
+          notes: noteObj && !alreadyHasNote ? [noteObj, ...existing.notes] : existing.notes,
+          updated_at: now,
+        };
+        updatedProspects += 1;
+      } else {
+        nextManualProspects = [
+          {
+            id: crypto.randomUUID(),
+            business_name: entry.business_name,
+            ...(entry.contact_name ? { contact_name: entry.contact_name } : {}),
+            phone: entry.phone,
+            source: "manual",
+            stage: entry.stage,
+            notes: noteObj ? [noteObj] : [],
+            last_contacted_at: entry.last_contacted_at,
+            next_follow_up: entry.next_follow_up,
+            created_at: entry.last_contacted_at ?? now,
+            updated_at: now,
+          },
+          ...nextManualProspects,
+        ];
+        addedProspects += 1;
+      }
+    }
+
+    if (addedProspects > 0 || updatedProspects > 0) {
+      await manualProspectsMutation.mutateAsync(nextManualProspects);
+    }
+
+    const parts = [
+      updatedClinics ? `${updatedClinics} clinic${updatedClinics === 1 ? "" : "s"} updated` : null,
+      addedProspects ? `${addedProspects} prospect${addedProspects === 1 ? "" : "s"} added` : null,
+      updatedProspects
+        ? `${updatedProspects} prospect${updatedProspects === 1 ? "" : "s"} updated`
+        : null,
+    ].filter(Boolean);
+    toast.success(parts.length ? `Tracker imported: ${parts.join(", ")}.` : "No changes to import.");
+  };
+
   const isSavingCrm =
     clinicCrmMutation.isPending ||
     manualProspectsMutation.isPending ||
@@ -565,6 +671,22 @@ function Clinics() {
         {isAdmin && (
           <div className="flex flex-wrap items-center gap-2">
             <AddProspectDialog saving={manualProspectsMutation.isPending} onAdd={handleAddProspect} />
+            <ProspectTrackerImportDialog
+              existingClinics={(data ?? []).map((c) => ({
+                id: c.id,
+                name: c.name,
+                phone: c.phone,
+              }))}
+              existingProspectPhones={
+                new Set(
+                  (manualProspectsQuery.data ?? [])
+                    .map((p) => normalizePhoneDigits(p.phone))
+                    .filter(Boolean),
+                )
+              }
+              importing={clinicCrmMutation.isPending || manualProspectsMutation.isPending}
+              onImport={handleImportTracker}
+            />
             <ClinicBulkImportDialog
               userId={user.id}
               existingNames={new Set((data ?? []).map((c) => c.name.trim().toLowerCase()))}
