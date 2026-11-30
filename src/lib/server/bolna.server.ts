@@ -81,13 +81,17 @@ export async function handleBolnaChat(request: Request): Promise<Response> {
   const secret = process.env["BOLNA_API_TOKEN"];
   const contextId = secret ? await resolvePhoneContextToken(input.messages.filter(m => m.role === "system").map(m => m.content).join("\n"), secret) : null;
   let recentCallVisitorId: string | null = null;
+  let linkedCallerPhone: string | null = null;
   if (!contextId && !session) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const cutoff = new Date(Date.now() - 15 * 60_000).toISOString();
-    const linkQuery = supabaseAdmin.from("phone_call_links")?.select?.("visitor_id");
+    const linkQuery = supabaseAdmin.from("phone_call_links")?.select?.("visitor_id,phone");
     if (linkQuery) {
       const { data: link } = await linkQuery.gte("created_at", cutoff).order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (link?.visitor_id) recentCallVisitorId = link.visitor_id;
+      if (typeof (link as { phone?: unknown } | null)?.phone === "string") {
+        linkedCallerPhone = normalizeCallerPhone((link as { phone?: string }).phone);
+      }
     }
   }
   const visitorId = contextId ?? recentCallVisitorId ?? await phoneVisitorId(session ?? crypto.randomUUID());
@@ -96,6 +100,15 @@ export async function handleBolnaChat(request: Request): Promise<Response> {
   }));
   if (session || contextId || recentCallVisitorId) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (contextId && !input.metadata?.caller_number && !input.metadata?.contact_number) {
+      const phoneLinkQuery = supabaseAdmin.from("phone_call_links")?.select?.("phone");
+      if (phoneLinkQuery?.eq) {
+        const { data: linkRow } = await phoneLinkQuery.eq("visitor_id", contextId).maybeSingle();
+        if (typeof (linkRow as { phone?: unknown } | null)?.phone === "string") {
+          linkedCallerPhone = normalizeCallerPhone((linkRow as { phone?: string }).phone);
+        }
+      }
+    }
     const { data, error } = await supabaseAdmin.from("assistant_conversations").select("messages").eq("visitor_id", visitorId).maybeSingle();
     if (error) return apiError("Could not load the conversation", 500, "server_error");
     if (Array.isArray(data?.messages) && data.messages.length) {
@@ -119,7 +132,10 @@ export async function handleBolnaChat(request: Request): Promise<Response> {
   // Response cancellation must stop paid generation, not just the stream reader.
   const generation = new AbortController();
   const generationSignal = AbortSignal.any([request.signal, generation.signal]);
-  const callerPhone = normalizeCallerPhone(input.metadata?.caller_number ?? input.metadata?.contact_number) ?? undefined;
+  const callerPhone =
+    normalizeCallerPhone(input.metadata?.caller_number ?? input.metadata?.contact_number) ??
+    linkedCallerPhone ??
+    undefined;
   const { handleAssistantPost } = await import("@/lib/server/assistant-handler.server");
   const transport = new DefaultChatTransport({
     api: "/api/public/assistant", body: { visitorId, ...(callerPhone ? { callerPhone } : {}) },
