@@ -47,9 +47,9 @@ import { startedOnEarlierDay } from "@/lib/web-conversations";
 
 const KEY = "flo-visitor-id";
 const SUGGESTIONS = [
-  "How can Mira help my business?",
+  "How can Mirai help my business?",
   "What can your assistant handle?",
-  "I’d like Mira for my business",
+  "I’d like Mirai for my business",
 ];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -169,12 +169,12 @@ export function EmbeddedClinicAssistant({ className }: { className?: string }) {
   return (
     <section
       className={cn("flex h-dvh min-h-0 flex-col bg-card text-card-foreground", className)}
-      aria-label="Mira conversation"
+      aria-label="Mirai conversation"
     >
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Logo className="h-6 w-6 shrink-0" />
         <p className="min-w-0 flex-1 text-sm font-medium leading-snug">
-          Mira · 24/7 Assistant{demoBusiness ? ` (${demoBusiness})` : ""}
+          Mirai · 24/7 Assistant{demoBusiness ? ` (${demoBusiness})` : ""}
         </p>
         <RestartConversation disabled={busy || !initial} onRestart={restart} />
       </header>
@@ -247,13 +247,13 @@ export function SiteAssistant() {
         <div
           role="dialog"
           hidden={!open}
-          aria-label="Mira conversation"
+          aria-label="Mirai conversation"
           className="fixed inset-x-2 bottom-20 z-50 flex h-[min(640px,calc(100dvh-7rem))] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[400px] [&[hidden]]:hidden"
         >
           <div className="flex items-center gap-2 border-b border-border px-4 py-3">
             <Logo className="h-6 w-6" />
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold">Mira · 24/7 assistant</div>
+              <div className="text-sm font-semibold">Mirai · 24/7 assistant</div>
               <div className="text-xs text-muted-foreground">
                 {demoBusiness ?? "Phone · WhatsApp · Web · AI Assistants"}
               </div>
@@ -293,7 +293,7 @@ export function SiteAssistant() {
         className="fixed bottom-5 right-5 z-50 h-12 rounded-full px-4 shadow-lg"
       >
         {open ? <X /> : <MessageCircle />}
-        <span className="hidden sm:inline">{open ? "Close" : "Ask Mira"}</span>
+        <span className="hidden sm:inline">{open ? "Close" : "Ask Mirai"}</span>
       </Button>
     </>
   );
@@ -380,7 +380,7 @@ function ChatBody({
         onMessages={setMessages}
         onCaptions={setCaptions}
       />
-      <Conversation className="min-h-0 flex-1" aria-label="Conversation with Mira">
+      <Conversation className="min-h-0 flex-1" aria-label="Conversation with Mirai">
         <TranscriptFollow messages={visibleMessages} voiceActive={voiceActive} />
         <ConversationContent className="gap-4 p-4">
           {visibleMessages.length === 0 && (
@@ -391,7 +391,7 @@ function ChatBody({
                   ? [
                       "What are your opening hours?",
                       "Try an appointment request",
-                      "I’d like Mira for my business",
+                      "I’d like Mirai for my business",
                     ]
                   : SUGGESTIONS
                 ).map((s) => (
@@ -478,7 +478,7 @@ function ChatBody({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={
-                demoBusiness ? `Ask Mira about ${demoBusiness}…` : "Ask Mira about your business…"
+                demoBusiness ? `Ask Mirai about ${demoBusiness}…` : "Ask Mirai about your business…"
               }
               maxLength={2000}
               disabled={voiceActive}

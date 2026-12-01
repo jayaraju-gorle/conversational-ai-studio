@@ -1168,7 +1168,7 @@ function Clinics() {
                           </div>
                           {isPublicSample && (
                             <p className="mt-0.5 text-xs text-primary">
-                              Public fictional sample · Mira across all channels
+                              Public fictional sample · Mirai across all channels
                             </p>
                           )}
                           <p className="mt-1 break-words text-xs text-muted-foreground">

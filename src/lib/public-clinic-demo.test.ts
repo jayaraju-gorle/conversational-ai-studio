@@ -59,19 +59,19 @@ describe("TRY business codes", () => {
     expect(r.session?.id).toBe("c1");
     expect(r.notice).toContain("Iyashi Clinics");
   });
-  it("ignores unknown codes so 'try again' stays with Mira", async () => {
+  it("ignores unknown codes so 'try again' stays with Mirai", async () => {
     const r = await resolveTrial(fakeDb({}), [message("user", "try again")], "Website");
     expect(r.session).toBeNull();
     expect(r.notice).toBeNull();
   });
-  it("EXIT returns to Mira", async () => {
+  it("EXIT returns to Mirai", async () => {
     const r = await resolveTrial(
       fakeDb({ IVY: { id: "c2", name: "Ivy" } }),
       [message("user", "TRY IVY"), message("assistant", "hi"), message("user", "exit")],
       "Website",
     );
     expect(r.session).toBeNull();
-    expect(r.notice).toContain("Mira");
+    expect(r.notice).toContain("Mirai");
   });
 });
 
@@ -109,7 +109,7 @@ describe("admin-selected public demo business", () => {
     const db = fakeDb({ IYASHI: { id: "c1", name: "Iyashi Clinics" } }, "c1");
     const r = await resolveTrial(db, [message("user", "exit")], "WhatsApp");
     expect(r.session).toBeNull();
-    expect(r.notice).toContain("Mira");
+    expect(r.notice).toContain("Mirai");
   });
   it(`TRY ${PUBLIC_CLINIC_CODE} restores Aura even while Iyashi is the selected default`, async () => {
     const db = fakeDb({ IYASHI: { id: "c1", name: "Iyashi Clinics" } }, "c1");

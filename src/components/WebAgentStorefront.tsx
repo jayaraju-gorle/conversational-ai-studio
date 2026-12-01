@@ -140,7 +140,7 @@ export function WebAgentStorefront({
   const displayBookingUrl = bookingUrl.replace(/^https?:\/\//, "");
   const qrCtaText = "Scan QR code to initiate appointment booking";
   const trimmedPrompt = quickPrompt.trim() || "I want an appointment for tomorrow at 11 AM";
-  const miraPrefillHref = `${bookingPath}?prompt=${encodeURIComponent(trimmedPrompt)}`;
+  const miraiPrefillHref = `${bookingPath}?prompt=${encodeURIComponent(trimmedPrompt)}`;
   const aiModeQuery = `${trimmedPrompt} at ${clinicName} (${bookingUrl})`;
   const googleAiModeHref = `https://www.google.com/search?udm=50&q=${encodeURIComponent(aiModeQuery)}`;
 
@@ -203,7 +203,7 @@ export function WebAgentStorefront({
                   onClick={openAssistantBubble}
                   className="underline decoration-primary underline-offset-4 hover:text-primary"
                 >
-                  Ask Mira bubble at the bottom right
+                  Ask Mirai bubble at the bottom right
                 </button>{" "}
                 to try chat &amp; voice.
               </span>
@@ -278,7 +278,7 @@ export function WebAgentStorefront({
             </h1>
             <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
               {isDemoPreview
-                ? "Mira sits in an expandable bubble in the bottom-right corner of your clinic's website and answers visitors at any hour — typed chat or spoken voice. She covers doctor timings, consultation fees, directions and common questions, collects the patient's name, preferred doctor and slot, and passes every request to your staff for confirmation."
+                ? "Mirai sits in an expandable bubble in the bottom-right corner of your clinic's website and answers visitors at any hour — typed chat or spoken voice. She covers doctor timings, consultation fees, directions and common questions, collects the patient's name, preferred doctor and slot, and passes every request to your staff for confirmation."
                 : overview ||
                   `Ask about doctor timings, consultation fees, or request an appointment at ${clinicName} anytime via the web assistant bubble, WhatsApp, or phone.`}
             </p>
@@ -343,9 +343,9 @@ export function WebAgentStorefront({
               </div>
               <div className="mt-3.5 flex flex-col gap-2">
                 <Button asChild className="h-11 w-full">
-                  <a href={miraPrefillHref} target="_blank" rel="noopener noreferrer">
+                  <a href={miraiPrefillHref} target="_blank" rel="noopener noreferrer">
                     <Send className="h-4 w-4" />
-                    Book with Mira (New Tab)
+                    Book with Mirai (New Tab)
                     <ExternalLink className="h-3.5 w-3.5 opacity-70" />
                   </a>
                 </Button>
@@ -382,8 +382,8 @@ export function WebAgentStorefront({
                     1
                   </span>
                   <span>
-                    Tap <strong className="text-foreground">Book with Mira</strong> above or the{" "}
-                    <strong className="text-foreground">Ask Mira</strong> bubble at bottom right.
+                    Tap <strong className="text-foreground">Book with Mirai</strong> above or the{" "}
+                    <strong className="text-foreground">Ask Mirai</strong> bubble at bottom right.
                   </span>
                 </li>
                 <li className="flex gap-2.5">
@@ -392,7 +392,7 @@ export function WebAgentStorefront({
                   </span>
                   <span>
                     Ask about doctor timings, fees, or tap{" "}
-                    <strong className="text-foreground">Talk to Mira</strong> for live browser voice.
+                    <strong className="text-foreground">Talk to Mirai</strong> for live browser voice.
                   </span>
                 </li>
                 <li className="flex gap-2.5">
@@ -638,7 +638,7 @@ export function WebAgentStorefront({
                 onClick={openAssistantBubble}
                 className="text-xs font-medium text-primary hover:underline"
               >
-                Have another question? Ask Mira →
+                Have another question? Ask Mirai →
               </button>
             </div>
             <dl className="divide-y divide-border">

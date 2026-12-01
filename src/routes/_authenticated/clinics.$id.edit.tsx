@@ -65,7 +65,7 @@ function EditClinic() {
         {id === PUBLIC_SAMPLE_BUSINESS_ID && (
           <p className="text-sm text-muted-foreground">
             Aura Health Clinic · Public fictional sample. Saved hours, doctors, fees and details
-            apply to Mira&apos;s next website, WhatsApp and phone replies. Keep all sample
+            apply to Mirai&apos;s next website, WhatsApp and phone replies. Keep all sample
             information hypothetical.
           </p>
         )}

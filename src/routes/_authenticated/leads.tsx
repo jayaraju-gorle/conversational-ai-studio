@@ -50,13 +50,13 @@ export const Route = createFileRoute("/_authenticated/leads")({
       {
         name: "description",
         content:
-          "Manage Mira's leads, web, WhatsApp and phone conversations, voice and model settings.",
+          "Manage Mirai's leads, web, WhatsApp and phone conversations, voice and model settings.",
       },
       { property: "og:title", content: "Assistant — Conversational Flows Studio" },
       {
         property: "og:description",
         content:
-          "Manage Mira's leads, web, WhatsApp and phone conversations, voice and model settings.",
+          "Manage Mirai's leads, web, WhatsApp and phone conversations, voice and model settings.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -251,7 +251,7 @@ function Leads() {
       kind: "lead" as const,
       created_at: lead.created_at,
       businessId: null,
-      businessName: lead.company?.trim() || "Mira Studio",
+      businessName: lead.company?.trim() || "Mirai Studio",
       lead,
     })),
   ]
@@ -341,7 +341,7 @@ function Leads() {
     <main className="mx-auto w-full max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-semibold">Assistant</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Mira's conversations, leads, appointments and model settings across all businesses.
+        Mirai's conversations, leads, appointments and model settings across all businesses.
       </p>
       <div className="mt-4 flex flex-wrap items-end gap-4">
         <div className="space-y-1">
@@ -405,7 +405,7 @@ function Leads() {
           variant={tab === "model" ? "default" : "outline"}
           onClick={() => setTab("model")}
         >
-          Mira model
+          Mirai model
         </Button>
       </div>
       {tab === "phone" ? (
@@ -1149,7 +1149,7 @@ function Transcript({ id, phone = false }: { id: string; phone?: boolean }) {
     );
   if (isError)
     return <p className="mt-3 text-sm text-destructive">This conversation couldn't load.</p>;
-  // Timing is logged per Mira reply; older replies from before logging started have none.
+  // Timing is logged per Mirai reply; older replies from before logging started have none.
   const replies = data?.messages.filter((m) => m.role !== "user").length ?? 0;
   const offset = replies - (data?.logs.length ?? 0);
   let replyIndex = -1;
@@ -1168,7 +1168,7 @@ function Transcript({ id, phone = false }: { id: string; phone?: boolean }) {
         return (
           <div key={m.id}>
             <span className="font-mono text-[11px] uppercase text-muted-foreground">
-              {isFlo ? "Mira" : "Visitor"}
+              {isFlo ? "Mirai" : "Visitor"}
             </span>
             <p className="whitespace-pre-wrap">{text}</p>
             {log && (
@@ -1241,7 +1241,7 @@ function WaThread({ msgs }: { msgs: WaMessage[] }) {
         return (
           <div key={m.id} className={isFlo ? "pl-6" : "pr-6"}>
             <div className="flex flex-wrap gap-x-2 font-mono text-[11px] uppercase text-muted-foreground">
-              <span>{isFlo ? "Mira" : "Visitor"}</span>
+              <span>{isFlo ? "Mirai" : "Visitor"}</span>
               <span>{format(m.created_at)}</span>
               <span
                 className={
@@ -1275,7 +1275,7 @@ function WaThread({ msgs }: { msgs: WaMessage[] }) {
 type WaThread = { id: string; created_at: string; updated_at: string; messages: WaMessage[] };
 type ReplyFilter = "all" | "waiting" | "replied";
 
-function waitingOnMira(messages: WaMessage[]) {
+function waitingOnMirai(messages: WaMessage[]) {
   const lastVisitor = [...messages].reverse().find((message) => message.direction !== "out");
   if (!lastVisitor) return false;
   if (
@@ -1331,8 +1331,8 @@ function WhatsAppMessages({ clinics }: { clinics: ClinicSummary[] }) {
   const clinicForThread = (thread: WaThread) => matchClinicForWaThread(thread.messages, clinics);
   const threads = allThreads.filter((thread) => {
     if (businessId !== "all" && clinicForThread(thread)?.id !== businessId) return false;
-    if (reply === "waiting") return waitingOnMira(thread.messages);
-    if (reply === "replied") return !waitingOnMira(thread.messages);
+    if (reply === "waiting") return waitingOnMirai(thread.messages);
+    if (reply === "replied") return !waitingOnMirai(thread.messages);
     return true;
   });
   const view = viewConversations(threads, {
@@ -1452,8 +1452,8 @@ function WhatsAppMessages({ clinics }: { clinics: ClinicSummary[] }) {
         }}
         thirdOptions={[
           { value: "all", label: "All chats" },
-          { value: "waiting", label: "Waiting on Mira" },
-          { value: "replied", label: "Mira replied" },
+          { value: "waiting", label: "Waiting on Mirai" },
+          { value: "replied", label: "Mirai replied" },
         ]}
         clinics={clinics}
         businessId={businessId}
@@ -1610,7 +1610,7 @@ function FloModelSettings() {
       toast.error("Couldn't save the model.");
       return;
     }
-    toast.success(`Mira now uses ${modelLabel(model)}.`);
+    toast.success(`Mirai now uses ${modelLabel(model)}.`);
     qc.invalidateQueries({ queryKey: ["app-settings"] });
   };
   const vendors = [...new Set(FLO_MODELS.map((m) => m.vendor))];
@@ -1620,7 +1620,7 @@ function FloModelSettings() {
   return (
     <div className="mt-6 space-y-6">
       <section className="rounded-lg border border-border bg-card p-4">
-        <h2 className="font-medium">AI model for Mira</h2>
+        <h2 className="font-medium">AI model for Mirai</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Used for website chat, WhatsApp, phone replies through Bolna, and delegated answers during
           website voice calls. Changes apply to the next reply.
@@ -1634,7 +1634,7 @@ function FloModelSettings() {
         ) : (
           <div className="mt-3 max-w-xs">
             <Select value={setting.data ?? ""} onValueChange={save} disabled={saving}>
-              <SelectTrigger aria-label="Mira model">
+              <SelectTrigger aria-label="Mirai model">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1674,7 +1674,7 @@ function FloModelSettings() {
           <div>
             <dt className="text-muted-foreground">Knowledge & contact capture</dt>
             <dd>
-              {setting.data ? modelLabel(setting.data) : "Current Mira model"} handles delegated
+              {setting.data ? modelLabel(setting.data) : "Current Mirai model"} handles delegated
               questions and tools.
             </dd>
           </div>
@@ -1687,7 +1687,7 @@ function FloModelSettings() {
       <section className="rounded-lg border border-border bg-card p-4">
         <h2 className="font-medium">Performance by model</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Median times from the last 500 replies. "First words" is how long until Mira starts
+          Median times from the last 500 replies. "First words" is how long until Mirai starts
           writing. Costs are estimates from list prices.
         </p>
         {logs.isLoading && (

@@ -13,7 +13,7 @@ import {
 } from "./whatsapp-audio.server";
 import { loadWhatsAppMode } from "./whatsapp-mode.server";
 
-// Mira over WhatsApp: durable inbox processing, reply sending and delivery-status reconciliation.
+// Mirai over WhatsApp: durable inbox processing, reply sending and delivery-status reconciliation.
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 type Json = Record<string, unknown>;
 

@@ -18,14 +18,14 @@ Conversational Flows Studio provides automated phone call answering, WhatsApp me
 - [24/7 Clinic Assistant (Phone, WhatsApp & Web)](https://conversationalaistudio.online/clinics): A done-for-you assistant for doctors and clinics. It answers phone calls, WhatsApp inquiries, and website visitors with chat and live voice through an embeddable widget. The same clinic hours, doctor profiles, fees, and appointment-request rules apply on every channel.
 - [WhatsApp Appointment Booking Guide](https://conversationalaistudio.online/whatsapp-appointment-booking): Clinic workflow guide for WhatsApp appointment requests, FAQs, and staff confirmation process.
 - [24/7 Virtual Receptionist Guide](https://conversationalaistudio.online/virtual-receptionist): Guide to 24/7 phone answering, after-hours triage, and clinic call handling.
-- [Live WhatsApp Assistant Demo](https://wa.me/916302392274?text=TRY%20AURA): Interactive WhatsApp demo with Mira for the fictional Aura Health Clinic.
+- [Live WhatsApp Assistant Demo](https://wa.me/916302392274?text=TRY%20AURA): Interactive WhatsApp demo with Mirai for the fictional Aura Health Clinic.
 - [Live Phone Demo](tel:+917965861525): Live phone call demonstration on +91 7965861525.
 
 ## Reference Demo (Aura Health Clinic)
 
 Conversational Flows Studio features a live, clearly disclosed fictional reference clinic to demonstrate multi-channel capabilities:
 - **Clinic Name**: Aura Health Clinic (Fictional demonstration)
-- **Assistant Persona**: Mira
+- **Assistant Persona**: Mirai
 - **Specialties & Doctors**: Dr. Anika Rao (Family Medicine), Dr. Rohan Mehta (Child Health)
 - **Consultation Hours**: Monday–Saturday, 10:00 AM – 1:00 PM and 5:00 PM – 8:00 PM IST
 - **Consultation Fee**: ₹600

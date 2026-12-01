@@ -5,7 +5,7 @@ import { drainWhatsApp, handleMessages } from "./whatsapp.server";
 
 afterEach(() => vi.unstubAllGlobals());
 const id = "ddba5e0f-a003-4d8b-9af6-339712f5564e";
-function storage(mode: unknown = { mode: "mira" }, demoBusiness: string | null = null) {
+function storage(mode: unknown = { mode: "mirai" }, demoBusiness: string | null = null) {
   const saved: Record<string, unknown>[] = [];
   const updates: Record<string, unknown>[] = [];
   const tables: string[] = [];
@@ -27,19 +27,19 @@ function storage(mode: unknown = { mode: "mira" }, demoBusiness: string | null =
 }
 describe("WhatsApp modes", () => {
   it("keeps Aura as an automatic assistant option", () => {
-    expect(parseWhatsAppMode({ mode: "mira" })).toEqual({ mode: "mira", clinic_id: null });
+    expect(parseWhatsAppMode({ mode: "mirai" })).toEqual({ mode: "mirai", clinic_id: null });
   });
   it("keeps a configured business as the other assistant option", () => {
     expect(parseWhatsAppMode({ mode: "business", clinic_id: id })).toEqual({ mode: "business", clinic_id: id });
   });
   it("returns retired manual settings to Aura", async () => {
     const { db } = storage({ mode: "manual" });
-    expect(await loadWhatsAppMode(db)).toEqual({ mode: "mira", clinic_id: null });
+    expect(await loadWhatsAppMode(db)).toEqual({ mode: "mirai", clinic_id: null });
   });
   it("returns invalid business settings to Aura", () => {
-    expect(parseWhatsAppMode({ mode: "business", clinic_id: "missing" })).toEqual({ mode: "mira", clinic_id: null });
+    expect(parseWhatsAppMode({ mode: "business", clinic_id: "missing" })).toEqual({ mode: "mirai", clinic_id: null });
   });
-  it.each(["mira", "business", "manual"])("queues new text and audio even with saved %s settings", async mode => {
+  it.each(["mirai", "business", "manual"])("queues new text and audio even with saved %s settings", async mode => {
     const { db, saved } = storage({ mode, clinic_id: id });
     for (const type of ["text", "audio"]) {
     await handleMessages(db, { entry: [{ changes: [{ value: { messages: [{ id: `incoming-${type}`, from: "919999999999", type, timestamp: "1794794400", text: { body: "Hours?" }, audio: { id: "media123", mime_type: "audio/ogg" } }] } }] }] });
@@ -56,8 +56,8 @@ describe("WhatsApp modes", () => {
     expect(updates.map(row => row["reply_state"])).toEqual(["expired"]);
     expect(tables.filter(table => table === "whatsapp_messages")).toHaveLength(3);
   });
-  it("automatic Mira mode queues new text for the existing reply path", async () => {
-    const { db, saved } = storage({ mode: "mira" });
+  it("automatic Mirai mode queues new text for the existing reply path", async () => {
+    const { db, saved } = storage({ mode: "mirai" });
     await handleMessages(db, { entry: [{ changes: [{ value: { messages: [{ id: "incoming", from: "919999999999", type: "text", text: { body: "Hours?" } }] } }] }] });
     expect(saved[0]?.["reply_state"]).toBe("pending");
   });
@@ -65,12 +65,12 @@ describe("WhatsApp modes", () => {
     const db = { from: () => ({ select: () => ({ in: () => Promise.resolve({ error: { message: "Unavailable" } }) }) }) } as unknown as Parameters<typeof loadWhatsAppMode>[0];
     await expect(loadWhatsAppMode(db)).rejects.toThrow("WhatsApp mode lookup failed");
   });
-  it.each(["mira", "business", "manual"])("uses the Businesses default despite retired WhatsApp %s settings", async mode => {
+  it.each(["mirai", "business", "manual"])("uses the Businesses default despite retired WhatsApp %s settings", async mode => {
     const { db } = storage({ mode, clinic_id: "24aebef9-14ee-4f71-b969-846cd455ab39" }, id);
     expect(await loadWhatsAppMode(db)).toEqual({ mode: "business", clinic_id: id });
   });
   it("returns to Aura when Businesses turns off the demo, ignoring a retired WhatsApp business", async () => {
     const { db } = storage({ mode: "business", clinic_id: id }, null);
-    expect(await loadWhatsAppMode(db)).toEqual({ mode: "mira", clinic_id: null });
+    expect(await loadWhatsAppMode(db)).toEqual({ mode: "mirai", clinic_id: null });
   });
 });

@@ -20,23 +20,24 @@ export async function phoneVisitorId(session: string) {
   return `bolna_${Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 56)}`;
 }
 
-async function contextSignature(id: string, secret: string) {
+async function contextSignature(id: string, secret: string, prefix: "mirai" | "mira" = "mirai") {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const bytes = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`mira-phone-context:${id}`));
+  const bytes = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${prefix}-phone-context:${id}`));
   return Array.from(new Uint8Array(bytes)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 export async function phoneContextToken(id: string, secret: string) {
-  return `mira_ctx_${id.slice(6)}_${await contextSignature(id, secret)}`;
+  return `mirai_ctx_${id.slice(6)}_${await contextSignature(id, secret, "mirai")}`;
 }
 
 /** Only a server-signed reference is accepted from Bolna's injected prompt, never its instructions. */
 export async function resolvePhoneContextToken(systemText: string, secret: string) {
-  const match = /\bmira_ctx_([0-9a-f]{56})_([0-9a-f]{64})\b/.exec(systemText);
-  if (!match?.[1] || !match[2]) return null;
-  const id = `bolna_${match[1]}`;
-  const expected = new TextEncoder().encode(await contextSignature(id, secret));
-  const supplied = new TextEncoder().encode(match[2]);
+  const match = /\b(mirai|mira)_ctx_([0-9a-f]{56})_([0-9a-f]{64})\b/.exec(systemText);
+  if (!match?.[1] || !match[2] || !match[3]) return null;
+  const prefix = match[1] as "mirai" | "mira";
+  const id = `bolna_${match[2]}`;
+  const expected = new TextEncoder().encode(await contextSignature(id, secret, prefix));
+  const supplied = new TextEncoder().encode(match[3]);
   return timingSafeEqual(expected, supplied) ? id : null;
 }
 
@@ -77,12 +78,15 @@ export async function loadRecentWhatsAppContext(db: Db, phone: string, now = Dat
     return row && row.created_at > commandRow.created_at;
   }).slice(-20);
   return [{ id: `phone-context-${crypto.randomUUID()}`, role: "user", parts: [{ type: "text", text: `TRY ${code}` }],
-    metadata: { miraPhoneContext: { phone, importedAt: new Date(now).toISOString(), requests: requests ?? [] } } }, ...carried];
+    metadata: { miraiPhoneContext: { phone, importedAt: new Date(now).toISOString(), requests: requests ?? [] } } }, ...carried];
 }
 
 export function phoneContextDetails(messages: UIMessage[]) {
-  const metadata = messages.find(m => m.id.startsWith("phone-context-"))?.metadata as { miraPhoneContext?: { phone?: string; importedAt?: string; requests?: unknown[] } } | undefined;
-  return metadata?.miraPhoneContext;
+  const metadata = messages.find(m => m.id.startsWith("phone-context-"))?.metadata as {
+    miraiPhoneContext?: { phone?: string; importedAt?: string; requests?: unknown[] };
+    miraPhoneContext?: { phone?: string; importedAt?: string; requests?: unknown[] };
+  } | undefined;
+  return metadata?.miraiPhoneContext ?? metadata?.miraPhoneContext;
 }
 
 /** Recent phone-call turns for a WhatsApp number, as one read-only context note (newest calls last). */
@@ -100,13 +104,13 @@ export async function loadRecentCallContext(db: Db, phone: string, now = Date.no
     const msgs = (calls?.find(c => c.visitor_id === link.visitor_id)?.messages ?? []) as unknown as UIMessage[];
     const turns = (Array.isArray(msgs) ? msgs : [])
       .filter(m => !m.id?.startsWith("phone-wa-") && !m.id?.startsWith("phone-context-") && !m.id?.startsWith("web-context-"))
-      .map(m => `${m.role === "user" ? "Caller" : "Mira"}: ${m.parts.filter(p => p.type === "text").map(p => (p as { text: string }).text).join(" ").trim()}`)
+      .map(m => `${m.role === "user" ? "Caller" : "Mirai"}: ${m.parts.filter(p => p.type === "text").map(p => (p as { text: string }).text).join(" ").trim()}`)
       .filter(l => !/:\s*$/.test(l)).slice(-16);
     if (turns.length) lines.push(`Phone call at ${link.created_at}:\n${turns.join("\n")}`);
   }
   if (!lines.length) return [];
   return [{ id: `call-context-${links[0]!.visitor_id}`, role: "user", parts: [{ type: "text",
-    text: `[Context only, not a new request: this customer recently phoned Mira from the same number. Continue naturally without repeating questions already answered.]\n${lines.join("\n\n")}`.slice(0, 6000) }] }];
+    text: `[Context only, not a new request: this customer recently phoned Mirai from the same number. Continue naturally without repeating questions already answered.]\n${lines.join("\n\n")}`.slice(0, 6000) }] }];
 }
 
 /** Recent website-chat turns for a normalized phone number (via saved leads), as one read-only context note. */
@@ -130,7 +134,7 @@ export async function loadRecentWebContext(db: Db, phone: string, now = Date.now
     const msgs = (Array.isArray(convo.messages) ? convo.messages : []) as unknown as UIMessage[];
     const turns = msgs
       .filter(m => !m.id?.startsWith("phone-wa-") && !m.id?.startsWith("phone-context-") && !m.id?.startsWith("call-context-") && !m.id?.startsWith("web-context-") && !m.id?.startsWith("wa-note-"))
-      .map(m => `${m.role === "user" ? "Visitor" : "Mira"}: ${(m.parts ?? []).filter(p => p.type === "text").map(p => (p as { text: string }).text).join(" ").trim()}`)
+      .map(m => `${m.role === "user" ? "Visitor" : "Mirai"}: ${(m.parts ?? []).filter(p => p.type === "text").map(p => (p as { text: string }).text).join(" ").trim()}`)
       .filter(l => !/:\s*$/.test(l)).slice(-16);
     if (turns.length) lines.push(`Website chat at ${convo.updated_at}:\n${turns.join("\n")}`);
   }
@@ -149,10 +153,10 @@ export async function loadRecentWhatsAppNote(db: Db, phone: string, now = Date.n
   if (error || !data?.length) return [];
   const turns = [...data].reverse()
     .filter(row => row.body.trim() && (row.message_type === "text" || (row.message_type === "audio" && row.transcription_state === "complete")) && row.status !== "failed")
-    .map(row => `${row.direction === "in" ? "Visitor" : "Mira"} (${row.provider_ts ?? row.created_at}): ${row.body.trim()}`);
+    .map(row => `${row.direction === "in" ? "Visitor" : "Mirai"} (${row.provider_ts ?? row.created_at}): ${row.body.trim()}`);
   if (!turns.length) return [];
   return [{ id: `wa-note-${phone}`, role: "user", parts: [{ type: "text",
-    text: `[Context only, not a new request: this visitor recently messaged Mira on WhatsApp from the same phone number. Before disclosing personal details, briefly confirm they want to continue their WhatsApp inquiry.]\n${turns.join("\n")}`.slice(0, 6000) }] }];
+    text: `[Context only, not a new request: this visitor recently messaged Mirai on WhatsApp from the same phone number. Before disclosing personal details, briefly confirm they want to continue their WhatsApp inquiry.]\n${turns.join("\n")}`.slice(0, 6000) }] }];
 }
 
 /** Extracts a normalized phone number from saved tool inputs or user messages in a conversation history. */
