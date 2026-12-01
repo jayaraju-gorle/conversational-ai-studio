@@ -36,7 +36,7 @@ describe("WhatsApp to phone context", () => {
     expect(gte).toHaveBeenCalledWith("created_at", "2026-11-15T06:31:00.000Z");
     expect(history[0]?.parts).toEqual([{ type: "text", text: "TRY IYASHI" }]);
     expect(history[1]?.parts).toEqual([{ type: "text", text: "[WhatsApp undefined] Dr Rao please" }]);
-    expect(history[0]?.metadata).toMatchObject({ miraPhoneContext: { requests: [{ status: "new", doctor: "Dr Rao" }] } });
+    expect(history[0]?.metadata).toMatchObject({ miraiPhoneContext: { requests: [{ status: "new", doctor: "Dr Rao" }] } });
   });
   it("ignores failed outgoing replies and untranscribed media", async () => {
     const { db } = database([
@@ -70,7 +70,7 @@ describe("WhatsApp to phone context", () => {
     mocks.from.mockImplementation((t: string) => t === "phone_call_links" ? { upsert: linkUpsert } : { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { messages: [{ content: "private" }] } }), upsert });
     const response = await handlePhoneCaller(new Request("https://example.com/api/public/bolna/caller?contact_number=919876543210&execution_id=one", { headers: { Authorization: "Bearer secret" } }));
     expect(response.status).toBe(200);
-    expect(Object.keys(await response.json())).toEqual(["mira_context_token"]);
+    expect(Object.keys(await response.json())).toEqual(["mirai_context_token", "mira_context_token"]);
     expect(upsert).not.toHaveBeenCalled();
     expect(linkUpsert).toHaveBeenCalledWith(expect.objectContaining({ phone: "919876543210" }), expect.anything());
   });
@@ -87,7 +87,7 @@ describe("loadRecentCallContext", () => {
     const [note] = await loadRecentCallContext(db, "919876543210", Date.parse("2026-11-16T07:00:00Z"));
     const text = (note!.parts[0] as { text: string }).text;
     expect(text).toContain("Caller: Book Dr Rao Friday");
-    expect(text).toContain("Mira: Noted, Friday 11 AM.");
+    expect(text).toContain("Mirai: Noted, Friday 11 AM.");
     expect(text).not.toContain("old whatsapp");
   });
 });
@@ -103,7 +103,7 @@ describe("web and whatsapp cross-channel helpers", () => {
     const [note] = await loadRecentWebContext(db, "919876543210", Date.parse("2026-11-16T07:00:00Z"));
     const text = (note!.parts[0] as { text: string }).text;
     expect(text).toContain("Visitor: What are your clinic hours?");
-    expect(text).toContain("Mira: Open 10 AM to 8 PM.");
+    expect(text).toContain("Mirai: Open 10 AM to 8 PM.");
     expect(text).not.toContain("old wa");
   });
   it("loads recent WhatsApp turns as a note for website chat/voice", async () => {
@@ -115,7 +115,7 @@ describe("web and whatsapp cross-channel helpers", () => {
     const [note] = await loadRecentWhatsAppNote({ from: () => wa } as never, "919876543210", Date.parse("2026-11-16T07:00:00Z"));
     const text = (note!.parts[0] as { text: string }).text;
     expect(text).toContain("Visitor (2026-11-16T06:00:00Z): Can I see Dr Rao at 5 PM?");
-    expect(text).toContain("Mira (2026-11-16T06:05:00Z): Sure, 5 PM works.");
+    expect(text).toContain("Mirai (2026-11-16T06:05:00Z): Sure, 5 PM works.");
   });
   it("extracts normalized phone from tool call inputs or user text in message history", async () => {
     const { phoneFromMessages } = await import("./phone-context.server");

@@ -27,7 +27,12 @@ export async function handlePhoneCaller(request: Request) {
       const { error: saveError } = await db.from("assistant_conversations").upsert({ visitor_id: visitorId, messages: messages as never }, { onConflict: "visitor_id", ignoreDuplicates: true });
       if (saveError) throw new Error("Could not save phone context");
     }
-    return Response.json({ mira_context_token: await phoneContextToken(visitorId, secret) }, { headers: { "Cache-Control": "no-store" } });
+    const token = await phoneContextToken(visitorId, secret);
+    // Keep legacy mira_context_token alias alongside mirai_context_token so existing Bolna prompts stay compatible.
+    return Response.json(
+      { mirai_context_token: token, mira_context_token: token },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch {
     return Response.json({ error: "Could not prepare caller context" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }

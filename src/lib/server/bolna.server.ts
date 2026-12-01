@@ -148,7 +148,7 @@ export async function handleBolnaChat(request: Request): Promise<Response> {
     stream = await transport.sendMessages({ trigger: "submit-message", chatId: visitorId, messageId: undefined, messages, abortSignal: generationSignal });
   } catch (error) {
     if (generationSignal.aborted) return new Response(null, { status: 499 });
-    return apiError(error instanceof Error ? error.message : "Mira could not start the reply", 502, "server_error");
+    return apiError(error instanceof Error ? error.message : "Mirai could not start the reply", 502, "server_error");
   }
   const id = `chatcmpl-${crypto.randomUUID()}`;
   const created = Math.floor(Date.now() / 1000);
@@ -159,11 +159,11 @@ export async function handleBolnaChat(request: Request): Promise<Response> {
       for await (const reply of readUIMessageStream({ stream, terminateOnError: true })) {
         text = reply.parts.map((p) => p.type === "text" ? p.text : "").join("");
       }
-      if (!text.trim()) return apiError("Mira returned no reply", 502, "server_error");
+      if (!text.trim()) return apiError("Mirai returned no reply", 502, "server_error");
       return Response.json({ ...base, object: "chat.completion", choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }] });
     } catch (error) {
       if (generationSignal.aborted) return new Response(null, { status: 499 });
-      return apiError(error instanceof Error ? error.message : "Mira could not finish the reply", 502, "server_error");
+      return apiError(error instanceof Error ? error.message : "Mirai could not finish the reply", 502, "server_error");
     }
   }
   const encoder = new TextEncoder();
@@ -187,7 +187,7 @@ export async function handleBolnaChat(request: Request): Promise<Response> {
       } catch (error) {
         if (generationSignal.aborted) { if (!cancelled) controller.close(); return; }
         generation.abort();
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: { message: error instanceof Error ? error.message : "Mira could not finish the reply", type: "server_error" } })}\n\ndata: [DONE]\n\n`));
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: { message: error instanceof Error ? error.message : "Mirai could not finish the reply", type: "server_error" } })}\n\ndata: [DONE]\n\n`));
         controller.close();
       }
     },

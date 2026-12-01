@@ -159,7 +159,7 @@ function RootComponent() {
   const embedded = useRouterState({
     select: (state) => state.location.pathname === "/embed/assistant",
   });
-  // Hide the public Mira sales bubble on clinic staff/admin portals.
+  // Hide the public Mirai sales bubble on clinic staff/admin portals.
   const clinicPortal = useRouterState({
     select: (state) => isClinicPortalPath(state.location.pathname),
   });

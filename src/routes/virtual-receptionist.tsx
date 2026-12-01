@@ -62,7 +62,7 @@ const STEPS = [
   },
   {
     icon: MessageCircle,
-    title: "Mira answers immediately in natural speech",
+    title: "Mirai answers immediately in natural speech",
     description:
       "She answers routine questions about timings, doctors, fees and directions, then captures the caller’s details and preferred appointment slot.",
   },
@@ -201,7 +201,7 @@ function VirtualReceptionistPage() {
           24/7 Phone Answering &amp; Virtual Receptionist for Clinics and Local Businesses
         </h1>
         <p className="mt-6 max-w-3xl text-lg text-muted-foreground">
-          Mira answers routine calls in natural speech, captures caller details and takes appointment
+          Mirai answers routine calls in natural speech, captures caller details and takes appointment
           requests — during peak hours, after closing and whenever your team cannot pick up.
         </p>
         <p className="mt-3 max-w-3xl text-base text-muted-foreground">
@@ -224,7 +224,7 @@ function VirtualReceptionistPage() {
         </div>
         <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
           Both demos use Aura Health Clinic, a hypothetical sample with made-up doctors, hours and fees.
-          Ask Mira the questions your callers would ask.
+          Ask Mirai the questions your callers would ask.
         </p>
 
         <section aria-labelledby="comparison" className="mt-16">
@@ -326,7 +326,7 @@ function VirtualReceptionistPage() {
             Helpful with routine calls. Clear about its limits.
           </h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Mira follows your approved business information and call-handling rules. She does not turn
+            Mirai follows your approved business information and call-handling rules. She does not turn
             a routine inquiry into medical triage or a confirmed diagnosis.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">

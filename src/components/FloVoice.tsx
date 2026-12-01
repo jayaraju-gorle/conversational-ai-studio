@@ -105,7 +105,7 @@ export function FloVoice({
               ? "Ending…"
               : active
                 ? "End call"
-                : "Talk to Mira"}
+                : "Talk to Mirai"}
         </Button>
         {call.status === "connected" && (
           <Button

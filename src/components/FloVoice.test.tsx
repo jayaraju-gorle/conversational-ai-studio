@@ -26,7 +26,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
-describe("Mira unified spoken conversation", () => {
+describe("Mirai unified spoken conversation", () => {
   it("publishes caller and assistant captions to the shared transcript as they arrive", async () => {
     const onCaptions = vi.fn();
     render(
@@ -37,7 +37,7 @@ describe("Mira unified spoken conversation", () => {
         onCaptions={onCaptions}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Talk to Mira" }));
+    fireEvent.click(screen.getByRole("button", { name: "Talk to Mirai" }));
     await act(async () => {
       await mock.options?.onEvent({ type: "session.input_transcript.delta", delta: "Where is " });
       await mock.options?.onEvent({ type: "session.input_transcript.delta", delta: "Aura?" });

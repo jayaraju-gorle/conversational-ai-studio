@@ -39,7 +39,7 @@ const STEPS = [
   {
     n: "2",
     t: "Assistant collects key details",
-    d: "Mira asks for the patient name, phone number, preferred doctor or specialty, date, and reason for the visit.",
+    d: "Mirai asks for the patient name, phone number, preferred doctor or specialty, date, and reason for the visit.",
   },
   {
     n: "3",
@@ -67,21 +67,21 @@ const ANSWERS = [
   {
     icon: ShieldCheck,
     t: "Preparation notes, with a firm limit",
-    d: "Notes you add, such as fasting before a lab test. Mira politely defers symptoms, treatment, and other medical advice to the doctor. She does not diagnose.",
+    d: "Notes you add, such as fasting before a lab test. Mirai politely defers symptoms, treatment, and other medical advice to the doctor. She does not diagnose.",
   },
 ];
 
 const CHAT = [
   { from: "patient" as const, name: "Patient", text: "Hi, can I see Dr. Anika Rao tomorrow morning?" },
   {
-    from: "mira" as const,
-    name: "Mira",
-    text: "Hello, I’m Mira at Aura Health Clinic, a fictional sample clinic. I can take an appointment request for the team to confirm. May I have your name and phone number?",
+    from: "mirai" as const,
+    name: "Mirai",
+    text: "Hello, I’m Mirai at Aura Health Clinic, a fictional sample clinic. I can take an appointment request for the team to confirm. May I have your name and phone number?",
   },
   { from: "patient" as const, name: "Patient", text: "Ananya Sharma, 98XXX XXXXX. It’s a follow-up visit." },
   {
-    from: "mira" as const,
-    name: "Mira",
+    from: "mirai" as const,
+    name: "Mirai",
     text: "Thank you, Ananya. I’ve noted a request for Dr. Anika Rao, family medicine, tomorrow morning, follow-up visit. Sample hours are Monday–Saturday, 10 AM–1 PM and 5 PM–8 PM, and the sample fee is ₹600. Your clinic team reviews this and confirms by WhatsApp or phone. It is not booked yet, and I can’t advise on symptoms — please ask the doctor.",
   },
 ];
@@ -129,12 +129,12 @@ function WhatsAppAppointmentBookingPage() {
           Capture Clinic Appointment Requests 24/7 on WhatsApp
         </h1>
         <p className="mt-6 max-w-3xl text-lg text-muted-foreground">
-          Clinics miss patient calls and messages during peak hours and after closing. Mira handles those
+          Clinics miss patient calls and messages during peak hours and after closing. Mirai handles those
           inquiries straight away on WhatsApp — hours, doctors, fees, and the details of an appointment request.
         </p>
         <p className="mt-3 max-w-3xl text-base text-muted-foreground">
           She captures the request, the patient details, and the preferred slot. Your clinic team reviews and
-          confirms the visit. Mira does not guarantee an instant calendar booking, and she does not diagnose.
+          confirms the visit. Mirai does not guarantee an instant calendar booking, and she does not diagnose.
           WhatsApp works alongside phone, website, and AI channels in our{" "}
           <Link to="/" className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">
             conversational doctor appointment booking
@@ -153,7 +153,7 @@ function WhatsAppAppointmentBookingPage() {
           </Button>
         </div>
         <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
-          The WhatsApp button opens a live demo of fictional Aura Health Clinic. Send “TRY AURA” and ask Mira
+          The WhatsApp button opens a live demo of fictional Aura Health Clinic. Send “TRY AURA” and ask Mirai
           the way a patient would. Doctors, hours, and fees in that chat are made up.
         </p>
 
@@ -177,14 +177,14 @@ function WhatsAppAppointmentBookingPage() {
             A sample appointment request
           </h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            An illustrative WhatsApp conversation with Mira at Aura Health Clinic. Your clinic’s assistant uses
+            An illustrative WhatsApp conversation with Mirai at Aura Health Clinic. Your clinic’s assistant uses
             your own hours, doctors, and fees instead of this sample.
           </p>
           <figure className="mx-auto mt-6 w-full max-w-md rounded-2xl border border-border bg-card p-4">
             <figcaption className="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">Aura Health Clinic</p>
-                <p className="text-xs text-muted-foreground">Mira · fictional sample</p>
+                <p className="text-xs text-muted-foreground">Mirai · fictional sample</p>
               </div>
               <span className="shrink-0 font-mono text-[10px] uppercase tracking-widest text-primary">Sample chat</span>
             </figcaption>
@@ -208,7 +208,7 @@ function WhatsAppAppointmentBookingPage() {
 
         <section aria-labelledby="answers" className="mt-16">
           <h2 id="answers" className="text-2xl font-semibold sm:text-3xl">
-            What Mira answers out of the box
+            What Mirai answers out of the box
           </h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             We load the facts your front desk already repeats. The live demo shows the same kind of answers with

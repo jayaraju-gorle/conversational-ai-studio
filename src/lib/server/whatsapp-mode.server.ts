@@ -8,5 +8,5 @@ export async function loadWhatsAppMode(db: Db) {
   if (error) throw new Error(`WhatsApp mode lookup failed: ${error.message}`);
   // Businesses owns the default for every channel; retired WhatsApp overrides are ignored.
   const id = parseDemoBusinessId(data?.find(row => row.key === DEMO_BUSINESS_SETTING_KEY)?.value);
-  return parseWhatsAppMode(id ? { mode: "business", clinic_id: id } : { mode: "mira" });
+  return parseWhatsAppMode(id ? { mode: "business", clinic_id: id } : { mode: "mirai" });
 }

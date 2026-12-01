@@ -32,7 +32,7 @@ import {
   WHATSAPP_ASSISTANT_URL,
 } from "@/lib/flo-voice";
 
-const TITLE = "Conversational Doctor Appointment Booking for Clinics | Mira";
+const TITLE = "Conversational Doctor Appointment Booking for Clinics | Mirai";
 const DESCRIPTION =
   "24/7 conversational doctor appointment booking for clinics across WhatsApp, phone, web & AI assistants (ChatGPT, Gemini). Staff confirm every slot.";
 
@@ -80,7 +80,7 @@ export const Route = createFileRoute("/")({
             {
               "@type": "SoftwareApplication",
               "@id": "https://conversationalaistudio.online/#software",
-              name: "Mira — Conversational Doctor Appointment Booking for Clinics",
+              name: "Mirai — Conversational Doctor Appointment Booking for Clinics",
               applicationCategory: "HealthApplication",
               operatingSystem: "Web, WhatsApp, Phone, ChatGPT, Claude, Gemini",
               url: "https://conversationalaistudio.online/",
@@ -140,7 +140,7 @@ const CHANNELS = [
   {
     icon: MessageCircle,
     title: "WhatsApp",
-    text: "Patients message your WhatsApp number any time. Mira replies instantly, understands voice notes, and books requests.",
+    text: "Patients message your WhatsApp number any time. Mirai replies instantly, understands voice notes, and books requests.",
     action: { label: "Try on WhatsApp", href: WHATSAPP_ASSISTANT_URL, external: true },
   },
   {
@@ -152,7 +152,7 @@ const CHANNELS = [
   {
     icon: Phone,
     title: "Phone line",
-    text: "Mira picks up your clinic calls in a natural voice — during the rush and after hours — and takes appointment requests.",
+    text: "Mirai picks up your clinic calls in a natural voice — during the rush and after hours — and takes appointment requests.",
     action: { label: `Call ${PHONE_ASSISTANT_DISPLAY}`, href: PHONE_ASSISTANT_URL },
   },
   {
@@ -192,7 +192,7 @@ const STEPS = [
   },
   {
     n: "2",
-    t: "We set up Mira for you",
+    t: "We set up Mirai for you",
     d: "We configure your assistant and connect your phone number, WhatsApp, website and AI assistant channels. No software for you to learn.",
   },
   {
@@ -208,12 +208,12 @@ const FAQS = [
     a: "Conversational doctor appointment booking lets patients check doctor timings, consultation fees, and request clinic appointments naturally by voice or chat — over phone calls, WhatsApp, your clinic website, or AI assistants like ChatGPT and Gemini — 24/7 without filling long forms or waiting on hold.",
   },
   {
-    q: "Does Mira confirm appointments by itself?",
-    a: "No. Mira collects the request — patient name, phone, doctor and preferred time — and your staff confirm it. A request is never presented to the patient as a confirmed booking.",
+    q: "Does Mirai confirm appointments by itself?",
+    a: "No. Mirai collects the request — patient name, phone, doctor and preferred time — and your staff confirm it. A request is never presented to the patient as a confirmed booking.",
   },
   {
     q: "Can we keep our existing clinic number and WhatsApp?",
-    a: "Yes. For phone calls, your existing clinic number can forward busy, unanswered, or after-hours calls to Mira. For WhatsApp, you can keep using your WhatsApp Business app as usual and set an Away Message with a one-tap link to your 24/7 assistant (or connect a dedicated WhatsApp Business API number).",
+    a: "Yes. For phone calls, your existing clinic number can forward busy, unanswered, or after-hours calls to Mirai. For WhatsApp, you can keep using your WhatsApp Business app as usual and set an Away Message with a one-tap link to your 24/7 assistant (or connect a dedicated WhatsApp Business API number).",
   },
   {
     q: "How do patients book through ChatGPT, Claude, or Gemini?",
@@ -221,11 +221,11 @@ const FAQS = [
   },
   {
     q: "Will it give medical advice?",
-    a: "No. Mira only answers logistics from your approved information — timings, fees, directions and preparation notes. Symptoms and treatment questions go to your doctors; emergencies are directed to 108.",
+    a: "No. Mirai only answers logistics from your approved information — timings, fees, directions and preparation notes. Symptoms and treatment questions go to your doctors; emergencies are directed to 108.",
   },
   {
     q: "Does it replace my receptionist?",
-    a: "No — it supports them. Mira handles repetitive calls and messages during rush hours and after closing, so your team can focus on patients at the clinic.",
+    a: "No — it supports them. Mirai handles repetitive calls and messages during rush hours and after closing, so your team can focus on patients at the clinic.",
   },
   {
     q: "How do we update timings or fees?",
@@ -256,7 +256,7 @@ function Index() {
                 clinics — 24/7 on WhatsApp, phone, web &amp; AI.
               </h1>
               <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Mira brings 24/7 conversational appointment booking to your clinic across WhatsApp,
+                Mirai brings 24/7 conversational appointment booking to your clinic across WhatsApp,
                 website chat, phone calls, and AI assistants (ChatGPT, Claude &amp; Gemini) —
                 sharing doctor timings and fees and capturing booking requests for your staff to
                 confirm.
@@ -264,7 +264,7 @@ function Index() {
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg" className="h-12 text-base">
                   <a href="#get-started">
-                    Get Mira for my clinic
+                    Get Mirai for my clinic
                     <ArrowRight className="h-4 w-4" />
                   </a>
                 </Button>
@@ -381,18 +381,18 @@ function Index() {
             </div>
           </section>
 
-          {/* WHAT MIRA HANDLES */}
+          {/* WHAT MIRAI HANDLES */}
           <section
             aria-labelledby="handles"
             className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center"
           >
             <div>
-              <SectionEyebrow>What Mira handles</SectionEyebrow>
+              <SectionEyebrow>What Mirai handles</SectionEyebrow>
               <h2 id="handles" className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
                 The questions your front desk answers all day.
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Mira answers only from the information you approve, and hands anything clinical back
+                Mirai answers only from the information you approve, and hands anything clinical back
                 to your doctors.
               </p>
               <div className="mt-6 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
@@ -494,7 +494,7 @@ function Index() {
           >
             <SectionEyebrow>Try it yourself — right now</SectionEyebrow>
             <h2 id="try" className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              Talk to Mira as a patient would.
+              Talk to Mirai as a patient would.
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Our live demo runs{" "}
@@ -572,7 +572,7 @@ function Index() {
                 Get a 24/7 assistant for your clinic.
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Tell us about your clinic. We&apos;ll walk you through a live demo and set up Mira
+                Tell us about your clinic. We&apos;ll walk you through a live demo and set up Mirai
                 with your doctors, timings and fees.
               </p>
               <ul className="mt-6 space-y-2 text-sm text-muted-foreground">
@@ -606,7 +606,7 @@ function Index() {
                     For technical teams
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Mira is tuned in our voice AI studio — compare speech, model and voice providers
+                    Mirai is tuned in our voice AI studio — compare speech, model and voice providers
                     with latency and cost per turn.
                   </p>
                 </div>
@@ -636,15 +636,15 @@ function SectionEyebrow({ children }: { children: React.ReactNode }) {
 }
 
 function HeroConversation() {
-  const lines: { from: "patient" | "mira"; text: string }[] = [
+  const lines: { from: "patient" | "mirai"; text: string }[] = [
     { from: "patient", text: "Hi, is the doctor available tomorrow evening? My son has a fever." },
     {
-      from: "mira",
+      from: "mirai",
       text: "Yes — Dr. Rao consults from 5 to 8 PM tomorrow. The fee is ₹600. Shall I request a slot?",
     },
     { from: "patient", text: "6 PM please. Name is Arjun." },
     {
-      from: "mira",
+      from: "mirai",
       text: "Done ✅ I've sent your 6 PM request to the clinic team. They'll confirm on this number shortly.",
     },
   ];
@@ -657,7 +657,7 @@ function HeroConversation() {
               <MessageCircle className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">Your Clinic · Mira</p>
+              <p className="truncate text-sm font-semibold">Your Clinic · Mirai</p>
               <p className="text-[11px] text-primary">online · replies instantly</p>
             </div>
             <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">

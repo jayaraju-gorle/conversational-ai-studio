@@ -74,7 +74,7 @@ export async function saveClinic(
     user_id: userId,
     label: `${clean.name} assistant`,
     prompt: publicSample
-      ? `You are Mira, the 24/7 assistant for Aura Health Clinic. Use the attached current sample guide for clinic questions. ${sampleSafety}`
+      ? `You are Mirai, the 24/7 assistant for Aura Health Clinic. Use the attached current sample guide for clinic questions. ${sampleSafety}`
       : clinicPrompt(clean.name, clean.doctors),
     sample: CLINIC_SAMPLE,
     kb_ids: [kbId],

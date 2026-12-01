@@ -1,4 +1,4 @@
-import { MIRA_TOPIC_GUARDRAILS } from "@/lib/assistant-guardrails";
+import { MIRAI_TOPIC_GUARDRAILS } from "@/lib/assistant-guardrails";
 import { tool, type UIMessage } from "ai";
 import { z } from "zod";
 import {
@@ -16,7 +16,7 @@ import {
 } from "@/lib/clinic";
 import { extractClinicCodeFromSlug } from "@/lib/ai-booking";
 
-// Shared clinic receptionist mode for Mira on WhatsApp, phone calls, and the website chat.
+// Shared clinic receptionist mode for Mirai on WhatsApp, phone calls, and the website chat.
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 export type ClinicChannel = "WhatsApp" | "Website" | "Phone";
 export type ClinicSession = {
@@ -31,12 +31,12 @@ const CHANNEL_RULES: Record<ClinicChannel, string> = {
 - Keep replies short and use WhatsApp formatting only (*bold*, plain lists).
 - The contact's WhatsApp number is known; use it as their phone unless they give another.
 - When you have the contact's name and preferred time, call request_appointment once, then confirm only after success.
-- The visitor can send EXIT to go back to Mira. Never describe yourself or this conversation as a test.`,
+- The visitor can send EXIT to go back to Mirai. Never describe yourself or this conversation as a test.`,
   Website: `CHANNEL: WEBSITE CHAT
 - Keep replies short; light markdown is fine. Write links in full.
 - Ask for the contact's phone number before saving the request.
 - When you have the contact's name, phone and preferred time, call request_appointment once, then confirm only after success.
-- The visitor can type EXIT to go back to Mira. Never describe yourself or this conversation as a test.`,
+- The visitor can type EXIT to go back to Mirai. Never describe yourself or this conversation as a test.`,
   Phone: `CHANNEL: PHONE CALL
 - Keep replies brief and natural for spoken voice; avoid markdown, bullet symbols, and URLs.
 - Confirm the caller's name, phone number, and preferred time before calling request_appointment once, then confirm only after success.
@@ -97,7 +97,7 @@ export async function loadClinicSession(
     id: data.id,
     name: c.name,
     audience,
-    instructions: `${clinicPrompt(c.name, c.doctors)}\n\n${audience === "client" ? "FIRM" : "CLINIC"} INFORMATION\n${clinicKnowledge(c)}\n\n${MIRA_TOPIC_GUARDRAILS}\n\n${CHANNEL_RULES[channel]}`,
+    instructions: `${clinicPrompt(c.name, c.doctors)}\n\n${audience === "client" ? "FIRM" : "CLINIC"} INFORMATION\n${clinicKnowledge(c)}\n\n${MIRAI_TOPIC_GUARDRAILS}\n\n${CHANNEL_RULES[channel]}`,
   };
 }
 
@@ -155,7 +155,7 @@ export function activeClinicCommand(messages: UIMessage[]) {
 }
 
 export const EXIT_TEXT =
-  "You're with Mira. Would you like an assistant set up for your own clinic?";
+  "You're with Mirai. Would you like an assistant set up for your own clinic?";
 
 const GENERIC_CLINIC_TOKENS = new Set([
   "clinic",
@@ -794,7 +794,7 @@ export function phoneClinicTools(
 
 /** Resolves the active TRY/EXIT state from history for every public channel (web chat/voice, phone, WhatsApp).
  *  AURA keeps the public sample; any other saved business code switches to that business's assistant.
- *  Unknown codes are ignored so ordinary phrases like "try again" stay normal Mira messages. */
+ *  Unknown codes are ignored so ordinary phrases like "try again" stay normal Mirai messages. */
 export async function resolveTrial(
   db: Db,
   messages: UIMessage[],
@@ -883,7 +883,7 @@ export async function resolveTrial(
       : null;
   if (!session) return adminDefault(messages);
   const notice = isCommand
-    ? `Hi, you're now chatting with the assistant for ${session.name}. How can I help you today? Send EXIT anytime to return to Mira.`
+    ? `Hi, you're now chatting with the assistant for ${session.name}. How can I help you today? Send EXIT anytime to return to Mirai.`
     : null;
   return { notice, session, history: after };
 }

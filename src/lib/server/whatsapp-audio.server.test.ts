@@ -42,7 +42,7 @@ describe("WhatsApp voice notes", () => {
     await expect(downloadWhatsAppAudio("12345")).rejects.toThrow("too large");
     expect(cancel).toHaveBeenCalledTimes(1);
   });
-  it("passes spoken words to Mira without forcing English or adding instructions", async () => {
+  it("passes spoken words to Mirai without forcing English or adding instructions", async () => {
     vi.mocked(transcribeAudio).mockResolvedValue({ text: "TRY IYASHI" });
     const file = new File(["audio"], "note.ogg", { type: "audio/ogg" });
     expect(await transcribeWhatsAppAudio(file)).toBe("TRY IYASHI");
