@@ -54,6 +54,18 @@ describe("App routing", () => {
     expect(xml).toContain(
       "<loc>https://conversationalaistudio.online/ai-assistants</loc><priority>0.8</priority>",
     );
+    expect(xml).toContain(
+      "<loc>https://conversationalaistudio.online/integrations</loc><priority>0.9</priority>",
+    );
+    expect(xml).toContain(
+      "<loc>https://conversationalaistudio.online/eka-care</loc><priority>0.8</priority>",
+    );
+    expect(xml).toContain(
+      "<loc>https://conversationalaistudio.online/practo-ray</loc><priority>0.8</priority>",
+    );
+    expect(xml).toContain(
+      "<loc>https://conversationalaistudio.online/healthplix</loc><priority>0.8</priority>",
+    );
     expect(xml).not.toContain("/embed/assistant");
   });
 
@@ -74,6 +86,16 @@ describe("App routing", () => {
     expect(failedMatches(matches)).toEqual([]);
     expect(matches.some((match) => match.pathname === "/ai-assistants")).toBe(true);
   });
+
+  it.each(["/integrations", "/eka-care", "/practo-ray", "/healthplix"])(
+    "loads the public coexistence page %s without auth",
+    async (path) => {
+      const matches = await loadAt(path);
+      expect(failedMatches(matches)).toEqual([]);
+      expect(matches.some((match) => match.pathname === path)).toBe(true);
+      expect(matches.some((match) => match.routeId.startsWith("/_authenticated"))).toBe(false);
+    },
+  );
 
   it("loads the public guest demo without sign-in", async () => {
     const matches = await loadAt("/demo");

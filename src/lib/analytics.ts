@@ -1,21 +1,138 @@
-// Google Analytics 4 (gtag.js) — browser-only, initialized from the root layout's useEffect.
+// Google Analytics 4 (gtag.js) + optional Meta Pixel (VITE_META_PIXEL_ID) + UTM session attribution.
 
 // Fallback keeps tracking working even if the env var isn't injected at build time.
 const measurementId =
   (import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_ANALYTICS_API_KEY"] as string | undefined) ||
   "G-XESZQ4XLEL";
 
+const rawMetaPixelId = (import.meta.env["VITE_META_PIXEL_ID"] as string | undefined)?.trim();
+const metaPixelId = rawMetaPixelId && /^\d{5,25}$/.test(rawMetaPixelId) ? rawMetaPixelId : null;
+
+const UTM_STORAGE_KEY = "mirai-utm-attribution";
+const UTM_KEYS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "gclid",
+  "fbclid",
+] as const;
+
+export type UtmAttribution = Partial<Record<(typeof UTM_KEYS)[number], string>>;
+
+type FbqFn = ((...args: unknown[]) => void) & {
+  callMethod?: (...args: unknown[]) => void;
+  queue?: unknown[][];
+  push?: (...args: unknown[]) => void;
+  loaded?: boolean;
+  version?: string;
+};
+
 declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    fbq?: FbqFn;
+    _fbq?: FbqFn;
   }
 }
 
 let initialized = false;
+let metaPixelInitialized = false;
+
+/** Captures UTM / click-ID params from the current URL into sessionStorage (preserves first-touch params across SPA navigation). */
+export function captureUtmParams(search?: string): UtmAttribution {
+  if (typeof window === "undefined") return {};
+  const qs = search ?? window.location.search;
+  const params = new URLSearchParams(qs);
+  const incoming: UtmAttribution = {};
+  let foundAny = false;
+
+  for (const key of UTM_KEYS) {
+    const val = params.get(key)?.trim();
+    if (val) {
+      incoming[key] = val.slice(0, 120);
+      foundAny = true;
+    }
+  }
+
+  const existing = getStoredUtmParams();
+  if (!foundAny) return existing;
+
+  const merged: UtmAttribution = { ...existing, ...incoming };
+  try {
+    window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(merged));
+  } catch {
+    // Ignore storage quota / privacy-mode errors
+  }
+  return merged;
+}
+
+export function getStoredUtmParams(): UtmAttribution {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out: UtmAttribution = {};
+    for (const key of UTM_KEYS) {
+      const val = (parsed as Record<string, unknown>)[key];
+      if (typeof val === "string" && val.trim()) {
+        out[key] = val.trim().slice(0, 120);
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function formatUtmSummary(utm: UtmAttribution): string | null {
+  const pairs: Array<[string, string | undefined]> = [
+    ["source", utm.utm_source],
+    ["medium", utm.utm_medium],
+    ["campaign", utm.utm_campaign],
+    ["term", utm.utm_term],
+    ["content", utm.utm_content],
+    ["gclid", utm.gclid ? "present" : undefined],
+    ["fbclid", utm.fbclid ? "present" : undefined],
+  ];
+  const entries = pairs.filter((pair): pair is [string, string] => Boolean(pair[1]));
+
+  if (!entries.length) return null;
+  return `Ad Attribution: ${entries.map(([k, v]) => `${k}=${v}`).join(", ")}`;
+}
+
+function initMetaPixel(): void {
+  if (!metaPixelId || metaPixelInitialized || typeof window === "undefined") return;
+  metaPixelInitialized = true;
+
+  const fbq: FbqFn = function (...args: unknown[]) {
+    if (fbq.callMethod) fbq.callMethod(...args);
+    else (fbq.queue = fbq.queue ?? []).push(args);
+  };
+  fbq.push = fbq;
+  fbq.loaded = true;
+  fbq.version = "2.0";
+  fbq.queue = [];
+  window.fbq = fbq;
+  window._fbq = fbq;
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  document.head.appendChild(script);
+
+  window.fbq("init", metaPixelId);
+  window.fbq("track", "PageView");
+}
 
 export function initAnalytics(): void {
-  if (initialized || typeof window === "undefined") return;
+  if (typeof window === "undefined") return;
+  captureUtmParams();
+  if (initialized) return;
   initialized = true;
 
   const script = document.createElement("script");
@@ -32,14 +149,75 @@ export function initAnalytics(): void {
   window.gtag("set", "developer_id.dZjgwMW", true);
   window.gtag("js", new Date());
   window.gtag("config", measurementId);
+
+  initMetaPixel();
 }
 
 export function trackPageView(path: string): void {
-  if (!initialized || typeof window === "undefined" || !window.gtag) return;
-  window.gtag("event", "page_view", { page_path: path });
+  if (typeof window === "undefined") return;
+  const queryIdx = path.indexOf("?");
+  if (queryIdx >= 0) captureUtmParams(path.slice(queryIdx));
+  if (initialized && window.gtag) {
+    window.gtag("event", "page_view", { page_path: path });
+  }
+  if (metaPixelInitialized && window.fbq) {
+    window.fbq("track", "PageView");
+  }
 }
 
 export function trackEvent(name: string, params?: Record<string, unknown>): void {
-  if (!initialized || typeof window === "undefined" || !window.gtag) return;
-  window.gtag("event", name, params);
+  if (typeof window === "undefined") return;
+  if (window.gtag) {
+    window.gtag("event", name, params);
+  }
+}
+
+/** Fires GA4 generate_lead + optional Meta Pixel Lead conversion with stored UTM parameters. */
+export function trackLeadConversion(details: {
+  sourcePage: string;
+  currentSoftware?: string;
+  cityArea?: string;
+}): void {
+  if (typeof window === "undefined") return;
+  const utm = getStoredUtmParams();
+  trackEvent("generate_lead", {
+    source_page: details.sourcePage,
+    ...(details.currentSoftware ? { clinic_emr: details.currentSoftware } : {}),
+    ...(details.cityArea ? { city_area: details.cityArea } : {}),
+    ...utm,
+  });
+  if (window.fbq) {
+    window.fbq("track", "Lead", {
+      content_name: details.sourcePage,
+      ...(details.currentSoftware ? { content_category: details.currentSoftware } : {}),
+    });
+  }
+}
+
+/** Fires GA4 demo click event + optional Meta Pixel Contact event for paid-ad micro-conversions. */
+export function trackDemoInteraction(details: {
+  channel: "phone" | "whatsapp" | "web" | "ai";
+  sourcePage: string;
+}): void {
+  if (typeof window === "undefined") return;
+  const utm = getStoredUtmParams();
+  const eventName =
+    details.channel === "phone"
+      ? "demo_call_click"
+      : details.channel === "whatsapp"
+        ? "demo_whatsapp_click"
+        : details.channel === "web"
+          ? "demo_web_click"
+          : "demo_ai_click";
+  trackEvent(eventName, {
+    source_page: details.sourcePage,
+    channel: details.channel,
+    ...utm,
+  });
+  if (window.fbq) {
+    window.fbq("track", "Contact", {
+      content_name: `${details.channel}_demo`,
+      content_category: details.sourcePage,
+    });
+  }
 }

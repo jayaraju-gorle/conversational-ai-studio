@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
-export function PublicSiteHeader({ current }: { current?: "web-agent" }) {
+export function PublicSiteHeader({ current }: { current?: "web-agent" | "integrations" }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
@@ -36,6 +36,14 @@ export function PublicSiteHeader({ current }: { current?: "web-agent" }) {
           <span className="truncate text-sm sm:text-base">Conversational Flows Studio</span>
         </Link>
         <nav aria-label="Primary" className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <Button asChild variant="ghost" size="sm" className="min-h-10 px-2.5 sm:px-3">
+            <Link
+              to="/integrations"
+              aria-current={current === "integrations" ? "page" : undefined}
+            >
+              Integrations
+            </Link>
+          </Button>
           <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex">
             <Link to="/web-agent" aria-current={current === "web-agent" ? "page" : undefined}>
               Live demo
@@ -80,6 +88,7 @@ export function PublicSiteHeader({ current }: { current?: "web-agent" }) {
 }
 
 const FOOTER_LINKS = [
+  { to: "/integrations", label: "Clinic EMR integrations (Eka Care, Practo Ray & HealthPlix)" },
   { to: "/whatsapp-appointment-booking", label: "WhatsApp doctor appointment booking for clinics" },
   { to: "/web-agent", label: "Website doctor appointment booking — live demo" },
   { to: "/virtual-receptionist", label: "24/7 AI phone receptionist & appointment booking" },
