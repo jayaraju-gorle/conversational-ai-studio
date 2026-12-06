@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { submitLeadForm } from "@/lib/lead-form.functions";
+import { formatUtmSummary, getStoredUtmParams, trackLeadConversion } from "@/lib/analytics";
 
 export function LeadForm({
   businessPlaceholder = "e.g. dental clinic, CA firm",
@@ -22,7 +23,21 @@ export function LeadForm({
     setState("sending");
     setError(null);
     try {
-      await submitLeadForm({ data: { name: get("name"), businessType: get("businessType"), email: get("email"), phone: get("phone"), message: get("message"), website: get("website") } });
+      const utmSummary = formatUtmSummary(getStoredUtmParams()) ?? "";
+      await submitLeadForm({
+        data: {
+          name: get("name"),
+          businessType: get("businessType"),
+          email: get("email"),
+          phone: get("phone"),
+          message: get("message"),
+          utmSummary,
+          website: get("website"),
+        },
+      });
+      trackLeadConversion({
+        sourcePage: typeof window !== "undefined" ? window.location.pathname : "/",
+      });
       setState("done");
     } catch {
       setError("Please check your name, business type and email, then try again.");

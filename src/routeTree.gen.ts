@@ -16,7 +16,11 @@ import { Route as AiAssistantsRouteImport } from './routes/ai-assistants'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRouteImport } from './routes/c4a9e27f8b314d609a5e1f2c8d7b3a41[.]txt'
 import { Route as DemoRouteImport } from './routes/demo'
+import { Route as EkaCareRouteImport } from './routes/eka-care'
+import { Route as HealthplixRouteImport } from './routes/healthplix'
+import { Route as IntegrationsRouteImport } from './routes/integrations'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as PractoRayRouteImport } from './routes/practo-ray'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -91,9 +95,29 @@ const DemoRoute = DemoRouteImport.update({
   path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EkaCareRoute = EkaCareRouteImport.update({
+  id: '/eka-care',
+  path: '/eka-care',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthplixRoute = HealthplixRouteImport.update({
+  id: '/healthplix',
+  path: '/healthplix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IntegrationsRoute = IntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PractoRayRoute = PractoRayRouteImport.update({
+  id: '/practo-ray',
+  path: '/practo-ray',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -303,7 +327,11 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
+  '/eka-care': typeof EkaCareRoute
+  '/healthplix': typeof HealthplixRoute
+  '/integrations': typeof IntegrationsRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -350,7 +378,11 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
+  '/eka-care': typeof EkaCareRoute
+  '/healthplix': typeof HealthplixRoute
+  '/integrations': typeof IntegrationsRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -399,7 +431,11 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt': typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   '/demo': typeof DemoRoute
+  '/eka-care': typeof EkaCareRoute
+  '/healthplix': typeof HealthplixRoute
+  '/integrations': typeof IntegrationsRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -448,7 +484,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
+    | '/eka-care'
+    | '/healthplix'
+    | '/integrations'
     | '/llms.txt'
+    | '/practo-ray'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
@@ -495,7 +535,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
+    | '/eka-care'
+    | '/healthplix'
+    | '/integrations'
     | '/llms.txt'
+    | '/practo-ray'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
@@ -543,7 +587,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/c4a9e27f8b314d609a5e1f2c8d7b3a41.txt'
     | '/demo'
+    | '/eka-care'
+    | '/healthplix'
+    | '/integrations'
     | '/llms.txt'
+    | '/practo-ray'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
@@ -592,7 +640,11 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute: typeof C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute
   DemoRoute: typeof DemoRoute
+  EkaCareRoute: typeof EkaCareRoute
+  HealthplixRoute: typeof HealthplixRoute
+  IntegrationsRoute: typeof IntegrationsRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  PractoRayRoute: typeof PractoRayRoute
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
@@ -675,11 +727,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/eka-care': {
+      id: '/eka-care'
+      path: '/eka-care'
+      fullPath: '/eka-care'
+      preLoaderRoute: typeof EkaCareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/healthplix': {
+      id: '/healthplix'
+      path: '/healthplix'
+      fullPath: '/healthplix'
+      preLoaderRoute: typeof HealthplixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integrations': {
+      id: '/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof IntegrationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/llms.txt': {
       id: '/llms.txt'
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practo-ray': {
+      id: '/practo-ray'
+      path: '/practo-ray'
+      fullPath: '/practo-ray'
+      preLoaderRoute: typeof PractoRayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -996,7 +1076,11 @@ const rootRouteChildren: RootRouteChildren = {
   C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute:
     C4a9e27f8b314d609a5e1f2c8d7b3a41DottxtRoute,
   DemoRoute: DemoRoute,
+  EkaCareRoute: EkaCareRoute,
+  HealthplixRoute: HealthplixRoute,
+  IntegrationsRoute: IntegrationsRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  PractoRayRoute: PractoRayRoute,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
