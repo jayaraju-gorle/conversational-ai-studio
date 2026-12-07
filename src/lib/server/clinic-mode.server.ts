@@ -54,6 +54,7 @@ export const PHONE_MULTI_CLINIC_RULES = `MULTI-CLINIC PHONE ROUTING:
 - NEVER book an appointment under Aura Health Clinic if the caller asked for a different clinic. If lookup_clinic finds no matching clinic, politely let the caller know you couldn't find that clinic and ask them to repeat or spell the clinic name.`;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TEST_CODE_RE = /^[A-Z0-9]{3,10}$/;
 
 export async function resolveClinicByIdOrCode(db: Db, idOrCode: string) {
   const trimmed = idOrCode.trim();
@@ -64,16 +65,17 @@ export async function resolveClinicByIdOrCode(db: Db, idOrCode: string) {
     const { data } = await db.from("clinics").select(cols).eq("id", trimmed).maybeSingle();
     return data ?? null;
   }
-  const direct = await db
-    .from("clinics")
-    .select(cols)
-    .eq("test_code", trimmed.toUpperCase())
-    .maybeSingle();
-  if (direct.data) return direct.data;
+
+  const upper = trimmed.toUpperCase();
+  // Only query test_code directly when the input is itself a valid short code; SEO slugs jump straight to slug extraction.
+  if (TEST_CODE_RE.test(upper)) {
+    const direct = await db.from("clinics").select(cols).eq("test_code", upper).maybeSingle();
+    if (direct.data) return direct.data;
+  }
 
   // Support SEO booking slugs like "hanvis-kondapur-dental-hospital-hanvi".
   const candidate = extractClinicCodeFromSlug(trimmed);
-  if (candidate && candidate.toUpperCase() !== trimmed.toUpperCase()) {
+  if (candidate && candidate.toUpperCase() !== upper) {
     const bySlugCode = await db
       .from("clinics")
       .select(cols)
@@ -82,6 +84,34 @@ export async function resolveClinicByIdOrCode(db: Db, idOrCode: string) {
     if (bySlugCode.data) return bySlugCode.data;
   }
   return null;
+}
+
+function buildClinicSession(
+  data: {
+    id: string;
+    name?: unknown;
+    phone?: unknown;
+    emergency_phone?: unknown;
+    email?: unknown;
+    address?: unknown;
+    map_url?: unknown;
+    hours?: unknown;
+    doctors?: unknown;
+    insurance?: unknown;
+    notes?: unknown;
+  },
+  channel: ClinicChannel,
+): ClinicSession {
+  const c = toClinicInput(data);
+  const audience = receptionistAudience(c.name, c.doctors);
+  const sole = singleProfessional(c.doctors);
+  return {
+    id: data.id,
+    name: c.name,
+    audience,
+    defaultProfessional: sole?.name ?? null,
+    instructions: `${clinicPrompt(c.name, c.doctors)}\n\n${audience === "client" ? "FIRM" : "CLINIC"} INFORMATION\n${clinicKnowledge(c)}\n\n${MIRAI_TOPIC_GUARDRAILS}\n\n${CHANNEL_RULES[channel]}`,
+  };
 }
 
 export async function loadClinicSession(
@@ -95,16 +125,7 @@ export async function loadClinicSession(
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  const c = toClinicInput(data);
-  const audience = receptionistAudience(c.name, c.doctors);
-  const sole = singleProfessional(c.doctors);
-  return {
-    id: data.id,
-    name: c.name,
-    audience,
-    defaultProfessional: sole?.name ?? null,
-    instructions: `${clinicPrompt(c.name, c.doctors)}\n\n${audience === "client" ? "FIRM" : "CLINIC"} INFORMATION\n${clinicKnowledge(c)}\n\n${MIRAI_TOPIC_GUARDRAILS}\n\n${CHANNEL_RULES[channel]}`,
-  };
+  return buildClinicSession(data, channel);
 }
 
 export function clinicAppointmentTools(
@@ -864,8 +885,7 @@ export async function resolveTrial(
     if (scopedClinicId) {
       const clinic = await resolveClinicByIdOrCode(db, scopedClinicId);
       if (!clinic || clinic.id === PUBLIC_SAMPLE_BUSINESS_ID) return aura(null, history);
-      const session = await loadClinicSession(db, clinic.id, channel);
-      return session ? { notice: null, session, history } : aura(null, history);
+      return { notice: null, session: buildClinicSession(clinic, channel), history };
     }
     const phoneMatch = await resolvePhoneSpokenOrToolClinic(history);
     if (phoneMatch) return phoneMatch;

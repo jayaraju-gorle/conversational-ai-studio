@@ -43,7 +43,7 @@ const HEARTBEAT_INTERVAL_MS = 1_500;
 const HEARTBEAT_ACK_TIMEOUT_MS = 25_000;
 const MEDIA_DISCONNECT_TIMEOUT_MS = 15_000;
 const ICE_RESTART_AFTER_MS = 4_000;
-const ICE_CANDIDATE_SETTLE_MS = 2_500;
+const ICE_CANDIDATE_SETTLE_MS = 350;
 
 export function useLiveVoice(
   options: {
@@ -581,19 +581,23 @@ function createLiveVoice(options: LiveOptions) {
         if (state === "active") fail("Voice media channel closed", true);
         else stop();
       });
-      await connection.setLocalDescription(await connection.createOffer());
-      if (!starting()) return;
-      await gatherCandidates(connection);
-      if (!starting()) return;
-      const sdp = connection.localDescription?.sdp;
-      if (!sdp) throw new Error("Missing voice session offer");
-      const extra = await options.startPayload();
-      if (!starting()) return;
+      // Open WebSocket and fetch startPayload in parallel with WebRTC offer & ICE gathering
+      // so the call connects seconds faster on desktop & mobile networks.
+      let readySdp: string | undefined;
+      let readyExtra: Record<string, unknown> | undefined;
+      let startSent = false;
+      function maybeSendStart() {
+        if (startSent || !starting() || !readySdp || !readyExtra) return;
+        if (socket?.readyState !== WebSocket.OPEN) return;
+        startSent = true;
+        send({ ...readyExtra, type: "app.start", sdp: readySdp });
+      }
+
       socket = new WebSocket(options.url);
       deadline = setTimeout(() => fail("Voice session did not start", true), 50_000);
       socket.onopen = () => {
         if (!starting()) return release();
-        send({ ...extra, type: "app.start", sdp });
+        maybeSendStart();
       };
       socket.onmessage = ({ data }) => {
         try {
@@ -647,6 +651,21 @@ function createLiveVoice(options: LiveOptions) {
         }
         release();
       };
+
+      const [extra] = await Promise.all([
+        options.startPayload(),
+        (async () => {
+          await connection.setLocalDescription(await connection.createOffer());
+          if (!starting()) return;
+          await gatherCandidates(connection);
+        })(),
+      ]);
+      if (!starting()) return;
+      const sdp = connection.localDescription?.sdp;
+      if (!sdp) throw new Error("Missing voice session offer");
+      readySdp = sdp;
+      readyExtra = extra;
+      maybeSendStart();
     } catch (error) {
       fail(error instanceof Error ? error.message : "Microphone startup failed");
     }
