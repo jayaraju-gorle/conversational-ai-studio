@@ -491,7 +491,7 @@ export function bindLiveConnection(
         urls.push(flo.mapUrl);
       }
       const spoken = urls.length
-        ? `${stripUrlsForSpeech(answer)} I have placed the clickable link in the chat for you. Do not read the URL aloud.`.trim()
+        ? `${stripUrlsForSpeech(answer)} Tell the caller in their current language that the clickable link has been placed in the chat. Do not read the URL aloud.`.trim()
         : answer;
       for (const content of commentaryChunks(spoken)) {
         gateway.send(
@@ -822,7 +822,7 @@ export function bindLiveConnection(
           token: typeof event.token === "string" ? event.token : "",
           voice: LIVE_VOICES.includes(event.voice) ? event.voice : ASSISTANT_VOICE_NAME,
           language: config.flo
-            ? "en"
+            ? "auto"
             : typeof event.language === "string"
               ? event.language.slice(0, 8)
               : "auto",

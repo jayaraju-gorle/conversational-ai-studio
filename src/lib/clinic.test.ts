@@ -136,4 +136,18 @@ describe("clinic onboarding", () => {
     expect(singleCaPrompt).toContain("only one professional, CA S. Kumar");
     expect(singleCaPrompt).toContain("Never ask the client which professional they want to book");
   });
+  it("instructs clinics and advisory firms to match the caller's language without forcing English", () => {
+    const clinic = clinicPrompt("Hanvi's Kondapur Dental Hospital", [
+      { name: "Dr. Hanvi", specialty: "Dentistry", days: "Mon-Sat", fee: "₹500" },
+    ]);
+    expect(clinic).toContain("Always match the patient's language naturally");
+    expect(clinic).toContain("Telugu");
+    expect(clinic).not.toContain("Never switch language unprompted");
+
+    const firm = clinicPrompt("SSK & Associates", [
+      { name: "CA S. Kumar", specialty: "Chartered Accountant", days: "Mon-Fri", fee: "₹1000" },
+    ]);
+    expect(firm).toContain("Always match the client's language naturally");
+    expect(firm).not.toContain("Never switch language unprompted");
+  });
 });

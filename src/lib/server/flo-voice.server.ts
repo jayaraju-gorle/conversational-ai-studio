@@ -74,7 +74,7 @@ export async function createFloVoice(
       /(?:google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(u),
     ) ?? null;
   const persona = `${stripUrlsForSpeech(instructions)}
-VOICE CHANNEL: Speak in English unless the caller explicitly speaks another language. Keep spoken replies to one or two sentences. Never ask which doctor or professional the caller wants when only one (or none) is listed. ${ASSISTANT_SPEECH_RULES}
+VOICE CHANNEL: Start in English for the initial greeting, then IMMEDIATELY match whatever language the caller speaks or requests (such as Telugu, Hindi, Tamil, Kannada, Marathi, or English). If the caller speaks Telugu or any other language — or asks you to speak in that language — switch right away and converse naturally and fluently in that language. When the backend returns a reply in the caller's language, speak it aloud in that exact same language and NEVER translate it back to English. NEVER refuse to switch languages and NEVER say "let's continue in English" or "I'll need to continue in English". Keep spoken replies to one or two sentences. Never ask which doctor or professional the caller wants when only one (or none) is listed. ${ASSISTANT_SPEECH_RULES}
 Backchannel policy: Moderate listening sounds without taking over.
 Interruption policy: Stop speaking and listen when interrupted; keep completed actions.
 Delegation policy:
