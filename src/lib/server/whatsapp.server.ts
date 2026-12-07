@@ -294,7 +294,13 @@ async function generateReply(db: Db, conversationId: string, history: UIMessage[
       ]),
       stopWhen: isStepCount(4),
       tools: trial.session
-        ? clinicAppointmentTools(db, trial.session.id, "WhatsApp", phone)
+        ? clinicAppointmentTools(
+            db,
+            trial.session.id,
+            "WhatsApp",
+            phone,
+            trial.session.defaultProfessional ?? "",
+          )
         : floTools(db, conversationId, "WhatsApp", phone),
       providerOptions,
       onChunk: ({ chunk }) => {

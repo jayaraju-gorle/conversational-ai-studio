@@ -73,7 +73,11 @@ export function LivePanel({
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [lines]);
 
-  const active = call.status === "connecting" || call.status === "connected" || call.status === "stopping";
+  const active =
+    call.status === "connecting" ||
+    call.status === "connected" ||
+    call.status === "reconnecting" ||
+    call.status === "stopping";
   const ok = model.ready && modelAvailable(model, available);
 
   function start() {

@@ -64,26 +64,37 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+function attachWaitUntil(request: Request, ctx: unknown): void {
+  if (typeof (request as Request & { waitUntil?: unknown }).waitUntil === "function") return;
+  const runtime = ctx as { waitUntil?: (work: Promise<unknown>) => void } | null;
+  if (typeof runtime?.waitUntil === "function") {
+    Object.defineProperty(request, "waitUntil", {
+      configurable: true,
+      value: runtime.waitUntil.bind(runtime),
+    });
+  }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      if (new URL(request.url).pathname === "/api/live") {
+      const pathname = new URL(request.url).pathname;
+      if (pathname === "/api/live") {
+        attachWaitUntil(request, ctx);
         return handleLiveRequest(request);
       }
-      if (new URL(request.url).pathname === "/api/public/assistant/voice") {
+      if (pathname === "/api/public/assistant/voice") {
+        attachWaitUntil(request, ctx);
         return handleLiveRequest(request, true);
       }
       // Expose the runtime lifetime hook to the signed receiver, rather than abandoning
       // reply generation when its bounded acknowledgement fallback finishes.
-      if (new URL(request.url).pathname === "/api/public/whatsapp/webhook") {
-        const runtime = ctx as { waitUntil?: (work: Promise<unknown>) => void } | null;
-        if (typeof runtime?.waitUntil === "function") {
-          Object.defineProperty(request, "waitUntil", { configurable: true, value: runtime.waitUntil.bind(runtime) });
-        }
+      if (pathname === "/api/public/whatsapp/webhook") {
+        attachWaitUntil(request, ctx);
       }
       const handler = await getServerEntry();
       const response = await normalizeCatastrophicSsrResponse(await handler.fetch(request, env, ctx));
-      if (new URL(request.url).pathname === "/embed/assistant") {
+      if (pathname === "/embed/assistant") {
         return allowAssistantEmbed(response);
       }
       return response;

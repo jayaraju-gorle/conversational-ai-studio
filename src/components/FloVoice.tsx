@@ -29,7 +29,14 @@ export function FloVoice({
   const generation = useRef(0);
   const call = useLiveVoice({
     url: FLO_VOICE_PATH,
-    startPayload: async () => ({ visitorId, ...(clinicId ? { clinicId } : {}) }),
+    autoReconnect: true,
+    startPayload: async (meta) => ({
+      visitorId,
+      ...(clinicId ? { clinicId } : {}),
+      ...(meta?.resume
+        ? { resume: true, resumeTranscript: fragments.current.slice(-20) }
+        : {}),
+    }),
     onEvent: async (event) => {
       if (
         event.type === "session.input_transcript.delta" ||
@@ -78,7 +85,10 @@ export function FloVoice({
     },
   });
   const active =
-    call.status === "connecting" || call.status === "connected" || call.status === "stopping";
+    call.status === "connecting" ||
+    call.status === "connected" ||
+    call.status === "reconnecting" ||
+    call.status === "stopping";
   return (
     <div className="border-b border-border px-3 py-2">
       <audio ref={call.audioRef} autoPlay className="hidden" />
@@ -101,11 +111,13 @@ export function FloVoice({
           {active ? <PhoneOff /> : <Phone />}
           {call.status === "connecting"
             ? "Cancel call"
-            : call.status === "stopping"
-              ? "Ending…"
-              : active
-                ? "End call"
-                : "Talk to Mirai"}
+            : call.status === "reconnecting"
+              ? "Cancel reconnect"
+              : call.status === "stopping"
+                ? "Ending…"
+                : active
+                  ? "End call"
+                  : "Talk to Mirai"}
         </Button>
         {call.status === "connected" && (
           <Button
@@ -121,11 +133,13 @@ export function FloVoice({
         <span role="status" className="text-xs text-muted-foreground">
           {call.status === "connecting"
             ? "Connecting…"
-            : call.status === "connected"
-              ? call.muted
-                ? "Microphone muted"
-                : "Listening"
-              : ""}
+            : call.status === "reconnecting"
+              ? "Reconnecting…"
+              : call.status === "connected"
+                ? call.muted
+                  ? "Microphone muted"
+                  : "Listening"
+                : ""}
         </span>
         {call.playbackBlocked && (
           <Button
