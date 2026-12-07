@@ -184,4 +184,59 @@ describe("live-relay reliability", () => {
     ).toBe(true);
     expect(browser.socket.readyState).toBe(1);
   });
+
+  it("clears the startup-message timer as soon as app.start arrives and opens the gateway in parallel with DB loading", async () => {
+    vi.useFakeTimers();
+    let resolveFlo!: (value: unknown) => void;
+    floMock.createFloVoice.mockReturnValue(
+      new Promise((resolve) => {
+        resolveFlo = resolve;
+      }),
+    );
+
+    const browser = createFakeSocket();
+    const gateway = createFakeSocket();
+    const connectSpy = vi.fn().mockResolvedValue(gateway.socket);
+    const tasks: Promise<unknown>[] = [];
+
+    bindLiveConnection(
+      browser.socket,
+      {
+        baseURL: "https://ai.gateway.lovable.dev/v1",
+        key: "test-key",
+        liveModel: "openai/gpt-live-1",
+        backendModel: "openai/gpt-6-astra",
+        flo: true,
+      },
+      { waitUntil: (p) => tasks.push(p) },
+      connectSpy,
+    );
+
+    browser.triggerMessage({
+      type: "app.start",
+      sdp: "v=0\r\n",
+      visitorId: "visitor_1234567890123456",
+    });
+
+    // Gateway WebSocket connect starts immediately in parallel, even while Supabase/createFloVoice is still pending.
+    expect(connectSpy).toHaveBeenCalledTimes(1);
+
+    // Advance 7s (past the old 5s startTimer) — should NOT time out with "Voice startup message timed out".
+    await vi.advanceTimersByTimeAsync(7_000);
+    expect(browser.sent).toEqual([]);
+    expect(browser.socket.readyState).toBe(1);
+
+    resolveFlo({
+      persona: "Mirai persona",
+      mapUrl: null,
+      openingInstructions: "Hello!",
+      history: [],
+      persist: vi.fn().mockResolvedValue(undefined),
+      answer: vi.fn().mockResolvedValue("Ok"),
+    });
+    await Promise.all(tasks);
+
+    const started = gateway.sent.map((raw) => JSON.parse(raw) as { type: string });
+    expect(started.some((e) => e.type === "session.start")).toBe(true);
+  });
 });

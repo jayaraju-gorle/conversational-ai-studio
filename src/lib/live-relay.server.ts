@@ -339,7 +339,7 @@ export function bindLiveConnection(
   const startTimer = setTimeout(() => {
     emit({ type: "app.error", error: { message: "Voice startup message timed out" } });
     stop();
-  }, 5000);
+  }, 15_000);
   const transcripts: Transcript[] = [];
   const delegations = new Set<string>();
 
@@ -691,29 +691,55 @@ export function bindLiveConnection(
 
   async function startSession(sdp: string) {
     if (closing || browser.readyState !== 1) return;
-    if (config.flo) {
-      flo = await createFloVoice(visitor, runID, clinicId, {
-        resume: resumeSession,
-        ...(resumeTranscript?.length ? { resumeTranscript } : {}),
-      });
-      config = { ...config, persona: flo.persona, openingInstructions: flo.openingInstructions };
-    } else if (!(await verifyToken(startOptions.token)))
-      throw new Error("Please sign in to start a live call.");
-    if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
-    startupTimer = setTimeout(() => {
-      emit({ type: "app.error", error: { message: "Voice startup timed out" } });
-      stop();
-    }, 40_000);
-    const accepted = await connect(
-      new URL(`${gatewayAPIBase(config.baseURL)}/live/sessions`).href,
-      {
-        "Lovable-API-Key": config.key,
-        "X-Lovable-AIG-SDK": "fetch",
-        "X-Lovable-AIG-Run-ID": runID,
-      },
-      setupAbort.signal,
-    );
+    if (!startupTimer) {
+      startupTimer = setTimeout(() => {
+        emit({ type: "app.error", error: { message: "Voice startup timed out" } });
+        stop();
+      }, 40_000);
+    }
+
+    let accepted: LiveSocket;
+    if (config.flo) {
+      // Load clinic/conversation context and open the Live Gateway WebSocket in parallel.
+      const gatewayPromise = connect(
+        new URL(`${gatewayAPIBase(config.baseURL)}/live/sessions`).href,
+        {
+          "Lovable-API-Key": config.key,
+          "X-Lovable-AIG-SDK": "fetch",
+          "X-Lovable-AIG-Run-ID": runID,
+        },
+        setupAbort.signal,
+      );
+      try {
+        const [loadedFlo, openedGateway] = await Promise.all([
+          createFloVoice(visitor, runID, clinicId, {
+            resume: resumeSession,
+            ...(resumeTranscript?.length ? { resumeTranscript } : {}),
+          }),
+          gatewayPromise,
+        ]);
+        flo = loadedFlo;
+        config = { ...config, persona: flo.persona, openingInstructions: flo.openingInstructions };
+        accepted = openedGateway;
+      } catch (error) {
+        void gatewayPromise.then((sock) => close(sock)).catch(() => undefined);
+        throw error;
+      }
+    } else {
+      if (!(await verifyToken(startOptions.token)))
+        throw new Error("Please sign in to start a live call.");
+      if (closing || browser.readyState !== 1) return;
+      accepted = await connect(
+        new URL(`${gatewayAPIBase(config.baseURL)}/live/sessions`).href,
+        {
+          "Lovable-API-Key": config.key,
+          "X-Lovable-AIG-SDK": "fetch",
+          "X-Lovable-AIG-Run-ID": runID,
+        },
+        setupAbort.signal,
+      );
+    }
     if (closing || browser.readyState !== 1) {
       close(accepted);
       return;
@@ -788,6 +814,7 @@ export function bindLiveConnection(
           throw new Error("Voice startup message required");
         }
         starting = true;
+        clearTimeout(startTimer);
         visitor = event.visitorId;
         clinicId =
           typeof event.clinicId === "string" && event.clinicId.trim()
