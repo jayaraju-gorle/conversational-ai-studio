@@ -45,5 +45,7 @@ describe("public voice isolation", () => {
     expect(voice.history).toHaveLength(2);
     expect(voice.openingInstructions).toContain("Do NOT repeat your welcome greeting");
     expect(voice.openingInstructions).toContain("continue helping with their latest request");
+    expect(voice.persona).toContain("IMMEDIATELY match whatever language the caller speaks");
+    expect(voice.persona).toContain("NEVER translate it back to English");
   });
 });
