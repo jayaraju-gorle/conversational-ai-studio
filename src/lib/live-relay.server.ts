@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 import { SCENARIOS } from "./catalog";
 import { createFloVoice } from "./server/flo-voice.server";
-import { extractUrls, stripUrlsForSpeech } from "./flo-voice";
+import { extractUrls, stripUrlsForSpeech, type VoiceFragment } from "./flo-voice";
 
 export type LiveConfig = {
   baseURL: string;
@@ -317,6 +317,8 @@ export function bindLiveConnection(
   let flo: Awaited<ReturnType<typeof createFloVoice>> | undefined;
   let visitor: unknown;
   let clinicId: string | undefined;
+  let resumeSession = false;
+  let resumeTranscript: VoiceFragment[] | undefined;
   let revision = 0;
   let task: AbortController | undefined;
   const pendingDelegations: Array<{
@@ -406,6 +408,7 @@ export function bindLiveConnection(
   function finish(finalEvent?: string) {
     if (finished) return;
     finished = closing = true;
+    const serializedFinal = typeof finalEvent === "string" ? finalEvent : undefined;
     clearTimeout(startTimer);
     clearTimeout(startupTimer);
     clearTimeout(closeTimer);
@@ -427,12 +430,12 @@ export function bindLiveConnection(
             });
           })
           .finally(() => {
-            if (finalEvent && browser.readyState === 1) browser.send(finalEvent);
+            if (serializedFinal && browser.readyState === 1) browser.send(serializedFinal);
             close(browser);
           }),
       );
     } else {
-      if (finalEvent && browser.readyState === 1) browser.send(finalEvent);
+      if (serializedFinal && browser.readyState === 1) browser.send(serializedFinal);
       close(browser);
     }
     finishDrain?.();
@@ -465,7 +468,9 @@ export function bindLiveConnection(
   function scheduleDelegation() {
     clearTimeout(restartTimer);
     if (closing || task || pendingDelegations.length === 0) return;
-    restartTimer = setTimeout(() => void runDelegation(), 300);
+    restartTimer = setTimeout(() => {
+      execution.waitUntil(runDelegation().catch(() => undefined));
+    }, 300);
   }
 
   function deliverResult(
@@ -541,6 +546,14 @@ export function bindLiveConnection(
     } catch (error) {
       if (closing || controller.signal.aborted) return;
       if (flo) {
+        console.error("Live voice backend turn failed", error);
+        if (gateway?.readyState === 1 && taskRevision === revision) {
+          deliverResult(
+            id,
+            "I had a brief hiccup checking that. Could you please repeat your last detail?",
+          );
+          return;
+        }
         emit({
           type: "app.error",
           error: {
@@ -679,7 +692,10 @@ export function bindLiveConnection(
   async function startSession(sdp: string) {
     if (closing || browser.readyState !== 1) return;
     if (config.flo) {
-      flo = await createFloVoice(visitor, runID, clinicId);
+      flo = await createFloVoice(visitor, runID, clinicId, {
+        resume: resumeSession,
+        ...(resumeTranscript?.length ? { resumeTranscript } : {}),
+      });
       config = { ...config, persona: flo.persona, openingInstructions: flo.openingInstructions };
     } else if (!(await verifyToken(startOptions.token)))
       throw new Error("Please sign in to start a live call.");
@@ -704,7 +720,15 @@ export function bindLiveConnection(
     }
     gateway = accepted;
     gateway.onMessage(receiveGateway);
-    gateway.onClose(finish);
+    gateway.onClose(() => {
+      if (!closing && !finished) {
+        emit({
+          type: "gateway.session.closing",
+          reason: "gateway_disconnected",
+        });
+      }
+      finish();
+    });
     gateway.onError(() => {
       // A deliberate hang-up closes the gateway socket; that is not a failure.
       if (closing) return;
@@ -754,6 +778,7 @@ export function bindLiveConnection(
       if (event.type === "session.close") return stop();
       if (closing) return;
       if (!gateway) {
+        if (event.type === "gateway.heartbeat") return;
         if (
           starting ||
           event.type !== "app.start" ||
@@ -768,6 +793,25 @@ export function bindLiveConnection(
           typeof event.clinicId === "string" && event.clinicId.trim()
             ? event.clinicId.trim().slice(0, 160)
             : undefined;
+        resumeSession = event.resume === true;
+        resumeTranscript = Array.isArray(event.resumeTranscript)
+          ? event.resumeTranscript
+              .slice(-20)
+              .filter(
+                (item: unknown): item is VoiceFragment =>
+                  Boolean(item) &&
+                  typeof item === "object" &&
+                  ((item as { role?: unknown }).role === "user" ||
+                    (item as { role?: unknown }).role === "assistant") &&
+                  typeof (item as { text?: unknown }).text === "string",
+              )
+              .map((item: VoiceFragment) => ({
+                role: item.role,
+                text: item.text.slice(0, 1000),
+                start_ms: Number(item.start_ms) || 0,
+                end_ms: Number(item.end_ms) || 0,
+              }))
+          : undefined;
         const scenario = SCENARIOS.find((x) => x.id === event.scenario) ?? SCENARIOS[0];
         const persona =
           typeof event.persona === "string" && event.persona.trim()

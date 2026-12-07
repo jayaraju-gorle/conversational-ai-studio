@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type LiveEvent = {
   type: string;
   reason?: string;
+  recoverable?: boolean;
+  attempt?: number;
   error?: { message?: string };
   usage?: { seconds?: number };
   finalized?: boolean;
@@ -11,7 +13,7 @@ export type LiveEvent = {
 };
 
 type LiveState = {
-  status: "idle" | "connecting" | "connected" | "stopping" | "closed";
+  status: "idle" | "connecting" | "connected" | "reconnecting" | "stopping" | "closed";
   error: string | null;
   hasConnected: boolean;
   finalized: boolean | null;
@@ -28,98 +30,255 @@ const initialState: LiveState = {
   playbackBlocked: false,
 };
 
+const RECOVERABLE_CLOSE_REASONS = new Set([
+  "gateway_disconnected",
+  "gateway_shutdown",
+  "heartbeat_timeout",
+  "initial_heartbeat_timeout",
+]);
+
+const RECONNECT_DELAYS_MS = [800, 2_000, 4_000] as const;
+const STABLE_CONNECTION_RESET_MS = 10_000;
+const HEARTBEAT_INTERVAL_MS = 1_500;
+const HEARTBEAT_ACK_TIMEOUT_MS = 25_000;
+const MEDIA_DISCONNECT_TIMEOUT_MS = 15_000;
+const ICE_RESTART_AFTER_MS = 4_000;
+const ICE_CANDIDATE_SETTLE_MS = 2_500;
+
 export function useLiveVoice(
   options: {
     url?: string;
+    autoReconnect?: boolean;
+    maxReconnectAttempts?: number;
     onEvent?: (event: LiveEvent) => void | Promise<void>;
-    startPayload?: () => Promise<Record<string, unknown>>;
+    startPayload?: (meta?: { resume?: boolean }) => Promise<Record<string, unknown>>;
   } = {},
 ) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const controller = useRef<ReturnType<typeof createLiveVoice> | null>(null);
   const mounted = useRef(false);
   const latest = useRef(options);
+  const manualStopRef = useRef(false);
+  const hasEverConnectedRef = useRef(false);
+  const mutedRef = useRef(false);
+  const reconnectAttemptsRef = useRef(0);
+  const recoverableDropRef = useRef(false);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const stableTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [call, setCall] = useState(initialState);
 
   useEffect(() => {
     latest.current = options;
   });
+
+  const clearTimers = useCallback(() => {
+    if (reconnectTimerRef.current !== undefined) {
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = undefined;
+    }
+    if (stableTimerRef.current !== undefined) {
+      clearTimeout(stableTimerRef.current);
+      stableTimerRef.current = undefined;
+    }
+  }, []);
+
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      manualStopRef.current = true;
+      clearTimers();
       const voice = controller.current;
       controller.current = null;
       voice?.stop();
     };
+  }, [clearTimers]);
+
+  const dispatchUserEvent = useCallback((event: LiveEvent) => {
+    try {
+      void Promise.resolve(latest.current.onEvent?.(event)).catch((error) => {
+        console.error("Live UI event handler failed", error);
+      });
+    } catch (error) {
+      console.error("Live UI event handler failed", error);
+    }
   }, []);
+
+  const launchConnection = useCallback(
+    (resume: boolean) => {
+      if (!mounted.current || controller.current || manualStopRef.current) return;
+      const audio = audioRef.current;
+      if (!audio) {
+        setCall((previous) => ({ ...previous, error: "Voice playback is not mounted." }));
+        return;
+      }
+      let endpoint: URL;
+      try {
+        endpoint = new URL(latest.current.url ?? "/api/live", window.location.href);
+        if (endpoint.protocol === "https:") endpoint.protocol = "wss:";
+        if (endpoint.protocol === "http:") endpoint.protocol = "ws:";
+      } catch {
+        setCall((previous) => ({ ...previous, error: "Invalid voice connection URL." }));
+        return;
+      }
+
+      recoverableDropRef.current = false;
+      const voice = createLiveVoice({
+        url: endpoint.href,
+        audio,
+        initialMuted: mutedRef.current,
+        startPayload: async () => (await latest.current.startPayload?.({ resume })) ?? {},
+        onEvent(event) {
+          if (!mounted.current || controller.current !== voice) return;
+          const autoReconnect = latest.current.autoReconnect === true;
+          const maxAttempts = latest.current.maxReconnectAttempts ?? RECONNECT_DELAYS_MS.length;
+
+          if (event.type === "app.connected") {
+            hasEverConnectedRef.current = true;
+            recoverableDropRef.current = false;
+            if (stableTimerRef.current !== undefined) clearTimeout(stableTimerRef.current);
+            stableTimerRef.current = setTimeout(() => {
+              reconnectAttemptsRef.current = 0;
+            }, STABLE_CONNECTION_RESET_MS);
+            setCall((previous) => ({
+              ...previous,
+              status: "connected",
+              hasConnected: true,
+              error: null,
+            }));
+          } else if (event.type === "app.stopping") {
+            if (!recoverableDropRef.current) {
+              setCall((previous) => ({
+                ...previous,
+                status: "stopping",
+                playbackBlocked: false,
+              }));
+            }
+          } else if (event.type === "app.closed") {
+            controller.current = null;
+            if (stableTimerRef.current !== undefined) {
+              clearTimeout(stableTimerRef.current);
+              stableTimerRef.current = undefined;
+            }
+            const canRetry =
+              autoReconnect &&
+              !manualStopRef.current &&
+              hasEverConnectedRef.current &&
+              (recoverableDropRef.current || event.recoverable === true) &&
+              reconnectAttemptsRef.current < maxAttempts;
+
+            if (canRetry) {
+              reconnectAttemptsRef.current += 1;
+              const attempt = reconnectAttemptsRef.current;
+              const delayMs =
+                RECONNECT_DELAYS_MS[attempt - 1] ??
+                RECONNECT_DELAYS_MS[RECONNECT_DELAYS_MS.length - 1]!;
+              setCall((previous) => ({
+                ...previous,
+                status: "reconnecting",
+                error: null,
+                playbackBlocked: false,
+              }));
+              dispatchUserEvent({ type: "app.reconnecting", attempt });
+              reconnectTimerRef.current = setTimeout(() => {
+                reconnectTimerRef.current = undefined;
+                launchConnection(true);
+              }, delayMs);
+              return;
+            }
+
+            const exhaustedReconnects =
+              autoReconnect &&
+              !manualStopRef.current &&
+              hasEverConnectedRef.current &&
+              (recoverableDropRef.current || event.recoverable === true);
+
+            setCall((previous) => ({
+              ...previous,
+              status: "closed",
+              muted: false,
+              playbackBlocked: false,
+              finalized: event.finalized === true,
+              error: exhaustedReconnects
+                ? "Voice connection dropped. Click Talk to Mirai to continue."
+                : previous.error,
+            }));
+            mutedRef.current = false;
+            dispatchUserEvent(event);
+            return;
+          } else if (
+            event.type === "app.playback.blocked" ||
+            event.type === "app.playback.resumed"
+          ) {
+            setCall((previous) => ({
+              ...previous,
+              playbackBlocked: event.type === "app.playback.blocked",
+            }));
+          } else if (["app.error", "gateway.error", "error"].includes(event.type)) {
+            const isRecoverable =
+              autoReconnect &&
+              !manualStopRef.current &&
+              hasEverConnectedRef.current &&
+              event.recoverable === true;
+            if (isRecoverable) {
+              recoverableDropRef.current = true;
+              if (reconnectAttemptsRef.current < maxAttempts) {
+                return;
+              }
+            }
+            setCall((previous) => ({
+              ...previous,
+              error: event.error?.message ?? "Voice request failed.",
+            }));
+          }
+          dispatchUserEvent(event);
+        },
+      });
+      controller.current = voice;
+      if (!resume) {
+        setCall({ ...initialState, status: "connecting" });
+      }
+      void voice.start();
+    },
+    [dispatchUserEvent],
+  );
 
   const start = useCallback(() => {
-    if (!mounted.current || controller.current) return;
-    const audio = audioRef.current;
-    if (!audio) {
-      setCall((previous) => ({ ...previous, error: "Voice playback is not mounted." }));
-      return;
-    }
-    let endpoint: URL;
-    try {
-      endpoint = new URL(latest.current.url ?? "/api/live", window.location.href);
-      if (endpoint.protocol === "https:") endpoint.protocol = "wss:";
-      if (endpoint.protocol === "http:") endpoint.protocol = "ws:";
-    } catch {
-      setCall((previous) => ({ ...previous, error: "Invalid voice connection URL." }));
-      return;
-    }
-    const voice = createLiveVoice({
-      url: endpoint.href,
-      audio,
-      startPayload: async () => (await latest.current.startPayload?.()) ?? {},
-      onEvent(event) {
-        if (!mounted.current || controller.current !== voice) return;
-        if (event.type === "app.connected") {
-          setCall((previous) => ({ ...previous, status: "connected", hasConnected: true }));
-        } else if (event.type === "app.stopping") {
-          setCall((previous) => ({ ...previous, status: "stopping", playbackBlocked: false }));
-        } else if (event.type === "app.closed") {
-          controller.current = null;
-          setCall((previous) => ({
-            ...previous,
-            status: "closed",
-            muted: false,
-            playbackBlocked: false,
-            finalized: event.finalized === true,
-          }));
-        } else if (event.type === "app.playback.blocked" || event.type === "app.playback.resumed") {
-          setCall((previous) => ({
-            ...previous,
-            playbackBlocked: event.type === "app.playback.blocked",
-          }));
-        } else if (["app.error", "gateway.error", "error"].includes(event.type)) {
-          setCall((previous) => ({
-            ...previous,
-            error: event.error?.message ?? "Voice request failed.",
-          }));
-        }
-        try {
-          void Promise.resolve(latest.current.onEvent?.(event)).catch((error) => {
-            console.error("Live UI event handler failed", error);
-          });
-        } catch (error) {
-          console.error("Live UI event handler failed", error);
-        }
-      },
-    });
-    controller.current = voice;
-    setCall({ ...initialState, status: "connecting" });
-    void voice.start();
-  }, []);
+    if (!mounted.current || controller.current || reconnectTimerRef.current !== undefined) return;
+    manualStopRef.current = false;
+    hasEverConnectedRef.current = false;
+    mutedRef.current = false;
+    reconnectAttemptsRef.current = 0;
+    recoverableDropRef.current = false;
+    clearTimers();
+    launchConnection(false);
+  }, [clearTimers, launchConnection]);
 
   const stop = useCallback(() => {
-    controller.current?.stop();
-  }, []);
+    manualStopRef.current = true;
+    recoverableDropRef.current = false;
+    const hadPendingReconnect = reconnectTimerRef.current !== undefined;
+    clearTimers();
+    if (controller.current) {
+      controller.current.stop();
+    } else if (hadPendingReconnect) {
+      mutedRef.current = false;
+      setCall((previous) => ({
+        ...previous,
+        status: "closed",
+        muted: false,
+        playbackBlocked: false,
+        finalized: false,
+      }));
+      dispatchUserEvent({ type: "app.closed", finalized: false });
+    }
+  }, [clearTimers, dispatchUserEvent]);
+
   const setMuted = useCallback((muted: boolean) => {
+    mutedRef.current = muted;
     if (controller.current?.setMuted(muted)) setCall((previous) => ({ ...previous, muted }));
   }, []);
+
   const resumePlayback = useCallback(() => {
     void controller.current?.resumePlayback();
   }, []);
@@ -130,6 +289,7 @@ export function useLiveVoice(
 type LiveOptions = {
   url: string;
   audio: HTMLAudioElement;
+  initialMuted?: boolean;
   onEvent: (event: LiveEvent) => void;
   startPayload: () => Promise<Record<string, unknown>>;
 };
@@ -145,10 +305,12 @@ function createLiveVoice(options: LiveOptions) {
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let cancelGathering: (() => void) | undefined;
   let lastAck = 0;
-  let lastHeartbeat = 0;
+  let mediaDisconnectedAt = 0;
+  let iceRestarted = false;
   let answerReceived = false;
   let finalized = false;
-  let muted = false;
+  let recoverableClose = false;
+  let muted = Boolean(options.initialMuted);
 
   function starting() {
     return state === "starting";
@@ -177,7 +339,7 @@ function createLiveVoice(options: LiveOptions) {
     channel?.close();
     peer?.close();
     socket?.close();
-    options.onEvent({ type: "app.closed", finalized });
+    options.onEvent({ type: "app.closed", finalized, recoverable: recoverableClose });
   }
 
   function stop() {
@@ -218,24 +380,29 @@ function createLiveVoice(options: LiveOptions) {
     }
   }
 
-  function fail(message: string) {
+  function fail(message: string, recoverable = false) {
     if (state === "stopping" || state === "closed") return;
-    options.onEvent({ type: "app.error", error: { message } });
+    if (recoverable) recoverableClose = true;
+    options.onEvent({ type: "app.error", recoverable, error: { message } });
     stop();
   }
 
   function reportUnexpectedClosure(reason?: string) {
     if (state === "stopping" || state === "closed") return;
+    const isRecoverable = !reason || RECOVERABLE_CLOSE_REASONS.has(reason);
+    if (isRecoverable) recoverableClose = true;
     const messages: Record<string, string> = {
       startup_timeout: "Voice startup timed out. Start a new call to retry.",
       initial_heartbeat_timeout: "Voice media did not connect. Start a new call to retry.",
       heartbeat_timeout: "Voice connection was lost. Start a new call to retry.",
+      gateway_disconnected: "Voice connection was interrupted. Reconnecting…",
       gateway_shutdown: "The voice service restarted. Start a new call to reconnect.",
       inactivity_timeout: "The voice call ended after inactivity.",
       duration_limit: "The voice call reached its duration limit. Start a new call to continue.",
     };
     options.onEvent({
       type: "app.error",
+      recoverable: isRecoverable,
       error: {
         message:
           messages[reason ?? ""] ?? "The voice call ended unexpectedly. Start a new call to retry.",
@@ -249,14 +416,44 @@ function createLiveVoice(options: LiveOptions) {
 
   function pulse() {
     if (state !== "active") return;
-    if (Date.now() - lastAck >= 15_000) return fail("Voice control connection lost");
-    if (Date.now() - lastHeartbeat >= 15_000) return fail("Voice media connection lost");
-    if (!mediaReady()) return;
-    try {
-      send({ type: "gateway.heartbeat" });
-      lastHeartbeat = Date.now();
-    } catch {
-      fail("Voice control connection failed");
+    const now = Date.now();
+    if (now - lastAck >= HEARTBEAT_ACK_TIMEOUT_MS) {
+      return fail("Voice control connection lost", true);
+    }
+
+    if (mediaReady()) {
+      mediaDisconnectedAt = 0;
+      iceRestarted = false;
+    } else {
+      if (!mediaDisconnectedAt) mediaDisconnectedAt = now;
+      if (
+        !iceRestarted &&
+        peer?.connectionState === "disconnected" &&
+        now - mediaDisconnectedAt >= ICE_RESTART_AFTER_MS
+      ) {
+        iceRestarted = true;
+        try {
+          peer.restartIce?.();
+        } catch {
+          // Ignore unsupported restartIce
+        }
+      }
+      if (now - mediaDisconnectedAt >= MEDIA_DISCONNECT_TIMEOUT_MS) {
+        return fail("Voice media connection lost", true);
+      }
+    }
+
+    // Keep heartbeats flowing even during brief WebRTC ICE blips so the relay does not drop the call.
+    if (
+      socket?.readyState === WebSocket.OPEN &&
+      peer?.connectionState !== "failed" &&
+      peer?.connectionState !== "closed"
+    ) {
+      try {
+        send({ type: "gateway.heartbeat" });
+      } catch {
+        fail("Voice control connection failed", true);
+      }
     }
   }
 
@@ -266,8 +463,9 @@ function createLiveVoice(options: LiveOptions) {
       state = "active";
       clearTimeout(deadline);
       lastAck = Date.now();
-      lastHeartbeat = Date.now();
-      heartbeat = setInterval(pulse, 1000);
+      mediaDisconnectedAt = 0;
+      iceRestarted = false;
+      heartbeat = setInterval(pulse, HEARTBEAT_INTERVAL_MS);
       pulse();
       if (state !== "active") return;
       send({ type: "app.ready" });
@@ -283,7 +481,7 @@ function createLiveVoice(options: LiveOptions) {
     answerReceived = true;
     clearTimeout(deadline);
     deadline = setTimeout(
-      () => fail("Voice media did not connect within 12 seconds. Start a new call to retry."),
+      () => fail("Voice media did not connect within 12 seconds. Start a new call to retry.", true),
       12_000,
     );
     await peer.setRemoteDescription({ type: "answer", sdp: event.transport.sdp });
@@ -293,19 +491,42 @@ function createLiveVoice(options: LiveOptions) {
   async function gatherCandidates(connection: RTCPeerConnection) {
     if (connection.iceGatheringState === "complete") return;
     await new Promise<void>((resolve, reject) => {
-      const timeout = setTimeout(() => finish(new Error("Voice network setup timed out")), 10_000);
+      let hasCandidate = false;
+      let settleTimer: ReturnType<typeof setTimeout> | undefined;
+      const hardTimeout = setTimeout(() => {
+        if (hasCandidate || connection.localDescription?.sdp?.includes("a=candidate:")) {
+          finish();
+        } else {
+          finish(new Error("Voice network setup timed out"));
+        }
+      }, 10_000);
+
       function finish(error?: Error) {
-        clearTimeout(timeout);
+        clearTimeout(hardTimeout);
+        clearTimeout(settleTimer);
         connection.removeEventListener("icegatheringstatechange", changed);
+        connection.removeEventListener("icecandidate", onCandidate);
         cancelGathering = undefined;
         if (error) reject(error);
         else resolve();
+      }
+      function onCandidate(event: RTCPeerConnectionIceEvent) {
+        if (event.candidate) {
+          hasCandidate = true;
+          if (!settleTimer) {
+            // Avoid stalling for 10s on virtual VPN/Docker network interfaces once real candidates exist.
+            settleTimer = setTimeout(() => finish(), ICE_CANDIDATE_SETTLE_MS);
+          }
+        } else if (hasCandidate) {
+          finish();
+        }
       }
       function changed() {
         if (connection.iceGatheringState === "complete") finish();
       }
       cancelGathering = () => finish(new Error("Call ended"));
       connection.addEventListener("icegatheringstatechange", changed);
+      connection.addEventListener("icecandidate", onCandidate);
       changed();
     });
   }
@@ -316,7 +537,7 @@ function createLiveVoice(options: LiveOptions) {
     window.addEventListener("pagehide", stop);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       microphone = stream;
       if (!starting()) {
@@ -338,8 +559,9 @@ function createLiveVoice(options: LiveOptions) {
       });
       connection.addEventListener("connectionstatechange", () => {
         if (connection.connectionState === "failed")
-          fail("Voice media connection failed. Start a new call to retry.");
-        else if (connection.connectionState === "closed") fail("Voice media connection closed");
+          fail("Voice media connection failed. Start a new call to retry.", true);
+        else if (connection.connectionState === "closed")
+          fail("Voice media connection closed", true);
         else activate();
       });
       channel = connection.createDataChannel("oai-events");
@@ -354,8 +576,11 @@ function createLiveVoice(options: LiveOptions) {
           fail("Invalid voice session event");
         }
       });
-      channel.addEventListener("error", () => fail("Voice media connection failed"));
-      channel.addEventListener("close", stop);
+      channel.addEventListener("error", () => fail("Voice media connection failed", true));
+      channel.addEventListener("close", () => {
+        if (state === "active") fail("Voice media channel closed", true);
+        else stop();
+      });
       await connection.setLocalDescription(await connection.createOffer());
       if (!starting()) return;
       await gatherCandidates(connection);
@@ -365,7 +590,7 @@ function createLiveVoice(options: LiveOptions) {
       const extra = await options.startPayload();
       if (!starting()) return;
       socket = new WebSocket(options.url);
-      deadline = setTimeout(() => fail("Voice session did not start"), 50_000);
+      deadline = setTimeout(() => fail("Voice session did not start", true), 50_000);
       socket.onopen = () => {
         if (!starting()) return release();
         send({ ...extra, type: "app.start", sdp });
@@ -374,7 +599,7 @@ function createLiveVoice(options: LiveOptions) {
         try {
           const event: LiveEvent = JSON.parse(data);
           if (event.type === "gateway.session.created") {
-            void applyAnswer(event).catch(() => fail("Voice media negotiation failed"));
+            void applyAnswer(event).catch(() => fail("Voice media negotiation failed", true));
           } else if (event.type === "session.started") {
             activate();
           } else if (event.type === "gateway.heartbeat.ack") {
@@ -399,7 +624,10 @@ function createLiveVoice(options: LiveOptions) {
               (state === "stopping" || state === "closed")
             )
               return;
-            options.onEvent(event);
+            if (event.type === "gateway.error") recoverableClose = true;
+            options.onEvent(
+              event.type === "gateway.error" ? { ...event, recoverable: true } : event,
+            );
             return stop();
           }
           options.onEvent(event);
@@ -407,11 +635,13 @@ function createLiveVoice(options: LiveOptions) {
           fail("Invalid voice event");
         }
       };
-      socket.onerror = () => fail("Voice connection failed");
+      socket.onerror = () => fail("Voice connection failed", true);
       socket.onclose = () => {
         if (state !== "stopping" && state !== "closed") {
+          recoverableClose = true;
           options.onEvent({
             type: "app.error",
+            recoverable: true,
             error: { message: "Voice control connection closed" },
           });
         }

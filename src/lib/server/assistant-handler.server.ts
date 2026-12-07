@@ -168,7 +168,12 @@ export async function handleAssistantPost({
   const phoneTools =
     channel === "Bolna"
       ? trial.session
-        ? phoneClinicTools(db, trial.session.id, resolvedFallbackPhone)
+        ? phoneClinicTools(
+            db,
+            trial.session.id,
+            resolvedFallbackPhone,
+            trial.session.defaultProfessional ?? "",
+          )
         : {
             save_lead: floTools(db, convo.id, channel, resolvedFallbackPhone).save_lead,
             ...phoneClinicTools(db, PUBLIC_SAMPLE_BUSINESS_ID, resolvedFallbackPhone),
@@ -193,7 +198,13 @@ export async function handleAssistantPost({
     tools:
       phoneTools ??
       (trial.session
-        ? clinicAppointmentTools(db, trial.session.id, clinicChannel, resolvedFallbackPhone)
+        ? clinicAppointmentTools(
+            db,
+            trial.session.id,
+            clinicChannel,
+            resolvedFallbackPhone,
+            trial.session.defaultProfessional ?? "",
+          )
         : floTools(db, convo.id, channel, resolvedFallbackPhone)),
     providerOptions,
     onChunk: ({ chunk }) => {

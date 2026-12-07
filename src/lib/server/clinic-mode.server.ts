@@ -10,8 +10,10 @@ import { DEMO_BUSINESS_SETTING_KEY, parseDemoBusinessId } from "@/lib/demo-busin
 import {
   clinicKnowledge,
   clinicPrompt,
+  namedProfessionals,
   parseClinicCommand,
   receptionistAudience,
+  singleProfessional,
   toClinicInput,
 } from "@/lib/clinic";
 import { extractClinicCodeFromSlug } from "@/lib/ai-booking";
@@ -24,6 +26,7 @@ export type ClinicSession = {
   name: string;
   audience: "client" | "patient";
   instructions: string;
+  defaultProfessional?: string | null;
 };
 
 const CHANNEL_RULES: Record<ClinicChannel, string> = {
@@ -47,6 +50,7 @@ export const PHONE_MULTI_CLINIC_RULES = `MULTI-CLINIC PHONE ROUTING:
 - This shared phone line handles multiple real clinics in addition to the default Aura Health Clinic demo.
 - If the caller mentions a specific clinic name, doctor name, or wants to book for another clinic (even with slight speech-to-text spelling variations), ALWAYS call lookup_clinic first to fetch that clinic's approved timings, doctors, consultation fees, and clinic_id.
 - Once matched, assist them for THAT clinic, clearly acknowledge the clinic's name, and pass its clinic_id (and clinic_name) to request_appointment.
+- If a clinic has only one listed doctor (or no individual doctors listed), NEVER ask the caller which doctor they want to see — automatically book with that doctor.
 - NEVER book an appointment under Aura Health Clinic if the caller asked for a different clinic. If lookup_clinic finds no matching clinic, politely let the caller know you couldn't find that clinic and ask them to repeat or spell the clinic name.`;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,10 +97,12 @@ export async function loadClinicSession(
   if (!data) return null;
   const c = toClinicInput(data);
   const audience = receptionistAudience(c.name, c.doctors);
+  const sole = singleProfessional(c.doctors);
   return {
     id: data.id,
     name: c.name,
     audience,
+    defaultProfessional: sole?.name ?? null,
     instructions: `${clinicPrompt(c.name, c.doctors)}\n\n${audience === "client" ? "FIRM" : "CLINIC"} INFORMATION\n${clinicKnowledge(c)}\n\n${MIRAI_TOPIC_GUARDRAILS}\n\n${CHANNEL_RULES[channel]}`,
   };
 }
@@ -106,6 +112,7 @@ export function clinicAppointmentTools(
   clinicId: string,
   channel: ClinicChannel,
   fallbackPhone = "",
+  defaultProfessional = "",
 ) {
   return {
     request_appointment: tool({
@@ -123,7 +130,7 @@ export function clinicAppointmentTools(
           channel: channel === "Phone" ? "Phone" : channel === "Website" ? "Browser" : "WhatsApp",
           patient_name: i.name,
           phone: i.phone || fallbackPhone,
-          doctor: i.professional ?? "",
+          doctor: i.professional?.trim() || defaultProfessional,
           preferred_time: i.preferred_time ?? "",
           reason: i.reason ?? "",
         });
@@ -607,6 +614,9 @@ export type PhoneClinicLookupHit = {
   clinic_id: string;
   name: string;
   short_code: string;
+  doctor_count: number;
+  single_doctor?: string;
+  booking_note?: string;
   details: string;
 };
 
@@ -667,12 +677,29 @@ export async function searchClinicsForPhone(
       ? scored.slice(0, 1)
       : scored.slice(0, 5);
 
-  return filtered.map(({ row }) => ({
-    clinic_id: row.id,
-    name: row.name,
-    short_code: row.test_code ?? "",
-    details: clinicKnowledge(toClinicInput(row)),
-  }));
+  return filtered.map(({ row }) => {
+    const clinicInput = toClinicInput(row);
+    const namedDocs = namedProfessionals(clinicInput.doctors);
+    const sole = namedDocs.length === 1 ? namedDocs[0]! : null;
+    return {
+      clinic_id: row.id,
+      name: row.name,
+      short_code: row.test_code ?? "",
+      doctor_count: namedDocs.length,
+      ...(sole
+        ? {
+            single_doctor: sole.name,
+            booking_note: `This clinic has only one doctor (${sole.name}). Do NOT ask the caller which doctor they want; automatically book with ${sole.name}.`,
+          }
+        : namedDocs.length === 0
+          ? {
+              booking_note:
+                "No individual doctors are listed for this clinic. Do NOT ask which doctor the caller wants.",
+            }
+          : {}),
+      details: clinicKnowledge(clinicInput),
+    };
+  });
 }
 
 /** Phone-channel toolset with live clinic lookup + clinic-aware appointment booking (never silently books into Aura when another clinic was requested). */
@@ -680,6 +707,7 @@ export function phoneClinicTools(
   db: Db,
   activeClinicId: string,
   fallbackPhone = "",
+  defaultProfessional = "",
 ) {
   return {
     lookup_clinic: tool({
@@ -731,6 +759,7 @@ export function phoneClinicTools(
       execute: async (i) => {
         let targetClinicId = activeClinicId;
         let targetClinicName: string | undefined;
+        let resolvedSingleDoctor = defaultProfessional;
 
         if (i.clinic_id?.trim()) {
           const resolved = await resolveClinicByIdOrCode(db, i.clinic_id.trim());
@@ -743,12 +772,14 @@ export function phoneClinicTools(
           }
           targetClinicId = resolved.id;
           targetClinicName = resolved.name;
+          resolvedSingleDoctor = singleProfessional(toClinicInput(resolved).doctors)?.name ?? "";
         } else if (i.clinic_name?.trim()) {
           const requestedName = i.clinic_name.trim();
           const matches = await searchClinicsForPhone(db, requestedName);
           if (matches.length === 1) {
             targetClinicId = matches[0]!.clinic_id;
             targetClinicName = matches[0]!.name;
+            resolvedSingleDoctor = matches[0]!.single_doctor ?? "";
           } else if (matches.length > 1) {
             // Check if the top hit is a direct name match
             const exact = matches.find(
@@ -757,6 +788,7 @@ export function phoneClinicTools(
             if (exact) {
               targetClinicId = exact.clinic_id;
               targetClinicName = exact.name;
+              resolvedSingleDoctor = exact.single_doctor ?? "";
             } else {
               return {
                 ok: false,
@@ -777,7 +809,7 @@ export function phoneClinicTools(
           channel: "Phone",
           patient_name: i.name,
           phone,
-          doctor: i.professional ?? "",
+          doctor: i.professional?.trim() || resolvedSingleDoctor,
           preferred_time: i.preferred_time ?? "",
           reason: i.reason ?? "",
         });

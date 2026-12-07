@@ -111,4 +111,29 @@ describe("clinic onboarding", () => {
     );
     expect(clinicPrompt("S")).toContain("Google Maps");
   });
+  it("never asks which doctor when a clinic has only one (or zero) named doctors", () => {
+    const oneDocPrompt = clinicPrompt("Hanvi's Kondapur Dental Hospital", [
+      { name: "Dr. Hanvi Rao", specialty: "Dentistry", days: "Mon-Sat", fee: "₹500" },
+      { name: "   ", specialty: "", days: "", fee: "" },
+    ]);
+    expect(oneDocPrompt).toContain("only one doctor, Dr. Hanvi Rao");
+    expect(oneDocPrompt).toContain("Never ask the patient which doctor they want to see");
+    expect(oneDocPrompt).not.toContain("the preferred doctor");
+
+    const zeroDocPrompt = clinicPrompt("Solo Clinic", []);
+    expect(zeroDocPrompt).toContain("Never ask which doctor the patient wants to see");
+    expect(zeroDocPrompt).not.toContain("the preferred doctor");
+
+    const multiDocPrompt = clinicPrompt("Aura Health Clinic", [
+      { name: "Dr. Anika Rao", specialty: "Family Medicine", days: "Mon-Sat", fee: "₹600" },
+      { name: "Dr. Rohan Mehta", specialty: "Pediatrics", days: "Mon-Sat", fee: "₹600" },
+    ]);
+    expect(multiDocPrompt).toContain("the preferred doctor");
+
+    const singleCaPrompt = clinicPrompt("SSK & Associates", [
+      { name: "CA S. Kumar", specialty: "Chartered Accountant", days: "Mon-Fri", fee: "₹1000" },
+    ]);
+    expect(singleCaPrompt).toContain("only one professional, CA S. Kumar");
+    expect(singleCaPrompt).toContain("Never ask the client which professional they want to book");
+  });
 });

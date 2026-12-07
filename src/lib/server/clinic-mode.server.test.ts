@@ -290,4 +290,78 @@ describe("clinicAppointmentTools", () => {
       reason: "",
     });
   });
+
+  it("auto-fills the clinic's sole doctor when professional is omitted", async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const db = { from: vi.fn().mockReturnValue({ insert }) } as unknown as Parameters<
+      typeof clinicAppointmentTools
+    >[0];
+    const tools = clinicAppointmentTools(
+      db,
+      "clinic-hanvi",
+      "Website",
+      "919876543210",
+      "Dr. Hanvi Rao",
+    );
+    const result = await tools.request_appointment.execute!(
+      { name: "Arjun", preferred_time: "Tomorrow 11 AM" },
+      { toolCallId: "tc-2", messages: [] } as never,
+    );
+    expect(result).toEqual({ ok: true });
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clinic_id: "clinic-hanvi",
+        channel: "Browser",
+        patient_name: "Arjun",
+        doctor: "Dr. Hanvi Rao",
+      }),
+    );
+  });
+
+  it("exposes single_doctor metadata in lookup_clinic and auto-fills doctor on phone booking", async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const singleDocClinic = {
+      id: "clinic-hanvi",
+      name: "Hanvi's Kondapur Dental Hospital",
+      test_code: "HANVI",
+      phone: "919999999999",
+      address: "Kondapur, Hyderabad",
+      hours: [],
+      doctors: [{ name: "Dr. Hanvi Rao", specialty: "Dentist", days: "Mon-Sat", fee: "₹500" }],
+    };
+    const db = {
+      from: vi.fn((table: string) => {
+        if (table === "clinic_appointment_requests") return { insert };
+        return {
+          select: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue({ data: [singleDocClinic], error: null }),
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({ data: singleDocClinic, error: null }),
+            }),
+          }),
+        };
+      }),
+    } as unknown as Parameters<typeof phoneClinicTools>[0];
+
+    const tools = phoneClinicTools(db, PUBLIC_SAMPLE_BUSINESS_ID, "919876543210");
+    const lookup = (await tools.lookup_clinic.execute!(
+      { query: "Hanvi" },
+      { toolCallId: "tc-lookup-1doc", messages: [] } as never,
+    )) as { matches: Array<{ doctor_count: number; single_doctor?: string; booking_note?: string }> };
+    expect(lookup.matches[0]?.doctor_count).toBe(1);
+    expect(lookup.matches[0]?.single_doctor).toBe("Dr. Hanvi Rao");
+    expect(lookup.matches[0]?.booking_note).toContain("Do NOT ask the caller which doctor");
+
+    await tools.request_appointment.execute!(
+      { clinic_name: "Hanvi", name: "Sita", preferred_time: "Tomorrow 5 PM" },
+      { toolCallId: "tc-book-1doc", messages: [] } as never,
+    );
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clinic_id: "clinic-hanvi",
+        patient_name: "Sita",
+        doctor: "Dr. Hanvi Rao",
+      }),
+    );
+  });
 });

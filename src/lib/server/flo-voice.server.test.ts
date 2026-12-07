@@ -26,4 +26,24 @@ describe("public voice isolation", () => {
     const voice = await createFloVoice("visitor_1234567890123456", "voice-default");
     expect(voice.persona).toContain("Fictional Aura sample instructions");
   });
+  it("resumes seamlessly after a reconnect without repeating the greeting and merges unpersisted turns", async () => {
+    mocks.resolveTrial.mockResolvedValue({
+      session: { name: "Hanvi's Kondapur Dental Hospital", instructions: "Hanvi verified facts" },
+    });
+    mocks.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { messages: [] } }),
+    });
+    const voice = await createFloVoice("visitor_1234567890123456", "voice-resume", "hanvi", {
+      resume: true,
+      resumeTranscript: [
+        { role: "assistant", text: "Hi, I'm Mirai...", start_ms: 0, end_ms: 1000 },
+        { role: "user", text: "I want an appointment for tomorrow", start_ms: 1100, end_ms: 2500 },
+      ],
+    });
+    expect(voice.history).toHaveLength(2);
+    expect(voice.openingInstructions).toContain("Do NOT repeat your welcome greeting");
+    expect(voice.openingInstructions).toContain("continue helping with their latest request");
+  });
 });
