@@ -65,6 +65,7 @@ export async function createFloVoice(
   const initial = [...history];
   const answered = new Map<string, { text: string; answer: string }>();
   const sharedUrls = new Set<string>();
+  let syncedTurnCursor = 0;
   const trial = clinicId
     ? await resolveTrial(db, history, "Website", undefined, clinicId)
     : await resolveTrial(db, history, "Website");
@@ -74,7 +75,7 @@ export async function createFloVoice(
       /(?:google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(u),
     ) ?? null;
   const persona = `${stripUrlsForSpeech(instructions)}
-VOICE CHANNEL: Start in English for the initial greeting, then IMMEDIATELY match whatever language the caller speaks or requests (such as Telugu, Hindi, Tamil, Kannada, Marathi, or English). If the caller speaks Telugu or any other language — or asks you to speak in that language — switch right away and converse naturally and fluently in that language. When the backend returns a reply in the caller's language, speak it aloud in that exact same language and NEVER translate it back to English. NEVER refuse to switch languages and NEVER say "let's continue in English" or "I'll need to continue in English". Keep spoken replies to one or two sentences. Never ask which doctor or professional the caller wants when only one (or none) is listed. ${ASSISTANT_SPEECH_RULES}
+VOICE CHANNEL: Start in English for the initial greeting, then IMMEDIATELY match whatever language the caller speaks or requests (such as Telugu, Hindi, Tamil, Kannada, Marathi, or English). If the caller speaks Telugu or any other language — or asks you to speak in that language — switch right away and converse naturally and fluently in that language. When the backend returns a reply in the caller's language, speak it aloud in that exact same language and NEVER translate it back to English. NEVER refuse to switch languages and NEVER say "let's continue in English" or "I'll need to continue in English". Keep spoken replies to one or two sentences. Never ask which doctor or professional the caller wants when only one (or none) is listed, and never re-ask for a name, date/time, or phone number the caller already gave earlier in the call. ${ASSISTANT_SPEECH_RULES}
 Backchannel policy: Moderate listening sounds without taking over.
 Interruption policy: Stop speaking and listen when interrupted; keep completed actions.
 Delegation policy:
@@ -124,22 +125,45 @@ ${WEB_GREETING_RULES}`;
     },
     async answer(fragments: VoiceFragment[], signal: AbortSignal, delegationId: string) {
       const turns = voiceMessages(fragments, runId);
-      // Only the latest caller context goes to the normal chat pipeline. Its own
-      // saved replies/tool results remain intact for consent and business switching.
-      const latest =
-        turns.at(-1)?.role === "user"
-          ? turns.at(-1)
-          : turns.filter((m) => m.role === "user").at(-1);
+      // Locate the latest user utterance in the live transcript.
+      let latestUserIndex = -1;
+      for (let i = turns.length - 1; i >= 0; i--) {
+        if (turns[i]?.role === "user") {
+          latestUserIndex = i;
+          break;
+        }
+      }
+      const latest = latestUserIndex >= 0 ? turns[latestUserIndex] : undefined;
       if (!latest) throw new Error("Please repeat your question.");
       const latestText = latest.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
       const cached = answered.get(latest.id);
       if (cached?.text === latestText) return cached.answer;
-      const previous = history.findIndex((m) => m.id === latest.id);
-      // A late correction retains completed tool results rather than replaying
-      // the original action after truncating its result from history.
-      if (previous >= 0)
+
+      // Sync ALL preceding spoken turns from this live call that haven't been forwarded to the
+      // backend yet (e.g. turns handled directly by the live voice model before its first tool
+      // delegation) so the backend never forgets the caller's name, date/time, or phone number.
+      if (latestUserIndex >= syncedTurnCursor) {
+        for (let i = syncedTurnCursor; i <= latestUserIndex; i++) {
+          const turn = turns[i];
+          if (!turn) continue;
+          const turnText = turn.parts.map((p) => (p.type === "text" ? p.text : "")).join("").trim();
+          if (!turnText) continue;
+          // Skip a leading assistant turn if history is empty (greeting) or already ends with an
+          // authoritative backend assistant reply (preserving its tool results without duplication).
+          if (
+            turn.role === "assistant" &&
+            (history.length === 0 || history.at(-1)?.role === "assistant")
+          ) {
+            continue;
+          }
+          history.push(turn);
+        }
+        syncedTurnCursor = latestUserIndex + 1;
+      } else {
+        // A late transcript correction for an already-synced user turn retains completed tool
+        // results rather than truncating history or replaying earlier actions.
         history.push({ ...latest, id: `${latest.id}-correction-${crypto.randomUUID()}` });
-      else history.push(latest);
+      }
 
       const attemptBackend = async (): Promise<UIMessage | undefined> => {
         const transport = new DefaultChatTransport({
