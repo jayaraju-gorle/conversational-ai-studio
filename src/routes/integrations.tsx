@@ -1,14 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  CalendarCheck,
+  CheckCircle2,
+  Clock3,
   Database,
+  FileSpreadsheet,
   Headphones,
   Layers,
   MessageCircle,
+  Moon,
   PhoneCall,
+  PhoneMissed,
   Plug,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
+  UserCheck,
   Webhook,
 } from "lucide-react";
 import { PublicSiteFooter, PublicSiteHeader } from "@/components/PublicSiteChrome";
@@ -29,57 +37,103 @@ import {
 import { trackDemoInteraction } from "@/lib/analytics";
 
 const PAGE_URL = "https://conversationalaistudio.online/integrations";
-const PAGE_TITLE = "Clinic Software Integrations & Coexistence | Mirai 24/7 AI Assistant";
+const PAGE_TITLE = "Turn Missed Clinic Calls into Booked Appointments 24/7 | Mirai";
 const PAGE_DESCRIPTION =
-  "Discover how Mirai works alongside Eka Care, Practo Ray & HealthPlix to answer after-hours clinic calls and recover missed patient bookings 24/7.";
+  "Mirai answers missed clinic calls & WhatsApp messages 24/7 and captures appointment requests. Works with your existing EMR or register. Calculate your ROI.";
 
-const INTEGRATION_CARDS = [
+const OUTCOMES = [
+  {
+    icon: PhoneMissed,
+    title: "Recover missed calls",
+    body: "Busy lines during OPD rush, calls after 8 PM, and Sunday enquiries get answered instantly instead of going to the next clinic on Google.",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Capture more bookings",
+    body: "Mirai shares doctor timings and fees, then collects the patient's name, preferred slot, and phone number as a ready-to-confirm request.",
+  },
+  {
+    icon: UserCheck,
+    title: "Staff stays in control",
+    body: "Every request lands on your reception's phone. They confirm in one tap and add it to your diary or EMR — no double booking.",
+  },
+] as const;
+
+const STEPS = [
+  {
+    icon: Moon,
+    title: "A patient calls or messages at 9:30 PM",
+    body: "Your front desk is closed or the line is busy. Calls forward to Mirai only when your team can't pick up.",
+  },
+  {
+    icon: Headphones,
+    title: "Mirai answers in natural voice — in the patient's language",
+    body: "Answers timings, fees, and directions in English, Telugu, Hindi and more, then captures the appointment request.",
+  },
+  {
+    icon: CheckCircle2,
+    title: "Your receptionist confirms in one tap",
+    body: "The request appears in your staff portal with patient name, phone, doctor, and slot — ready to confirm the next morning.",
+  },
+] as const;
+
+const PLATFORM_CARDS = [
   {
     to: "/eka-care" as const,
     name: "Eka Care",
     badge: "ABDM & EMR Friendly",
     summary:
-      "Keep Eka Care for ABHA records, prescriptions, and billing. Add Mirai as your 24/7 voice receptionist to capture missed after-hours and busy-line calls.",
-    cta: "Read Eka Care coexistence guide",
+      "Keep Eka Care for ABHA records, prescriptions, and billing. Mirai captures missed after-hours and busy-line calls.",
+    cta: "Eka Care guide",
   },
   {
     to: "/practo-ray" as const,
     name: "Practo Ray",
     badge: "Modern IVR Upgrade",
     summary:
-      "Keep Practo Ray for your appointment diary while replacing rigid 'Press 1, Press 2' IVR menus with natural two-way conversational voice AI.",
-    cta: "Read Practo Ray coexistence guide",
+      "Keep Practo Ray for your diary while replacing rigid 'Press 1, Press 2' IVR menus with natural conversation.",
+    cta: "Practo Ray guide",
   },
   {
     to: "/healthplix" as const,
     name: "HealthPlix",
     badge: "Doctor Chamber + Front Desk",
     summary:
-      "HealthPlix assists doctors inside the consultation chamber. Mirai runs outside at the front desk, answering calls and WhatsApp inquiries 24/7.",
-    cta: "Read HealthPlix coexistence guide",
+      "HealthPlix assists inside the consultation chamber. Mirai answers calls and WhatsApp at the front desk 24/7.",
+    cta: "HealthPlix guide",
   },
 ] as const;
 
 const HUB_FAQS: readonly AeoFaqItem[] = [
   {
-    question: "Does Mirai replace our existing clinic EMR or practice management software?",
+    question: "How does Mirai help my clinic get more appointments?",
     answer:
-      "No. Mirai is a System of Engagement that runs alongside Eka Care, Practo Ray, HealthPlix, or your existing clinic diary. Your EMR remains the single source of truth for medical records, billing, and ABDM/ABHA compliance.",
+      "Mirai answers calls and WhatsApp messages your team misses — during OPD rushes, after closing, and on Sundays. It shares your timings and fees, collects the patient's name, phone, and preferred slot, and sends the request to your reception to confirm. Patients who would have called another clinic become booked appointments.",
+  },
+  {
+    question: "How quickly does Mirai pay for itself?",
+    answer:
+      "At roughly ₹1,605 per month, recovering just two or three consultations typically covers the full monthly cost. Use the calculator above with your own consultation fee to estimate your clinic's monthly recovery.",
+  },
+  {
+    question: "Do I need clinic software or an EMR to use Mirai?",
+    answer:
+      "No. Mirai works for clinics using a paper register, Excel, a hospital HMS, or any EMR. Requests appear in a simple mobile staff portal, so you can start without any software.",
+  },
+  {
+    question: "Does Mirai replace our existing EMR or practice management software?",
+    answer:
+      "No. Mirai handles patient conversations on phone, WhatsApp, and web. Your existing software stays the single source of truth for medical records, billing, and ABDM/ABHA compliance.",
   },
   {
     question: "Do we need to change our clinic phone number or migrate patient data?",
     answer:
-      "No data migration and no phone number change are required. You keep your existing clinic phone number and use conditional call forwarding (busy, unanswered, or after-hours) so Mirai answers only when your front desk cannot.",
-  },
-  {
-    question: "How does our reception staff add bookings captured by Mirai into our EMR?",
-    answer:
-      "Every appointment request captured via phone, WhatsApp, web, or AI assistants appears instantly in your lightweight staff portal with patient name, phone number, preferred doctor, and slot. Your receptionist reviews and confirms it in one tap, then logs it into your EMR in under 30 seconds.",
+      "No data migration and no number change. You keep your existing clinic number and use conditional call forwarding (busy, unanswered, or after-hours) so Mirai answers only when your front desk cannot.",
   },
   {
     question: "How quickly can a clinic go live with a 2-week pilot?",
     answer:
-      "Most clinics go live within 24 to 48 hours. We configure Mirai using your approved consultation hours, doctor roster, fees, directions, and FAQs with zero IT work from your team.",
+      "Most clinics go live within 24 to 48 hours. We configure Mirai with your consultation hours, doctors, fees, directions, and FAQs with zero IT work from your team.",
   },
 ];
 
@@ -103,79 +157,263 @@ export const Route = createFileRoute("/integrations")({
   component: IntegrationsHubPage,
 });
 
+function DemoButtons({ sourceSuffix }: { sourceSuffix: string }) {
+  const sourcePage = `/integrations${sourceSuffix}`;
+  return (
+    <div className="flex flex-wrap gap-3">
+      <Button asChild size="lg" className="min-h-11">
+        <a
+          href={PHONE_ASSISTANT_URL}
+          onClick={() => trackDemoInteraction({ channel: "phone", sourcePage })}
+        >
+          <PhoneCall className="h-4 w-4" />
+          Hear a live call ({PHONE_ASSISTANT_DISPLAY})
+        </a>
+      </Button>
+      <Button asChild size="lg" variant="outline" className="min-h-11">
+        <a
+          href={WHATSAPP_ASSISTANT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackDemoInteraction({ channel: "whatsapp", sourcePage })}
+        >
+          <MessageCircle className="h-4 w-4" />
+          Try on WhatsApp (&ldquo;TRY AURA&rdquo;)
+        </a>
+      </Button>
+      <Button asChild size="lg" variant="ghost" className="min-h-11">
+        <a href="#pilot-request">
+          Request 2-week pilot
+          <ArrowRight className="h-4 w-4" />
+        </a>
+      </Button>
+    </div>
+  );
+}
+
 function IntegrationsHubPage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       <PublicSiteHeader current="integrations" />
-      <main className="mx-auto max-w-6xl space-y-16 px-4 pb-24 pt-8 sm:px-6 sm:pt-12">
-        {/* Hero */}
+      <main className="mx-auto max-w-6xl space-y-16 px-4 pb-24 pt-6 sm:px-6 sm:pt-10">
+        {/* Hero — value first, compact so the ROI calculator sits above the fold */}
         <section className="space-y-6">
-          <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1 font-mono text-xs font-medium uppercase tracking-[0.16em] text-primary">
-            <Layers className="h-3.5 w-3.5" />
-            The Coexistence Playbook
-          </p>
-          <h1 className="max-w-4xl text-3xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-            Keep Your Existing Clinic Software. Add a 24/7 Voice &amp; After-Hours Front Desk.
-          </h1>
-          <p className="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Mirai does not replace your EMR. We handle the 30%–40% of patient inquiries missed after
-            8 PM, on Sundays, and during OPD rushes—feeding booked patients straight to your team
-            through our{" "}
-            <Link
-              to="/"
-              className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
-            >
-              conversational doctor appointment booking
-            </Link>{" "}
-            platform.
-          </p>
+          <div className="space-y-4">
+            <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1 font-mono text-xs font-medium uppercase tracking-[0.16em] text-primary">
+              <Sparkles className="h-3.5 w-3.5" />
+              24/7 AI front desk for clinics
+            </p>
+            <h1 className="max-w-4xl text-3xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+              Turn missed clinic calls into{" "}
+              <span className="text-primary">booked appointments</span> — 24/7.
+            </h1>
+            <p className="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Clinics miss 30%–40% of patient calls during OPD rushes, after 8 PM, and on Sundays.
+              Mirai answers every one of them on phone and WhatsApp, captures the appointment
+              request, and sends it to your staff to confirm.
+            </p>
+          </div>
 
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Button asChild size="lg" className="min-h-11">
-              <a href="#pilot-request">Request Free 2-Week Pilot</a>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="min-h-11">
-              <a
-                href={PHONE_ASSISTANT_URL}
-                onClick={() =>
-                  trackDemoInteraction({ channel: "phone", sourcePage: "/integrations" })
-                }
-              >
-                <PhoneCall className="h-4 w-4" />
-                Call Live Demo ({PHONE_ASSISTANT_DISPLAY})
-              </a>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="min-h-11">
-              <a
-                href={WHATSAPP_ASSISTANT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  trackDemoInteraction({ channel: "whatsapp", sourcePage: "/integrations" })
-                }
-              >
-                <MessageCircle className="h-4 w-4" />
-                Try WhatsApp (&ldquo;TRY AURA&rdquo;)
+          <DemoButtons sourceSuffix="#hero" />
+
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            {[
+              "Same clinic number",
+              "Works with any EMR or register",
+              "Live in 24–48 hours",
+              "Free 2-week pilot",
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* ROI calculator — primary value proof */}
+        <div id="roi-calculator" className="-mt-6 scroll-mt-20">
+          <InteractiveRoiCalculator
+            eyebrow="Missed-call revenue calculator"
+            heading="How much revenue are missed calls costing your clinic?"
+            subtitle="Set your average consultation fee and how many missed calls Mirai could turn into appointments each month."
+          />
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
+            <p className="flex-1 text-sm text-foreground">
+              Want to see these numbers for your own clinic? We set Mirai up with your doctors,
+              timings, and fees — free for 2 weeks.
+            </p>
+            <Button asChild className="min-h-10">
+              <a href="#pilot-request">
+                Start free pilot
+                <ArrowRight className="h-4 w-4" />
               </a>
             </Button>
           </div>
-        </section>
+        </div>
 
-        {/* System of Engagement vs System of Record */}
-        <section aria-labelledby="architecture-heading" className="space-y-6">
+        {/* Outcomes */}
+        <section aria-labelledby="outcomes-heading" className="space-y-6">
           <div className="max-w-3xl space-y-2">
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
-              Core Coexistence Architecture
+              What changes for your clinic
+            </p>
+            <h2 id="outcomes-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Fewer missed patients. More confirmed appointments.
+            </h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {OUTCOMES.map(({ icon: Icon, title, body }) => (
+              <article
+                key={title}
+                className="rounded-2xl border border-border bg-card p-6 shadow-xs"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section aria-labelledby="how-heading" className="space-y-6">
+          <div className="max-w-3xl space-y-2">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
+              How it works
+            </p>
+            <h2 id="how-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              From missed call to booked appointment in three steps
+            </h2>
+          </div>
+          <ol className="grid gap-4 md:grid-cols-3">
+            {STEPS.map(({ icon: Icon, title, body }, index) => (
+              <li
+                key={title}
+                className="relative rounded-2xl border border-border bg-card p-6 shadow-xs"
+              >
+                <span className="absolute right-5 top-5 font-mono text-xs text-muted-foreground">
+                  0{index + 1}
+                </span>
+                <Icon className="h-6 w-6 text-primary" />
+                <h3 className="mt-4 text-base font-semibold leading-snug">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Try it live */}
+        <OmnichannelGrid />
+
+        {/* Works with what you already use */}
+        <section aria-labelledby="platforms-heading" className="space-y-6">
+          <div className="max-w-3xl space-y-2">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
+              Plugs into your existing setup
+            </p>
+            <h2
+              id="platforms-heading"
+              className="text-2xl font-semibold tracking-tight sm:text-3xl"
+            >
+              Works with whatever your clinic uses today
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              No new software to learn and no data to migrate. Whether you run on an EMR, a hospital
+              HMS, Excel, or a paper register, Mirai simply sits in front of your phone line and
+              hands booked requests to your team.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                icon: Database,
+                title: "Any clinic EMR or HMS",
+                body: "Your staff adds confirmed requests to your existing software in under 30 seconds.",
+              },
+              {
+                icon: FileSpreadsheet,
+                title: "Excel or paper register",
+                body: "Use Mirai's zero-install mobile staff portal as your request inbox.",
+              },
+              {
+                icon: Webhook,
+                title: "Custom systems",
+                body: "Push structured appointment requests into your own backend via webhooks.",
+              },
+            ].map(({ icon: Icon, title, body }) => (
+              <div
+                key={title}
+                className="flex gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs"
+              >
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            {PLATFORM_CARDS.map((card) => (
+              <article
+                key={card.to}
+                className="flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-primary/50"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 font-semibold">
+                      <Plug className="h-4 w-4 text-primary" />
+                      Mirai + {card.name}
+                    </h3>
+                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary">
+                      {card.badge}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {card.summary}
+                  </p>
+                </div>
+                <Link
+                  to={card.to}
+                  className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                >
+                  {card.cta}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Coexistence playbook — for visitors evaluating against their current EMR */}
+        <section aria-labelledby="architecture-heading" className="space-y-6">
+          <div className="max-w-3xl space-y-2">
+            <p className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.18em] text-primary">
+              <Layers className="h-3.5 w-3.5" />
+              Already using an EMR? The coexistence playbook
             </p>
             <h2
               id="architecture-heading"
               className="text-2xl font-semibold tracking-tight sm:text-3xl"
             >
-              System of Engagement vs. System of Record
+              System of Record vs. System of Engagement
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Modern clinics separate clinical documentation from 24/7 patient communication—zero
-              disruption for doctors, zero missed patients at the front desk.
+              Your EMR keeps clinical records inside the clinic. Mirai handles patient conversations
+              outside it — zero disruption for doctors, zero missed patients at the front desk.
+              Learn more about our{" "}
+              <Link
+                to="/"
+                className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+              >
+                conversational doctor appointment booking
+              </Link>{" "}
+              platform.
             </p>
           </div>
 
@@ -192,23 +430,17 @@ function IntegrationsHubPage() {
                   <h3 className="text-lg font-semibold">System of Record (Your EMR)</h3>
                 </div>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Your existing software (Eka Care, Practo Ray, HealthPlix, or custom HMS) stays 100%
-                untouched for clinical workflows and compliance:
-              </p>
               <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>Digital prescriptions, lab orders, and clinical case sheets</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>Patient billing, invoices, and ABDM / ABHA health records</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>In-clinic OPD queue management and confirmed doctor diary</span>
-                </li>
+                {[
+                  "Digital prescriptions, lab orders, and clinical case sheets",
+                  "Patient billing, invoices, and ABDM / ABHA health records",
+                  "In-clinic OPD queue management and confirmed doctor diary",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span>{item}</span>
+                  </li>
+                ))}
               </ul>
             </div>
 
@@ -224,119 +456,41 @@ function IntegrationsHubPage() {
                   <h3 className="text-lg font-semibold">System of Engagement (Mirai)</h3>
                 </div>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Mirai sits in front of missed calls and off-hours messages—capturing patients who
-                would otherwise dial the next clinic on Google:
-              </p>
               <ul className="mt-4 space-y-2 text-sm text-foreground">
-                <li className="flex items-start gap-2">
-                  <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>Instant 24/7 phone call answering on your existing clinic number</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>Two-way WhatsApp text chats, voice notes, and website chat widget</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>
-                    After-hours inquiry handling &amp; structured slot capture for staff
-                    confirmation
-                  </span>
-                </li>
+                {[
+                  { icon: PhoneCall, text: "24/7 call answering on your existing clinic number" },
+                  {
+                    icon: MessageCircle,
+                    text: "Two-way WhatsApp chats, voice notes, and website chat widget",
+                  },
+                  {
+                    icon: Stethoscope,
+                    text: "After-hours enquiry handling & structured slot capture for staff",
+                  },
+                  { icon: Clock3, text: "Conditional forwarding — answers only when staff can't" },
+                ].map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-start gap-2">
+                    <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span>{text}</span>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
         </section>
 
-        {/* Supported Integrations Grid */}
-        <section aria-labelledby="supported-integrations-heading" className="space-y-6">
-          <div className="max-w-3xl space-y-2">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
-              Supported Clinic Software
-            </p>
-            <h2
-              id="supported-integrations-heading"
-              className="text-2xl font-semibold tracking-tight sm:text-3xl"
-            >
-              Choose your clinic&apos;s coexistence playbook
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Explore step-by-step guides tailored to India&apos;s most widely used clinic EMRs and
-              practice management platforms.
-            </p>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            {INTEGRATION_CARDS.map((card) => (
-              <article
-                key={card.to}
-                className="flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-primary/50"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-2 text-lg font-semibold">
-                      <Plug className="h-4 w-4 text-primary" />
-                      Mirai + {card.name}
-                    </h3>
-                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                      {card.badge}
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {card.summary}
-                  </p>
-                </div>
-                <Link
-                  to={card.to}
-                  className="mt-5 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                >
-                  {card.cta}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </article>
-            ))}
-
-            {/* Custom / Standalone Card */}
-            <article className="flex min-w-0 flex-col justify-between rounded-2xl border border-dashed border-border bg-card/70 p-6 shadow-xs">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-lg font-semibold">
-                    <Webhook className="h-4 w-4 text-primary" />
-                    Custom EMR / Standalone Portal
-                  </h3>
-                  <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
-                    Webhooks &amp; Mobile Portal
-                  </span>
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  Using Excel, a physical appointment register, or an in-house hospital HMS? Run
-                  Mirai directly with our zero-install mobile staff portal—or connect custom
-                  webhooks to push structured appointment requests into your own backend.
-                </p>
-              </div>
-              <a
-                href="#pilot-request"
-                className="mt-5 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-              >
-                Request custom setup &amp; pilot
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </article>
-          </div>
-        </section>
-
-        <OmnichannelGrid />
-
-        <InteractiveRoiCalculator />
-
         <AeoFaqAccordion
-          heading="Clinic integration & coexistence FAQs"
-          subtitle="Clear answers on how Mirai works alongside existing Indian clinic EMR platforms."
+          heading="Frequently asked questions"
+          subtitle="How Mirai recovers missed calls, pays for itself, and fits alongside your existing setup."
           items={HUB_FAQS}
         />
 
-        <ContactRequestForm defaultSoftware="Eka Care" sourcePage="/integrations" />
+        <ContactRequestForm
+          defaultSoftware="None"
+          sourcePage="/integrations"
+          heading="Start recovering missed calls — free for 2 weeks"
+          subtitle="Share your clinic details. We configure Mirai with your timings, doctors, and fees — usually within 24 to 48 hours. Works with or without existing clinic software."
+        />
       </main>
       <PublicSiteFooter />
     </div>
