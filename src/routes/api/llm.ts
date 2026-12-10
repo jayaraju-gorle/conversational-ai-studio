@@ -117,24 +117,35 @@ export const Route = createFileRoute("/api/llm")({
             let inputTokens = 0;
             let outputTokens = 0;
             try {
-              for await (const ev of readSse(body)) {
+              type LlmSseEvent = {
+                type?: string;
+                delta?: string | { type?: string; text?: string; stop_reason?: string };
+                message?: string | { usage?: { input_tokens?: number; output_tokens?: number } };
+                response?: { usage?: { input_tokens?: number; output_tokens?: number }; error?: { message?: string } };
+                usage?: { output_tokens?: number; prompt_tokens?: number; completion_tokens?: number };
+                choices?: Array<{ delta?: { content?: string } }>;
+                error?: { message?: string };
+              };
+              for await (const ev of readSse<LlmSseEvent>(body)) {
                 if (kind === "responses") {
-                  if (ev.type === "response.output_text.delta" && ev.delta) send({ t: "d", v: ev.delta });
+                  if (ev.type === "response.output_text.delta" && typeof ev.delta === "string" && ev.delta) send({ t: "d", v: ev.delta });
                   else if (ev.type === "response.completed") {
                     const u = ev.response?.usage;
                     if (u) send({ t: "u", in: u.input_tokens ?? 0, out: u.output_tokens ?? 0 });
                   } else if (ev.type === "response.failed" || ev.type === "error") {
-                    send({ t: "e", error: ev.response?.error?.message ?? ev.error?.message ?? ev.message ?? "Model error" });
+                    const msg = typeof ev.message === "string" ? ev.message : undefined;
+                    send({ t: "e", error: ev.response?.error?.message ?? ev.error?.message ?? msg ?? "Model error" });
                   }
                 } else if (kind === "anthropic") {
                   if (ev.type === "message_start") {
-                    inputTokens = ev.message?.usage?.input_tokens ?? 0;
-                    outputTokens = ev.message?.usage?.output_tokens ?? 0;
-                  } else if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") {
+                    const usage = typeof ev.message === "object" ? ev.message?.usage : undefined;
+                    inputTokens = usage?.input_tokens ?? 0;
+                    outputTokens = usage?.output_tokens ?? 0;
+                  } else if (ev.type === "content_block_delta" && typeof ev.delta === "object" && ev.delta?.type === "text_delta") {
                     if (ev.delta.text) send({ t: "d", v: ev.delta.text });
                   } else if (ev.type === "message_delta") {
                     outputTokens = ev.usage?.output_tokens ?? outputTokens;
-                    if (ev.delta?.stop_reason === "refusal") {
+                    if (typeof ev.delta === "object" && ev.delta?.stop_reason === "refusal") {
                       send({ t: "e", error: "Anthropic declined this request." });
                       break;
                     }

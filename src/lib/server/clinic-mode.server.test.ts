@@ -4,6 +4,8 @@ import { PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clinic-demo";
 import {
   activeToolClinicSelection,
   clinicAppointmentTools,
+  listOnboardedClinics,
+  marketplaceClinicTools,
   matchMentionedClinic,
   phoneClinicTools,
   resolveTrial,
@@ -361,6 +363,182 @@ describe("clinicAppointmentTools", () => {
         clinic_id: "clinic-hanvi",
         patient_name: "Sita",
         doctor: "Dr. Hanvi Rao",
+      }),
+    );
+  });
+});
+
+describe("Marketplace mode vs dedicated clinic scope", () => {
+  const fullClinics = CLINICS.map((c) => ({
+    ...c,
+    phone: "+91 99596 39696",
+    emergency_phone: "108",
+    email: "",
+    address: c.id === "clinic-lotus" ? "Gachibowli, Hyderabad" : "Kondapur, Hyderabad",
+    map_url: "",
+    hours: [],
+    insurance: "",
+    notes: "",
+  }));
+
+  function mockDb(insert = vi.fn().mockResolvedValue({ error: null })) {
+    const clinicsApi = {
+      select: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: fullClinics, error: null }),
+      eq: vi.fn((col: string, val: string) => ({
+        maybeSingle: vi.fn().mockResolvedValue({
+          data:
+            fullClinics.find((c) =>
+              col === "id" ? c.id === val : c.test_code?.toUpperCase() === val.toUpperCase(),
+            ) ?? null,
+          error: null,
+        }),
+      })),
+    };
+    return {
+      from: vi.fn((table: string) => {
+        if (table === "clinics") return clinicsApi;
+        if (table === "clinic_appointment_requests") return { insert };
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        };
+      }),
+    } as unknown as Parameters<typeof resolveTrial>[0];
+  }
+
+  it("listOnboardedClinics lists real onboarded clinics, excludes Aura demo, and filters by specialty/area", async () => {
+    const db = mockDb();
+    const all = await listOnboardedClinics(db);
+    expect(all.total_onboarded).toBe(6);
+    expect(all.clinics.some((c) => c.clinic_id === PUBLIC_SAMPLE_BUSINESS_ID)).toBe(false);
+
+    const genericBrowse = await listOnboardedClinics(db, "show all available clinics");
+    expect(genericBrowse.clinics).toHaveLength(6);
+
+    const gachibowli = await listOnboardedClinics(db, "Gachibowli");
+    expect(gachibowli.clinics.map((c) => c.clinic_id)).toEqual(["clinic-lotus"]);
+
+    const dental = await listOnboardedClinics(db, "dental");
+    expect(dental.clinics.map((c) => c.clinic_id)).toEqual(
+      expect.arrayContaining(["clinic-hanvi", "clinic-best-smiles", "clinic-jk", "clinic-sun"]),
+    );
+    expect(dental.clinics.map((c) => c.clinic_id)).not.toContain("clinic-lotus");
+  });
+
+  it("resolves naturally mentioned clinics on common Website and WhatsApp channels", async () => {
+    const db = mockDb();
+    for (const channel of ["Website", "WhatsApp"] as const) {
+      const resolved = await resolveTrial(
+        db,
+        [msg("user", "Can I book an appointment at Sun Dental tomorrow?")],
+        channel,
+      );
+      expect(resolved.scoped).toBe(false);
+      expect(resolved.session?.id).toBe("clinic-sun");
+      expect(resolved.session?.name).toBe("Sun Dental");
+    }
+  });
+
+  it("strictly locks scopedClinicId on individual clinic pages, ignoring TRY, EXIT, and other clinic mentions", async () => {
+    const db = mockDb();
+    const tryOther = await resolveTrial(
+      db,
+      [msg("user", "TRY LOTUS")],
+      "Website",
+      undefined,
+      "HANVI",
+    );
+    expect(tryOther.scoped).toBe(true);
+    expect(tryOther.notice).toBeNull();
+    expect(tryOther.session?.id).toBe("clinic-hanvi");
+    expect(tryOther.session?.instructions).toContain("STRICT CLINIC SCOPE");
+    expect(tryOther.session?.instructions).not.toContain("type EXIT to go back to Mirai");
+
+    const exitAttempt = await resolveTrial(
+      db,
+      [msg("user", "EXIT")],
+      "Website",
+      undefined,
+      "HANVI",
+    );
+    expect(exitAttempt.scoped).toBe(true);
+    expect(exitAttempt.notice).toBeNull();
+    expect(exitAttempt.session?.id).toBe("clinic-hanvi");
+
+    const mentionOther = await resolveTrial(
+      db,
+      [msg("user", "Actually book me at Lotus Children's Clinic instead")],
+      "Website",
+      undefined,
+      "HANVI",
+    );
+    expect(mentionOther.scoped).toBe(true);
+    expect(mentionOther.session?.id).toBe("clinic-hanvi");
+  });
+
+  it("marketplaceClinicTools enforces Website phone capture, tags channel correctly, and books WhatsApp with fallback phone", async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const db = mockDb(insert);
+
+    const webTools = marketplaceClinicTools(db, {
+      channel: "Website",
+      activeClinicId: PUBLIC_SAMPLE_BUSINESS_ID,
+    });
+    const noPhone = await webTools.request_appointment.execute!(
+      { clinic_name: "Sun Dental", name: "Kiran", preferred_time: "Tomorrow 11 AM" },
+      { toolCallId: "tc-web-nophone", messages: [] } as never,
+    );
+    expect(noPhone).toMatchObject({ ok: false });
+    expect(insert).not.toHaveBeenCalled();
+
+    const webBooked = await webTools.request_appointment.execute!(
+      {
+        clinic_name: "Sun Dental",
+        name: "Kiran",
+        phone: "+91 9876543210",
+        preferred_time: "Tomorrow 11 AM",
+      },
+      { toolCallId: "tc-web-book", messages: [] } as never,
+    );
+    expect(webBooked).toEqual({
+      ok: true,
+      clinic_id: "clinic-sun",
+      clinic_name: "Sun Dental",
+    });
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clinic_id: "clinic-sun",
+        channel: "Browser",
+        patient_name: "Kiran",
+        phone: "+91 9876543210",
+        doctor: "Dr. Sujatha",
+      }),
+    );
+
+    insert.mockClear();
+    const waTools = marketplaceClinicTools(db, {
+      channel: "WhatsApp",
+      activeClinicId: PUBLIC_SAMPLE_BUSINESS_ID,
+      fallbackPhone: "919111222333",
+    });
+    const waBooked = await waTools.request_appointment.execute!(
+      { clinic_name: "Hanvi Dental", name: "Divya", preferred_time: "Tomorrow 5 PM" },
+      { toolCallId: "tc-wa-book", messages: [] } as never,
+    );
+    expect(waBooked).toEqual({
+      ok: true,
+      clinic_id: "clinic-hanvi",
+      clinic_name: "Hanvi's Kondapur Dental Hospital",
+    });
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clinic_id: "clinic-hanvi",
+        channel: "WhatsApp",
+        patient_name: "Divya",
+        phone: "919111222333",
+        doctor: "Dr. Sandeep",
       }),
     );
   });

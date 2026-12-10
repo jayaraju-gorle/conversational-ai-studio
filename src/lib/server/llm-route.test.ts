@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (options: unknown) => options }));
 vi.mock("@/lib/server/auth.server", async (original) => ({
@@ -13,7 +13,11 @@ const handler = (Route as unknown as { server: { handlers: { POST: (args: { requ
 function request(llmId: string) {
   return new Request("http://localhost/api/llm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ llmId, system: "Sample", messages: [{ role: "user", content: "Hello" }] }) });
 }
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => vi.stubEnv("LOVABLE_API_KEY", "test-lovable-key"));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("LLM provider routing", () => {
   it.each([

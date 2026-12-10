@@ -5,7 +5,12 @@ import { floTools } from "@/lib/server/flo.server";
 import { floLanguageModel, loadFloModel, logFloTurn } from "@/lib/server/flo-model.server";
 import { createLovableAiGatewayRunIdFetch } from "@/lib/server/run-id";
 import { PUBLIC_SAMPLE_BUSINESS_ID, publicTrialHistory } from "@/lib/public-clinic-demo";
-import { clinicAppointmentTools, resolveTrial } from "@/lib/server/clinic-mode.server";
+import {
+  clinicAppointmentTools,
+  MARKETPLACE_MULTI_CLINIC_RULES,
+  marketplaceClinicTools,
+  resolveTrial,
+} from "@/lib/server/clinic-mode.server";
 import {
   downloadWhatsAppAudio,
   transcribeWhatsAppAudio,
@@ -260,15 +265,24 @@ export async function routeMessage(
   return {};
 }
 
-async function generateReply(db: Db, conversationId: string, history: UIMessage[], phone: string) {
+async function generateReply(
+  db: Db,
+  conversationId: string,
+  history: UIMessage[],
+  phone: string,
+): Promise<{ text: string; toolParts: UIMessage["parts"] }> {
   const mode = await loadWhatsAppMode(db);
+  const pinnedClinicId =
+    mode.mode === "business" && mode.clinic_id && mode.clinic_id !== PUBLIC_SAMPLE_BUSINESS_ID
+      ? mode.clinic_id
+      : null;
   const trial = await resolveTrial(
     db,
     history,
     "WhatsApp",
     mode.mode === "business" ? mode.clinic_id : null,
   );
-  if (trial.notice) return trial.notice;
+  if (trial.notice) return { text: trial.notice, toolParts: [] };
   history = trial.history;
   const { lovable } = keys();
   const runIdFetch = createLovableAiGatewayRunIdFetch();
@@ -282,18 +296,21 @@ async function generateReply(db: Db, conversationId: string, history: UIMessage[
       loadRecentCallContext(db, phone),
       loadRecentWebContext(db, phone).catch(() => []),
     ]);
-    const result = streamText({
-      model,
-      instructions: trial.session
-        ? trial.session.instructions
-        : (await publicAssistantInstructions(db)) + WHATSAPP_INSTRUCTIONS,
-      messages: await convertToModelMessages([
-        ...callContext,
-        ...webContext,
-        ...history.slice(-HISTORY_LIMIT),
-      ]),
-      stopWhen: isStepCount(4),
-      tools: trial.session
+    const isMarketplace = !pinnedClinicId;
+    const baseInstructions = trial.session
+      ? trial.session.instructions
+      : (await publicAssistantInstructions(db)) + WHATSAPP_INSTRUCTIONS;
+    const activeTools = isMarketplace
+      ? {
+          save_lead: floTools(db, conversationId, "WhatsApp", phone).save_lead,
+          ...marketplaceClinicTools(db, {
+            channel: "WhatsApp",
+            activeClinicId: trial.session?.id ?? PUBLIC_SAMPLE_BUSINESS_ID,
+            fallbackPhone: phone,
+            defaultProfessional: trial.session?.defaultProfessional ?? "",
+          }),
+        }
+      : trial.session
         ? clinicAppointmentTools(
             db,
             trial.session.id,
@@ -301,7 +318,18 @@ async function generateReply(db: Db, conversationId: string, history: UIMessage[
             phone,
             trial.session.defaultProfessional ?? "",
           )
-        : floTools(db, conversationId, "WhatsApp", phone),
+        : floTools(db, conversationId, "WhatsApp", phone);
+    const result = streamText({
+      model,
+      instructions:
+        baseInstructions + (isMarketplace ? `\n\n${MARKETPLACE_MULTI_CLINIC_RULES}` : ""),
+      messages: await convertToModelMessages([
+        ...callContext,
+        ...webContext,
+        ...history.slice(-HISTORY_LIMIT),
+      ]),
+      stopWhen: isStepCount(isMarketplace ? 6 : 4),
+      tools: activeTools,
       providerOptions,
       onChunk: ({ chunk }) => {
         if (firstToken == null && chunk.type === "text-delta") firstToken = Date.now();
@@ -309,16 +337,31 @@ async function generateReply(db: Db, conversationId: string, history: UIMessage[
     });
     const text = (await result.text).trim();
     const usage = await result.totalUsage;
+    const steps = await result.steps;
+    const toolParts: UIMessage["parts"] = [];
+    for (const step of steps) {
+      for (const tr of step.toolResults ?? []) {
+        if (tr.toolName === "lookup_clinic" || tr.toolName === "request_appointment") {
+          toolParts.push({
+            type: `tool-${tr.toolName}`,
+            toolCallId: tr.toolCallId,
+            state: "output-available",
+            input: tr.input,
+            output: tr.output,
+          } as unknown as UIMessage["parts"][number]);
+        }
+      }
+    }
     await logFloTurn(db, {
       ...log,
       firstToken,
       input_tokens: usage.inputTokens,
       output_tokens: usage.outputTokens,
-      steps: (await result.steps).length,
+      steps: steps.length,
       ok: !!text,
       ...(text ? {} : { error: "Empty reply" }),
     });
-    return text;
+    return { text, toolParts };
   } catch (e) {
     await logFloTurn(db, {
       ...log,
@@ -444,9 +487,15 @@ async function replyTo(db: Db, msgId: string) {
         ];
     // Keep typing through model/tool work and sending, including first attempts and recovery.
     const sent = await withWhatsAppTyping(claimed.wa_message_id, async () => {
-      const text = routed.text ?? (await generateReply(db, convo.id, history, claimed.phone));
-      if (!text) return { ok: false as const, error: "Empty reply" };
-      return { ...(await sendWhatsAppText(claimed.phone, text)), text };
+      const generated = routed.text
+        ? { text: routed.text, toolParts: [] as UIMessage["parts"] }
+        : await generateReply(db, convo.id, history, claimed.phone);
+      if (!generated.text) return { ok: false as const, error: "Empty reply" };
+      return {
+        ...(await sendWhatsAppText(claimed.phone, generated.text)),
+        text: generated.text,
+        toolParts: generated.toolParts,
+      };
     });
     if (!sent.ok) {
       return await fail("failed", sent.error);
@@ -484,7 +533,11 @@ async function replyTo(db: Db, msgId: string) {
     if (stateErr) throw new Error(`reply completion failed: ${stateErr.message}`);
     const all = [
       ...history,
-      { id: `wa-out-${out?.id ?? sent.id}`, role: "assistant", parts: [{ type: "text", text }] },
+      {
+        id: `wa-out-${out?.id ?? sent.id}`,
+        role: "assistant",
+        parts: [...sent.toolParts, { type: "text", text }],
+      },
     ];
     const { error: historyErr } = await db
       .from("assistant_conversations")

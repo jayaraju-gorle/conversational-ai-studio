@@ -56,7 +56,7 @@ export async function upstreamError(res: Response, label: string) {
 }
 
 /** Minimal SSE reader: yields parsed JSON payloads of `data:` lines. */
-export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator<any> {
+export async function* readSse<T = Record<string, unknown>>(body: ReadableStream<Uint8Array>): AsyncGenerator<T> {
   const reader = body.getReader();
   const dec = new TextDecoder();
   let buf = "";
@@ -75,7 +75,7 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
         .join("\n");
       if (!data || data === "[DONE]") continue;
       try {
-        yield JSON.parse(data);
+        yield JSON.parse(data) as T;
       } catch {
         /* skip non-JSON */
       }

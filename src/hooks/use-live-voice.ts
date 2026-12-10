@@ -583,14 +583,13 @@ function createLiveVoice(options: LiveOptions) {
       });
       // Open WebSocket and fetch startPayload in parallel with WebRTC offer & ICE gathering
       // so the call connects seconds faster on desktop & mobile networks.
-      let readySdp: string | undefined;
-      let readyExtra: Record<string, unknown> | undefined;
+      const pendingStart: { sdp?: string; extra?: Record<string, unknown> } = {};
       let startSent = false;
       function maybeSendStart() {
-        if (startSent || !starting() || !readySdp || !readyExtra) return;
+        if (startSent || !starting() || !pendingStart.sdp || !pendingStart.extra) return;
         if (socket?.readyState !== WebSocket.OPEN) return;
         startSent = true;
-        send({ ...readyExtra, type: "app.start", sdp: readySdp });
+        send({ ...pendingStart.extra, type: "app.start", sdp: pendingStart.sdp });
       }
 
       socket = new WebSocket(options.url);
@@ -663,8 +662,8 @@ function createLiveVoice(options: LiveOptions) {
       if (!starting()) return;
       const sdp = connection.localDescription?.sdp;
       if (!sdp) throw new Error("Missing voice session offer");
-      readySdp = sdp;
-      readyExtra = extra;
+      pendingStart.sdp = sdp;
+      pendingStart.extra = extra;
       maybeSendStart();
     } catch (error) {
       fail(error instanceof Error ? error.message : "Microphone startup failed");

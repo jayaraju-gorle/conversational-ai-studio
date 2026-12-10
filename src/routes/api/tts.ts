@@ -80,7 +80,7 @@ export const Route = createFileRoute("/api/tts")({
               async start(controller) {
                 let done = false;
                 try {
-                  for await (const ev of readSse(body)) {
+                  for await (const ev of readSse<{ type?: string; audio?: string; error?: { message?: string } }>(body)) {
                     if (ev.type === "speech.audio.delta" && ev.audio) controller.enqueue(b64ToBytes(ev.audio));
                     else if (ev.type === "speech.audio.done") done = true;
                     else if (ev.type === "error" || String(ev.type ?? "").endsWith("error") || ev.error) {

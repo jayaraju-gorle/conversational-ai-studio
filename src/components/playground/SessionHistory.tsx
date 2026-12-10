@@ -7,6 +7,8 @@ import { TIMEZONES } from "@/lib/timezone";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+type StoredTurnMetrics = { v2vMs?: number; cost?: { total?: number } } | null | undefined;
+
 export function SessionHistory() {
   const { fmt: formatUsd } = useCurrency();
   const { format, zone, setZone, saving } = useTimezone();
@@ -31,7 +33,7 @@ export function SessionHistory() {
         {isError && <div className="rounded-lg border border-border px-3 py-6 text-center text-sm text-destructive">Couldn't load sessions. Please try again.</div>}
         {data?.length === 0 && <div className="rounded-lg border border-border px-3 py-6 text-center text-sm text-muted-foreground">No sessions yet.</div>}
         {data?.map(c => {
-          const metrics = (c.turns as { metrics: any }[]).map(t => t.metrics);
+          const metrics = (c.turns as { metrics: StoredTurnMetrics }[]).map(t => t.metrics);
           const latencies = metrics.map(m => m?.v2vMs).filter((v): v is number => typeof v === "number");
           const average = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : null;
           const cost = metrics.reduce((sum, m) => sum + (m?.cost?.total ?? 0), 0);
@@ -73,7 +75,7 @@ export function SessionHistory() {
             {isError && <tr><td colSpan={6} className="px-3 py-6 text-center text-destructive">Couldn't load sessions. Please try again.</td></tr>}
             {data?.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">No sessions yet.</td></tr>}
             {data?.map(c => {
-              const metrics = (c.turns as { metrics: any }[]).map(t => t.metrics);
+              const metrics = (c.turns as { metrics: StoredTurnMetrics }[]).map(t => t.metrics);
               const latencies = metrics.map(m => m?.v2vMs).filter((v): v is number => typeof v === "number");
               const average = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : null;
               const cost = metrics.reduce((sum, m) => sum + (m?.cost?.total ?? 0), 0);

@@ -136,4 +136,26 @@ describe("public voice isolation", () => {
     const secondRoles = receivedBatches[1]!.map((m) => m.role);
     expect(secondRoles).toEqual(["user", "assistant", "user", "assistant", "user", "assistant", "user"]);
   });
+
+  it("restricts clinic-scoped voice persona to that clinic and enables marketplace delegation on common voice", async () => {
+    mocks.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { messages: [] } }),
+    });
+
+    mocks.resolveTrial.mockResolvedValueOnce({ session: null, scoped: false });
+    const commonVoice = await createFloVoice("visitor_1234567890123456", "voice-market");
+    expect(commonVoice.persona).toContain("Discovering and looking up any onboarded clinic");
+    expect(commonVoice.persona).toContain("asks which clinics are available");
+
+    mocks.resolveTrial.mockResolvedValueOnce({
+      session: { name: "Hanvi's Kondapur Dental Hospital", instructions: "Hanvi verified facts" },
+      scoped: true,
+    });
+    const scopedVoice = await createFloVoice("visitor_1234567890123456", "voice-scoped", "hanvi");
+    expect(scopedVoice.persona).toContain("Stay strictly within Hanvi's Kondapur Dental Hospital");
+    expect(scopedVoice.persona).not.toContain("business switching");
+    expect(scopedVoice.persona).not.toContain("says TRY");
+  });
 });

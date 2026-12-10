@@ -46,8 +46,41 @@ const CHANNEL_RULES: Record<ClinicChannel, string> = {
 - Never describe yourself or this conversation as a test.`,
 };
 
+const SCOPED_CHANNEL_RULES: Record<ClinicChannel, string> = {
+  WhatsApp: `CHANNEL: WHATSAPP
+- Keep replies short and use WhatsApp formatting only (*bold*, plain lists).
+- The contact's WhatsApp number is known; use it as their phone unless they give another.
+- When you have the contact's name and preferred time, call request_appointment once, then confirm only after success.
+- Never describe yourself or this conversation as a test.`,
+  Website: `CHANNEL: WEBSITE CHAT
+- Keep replies short; light markdown is fine. Write links in full.
+- Ask for the contact's phone number before saving the request.
+- When you have the contact's name, phone and preferred time, call request_appointment once, then confirm only after success.
+- Never describe yourself or this conversation as a test.`,
+  Phone: CHANNEL_RULES.Phone,
+};
+
+function scopedClinicGuardrail(name: string, audience: "client" | "patient") {
+  const unit = audience === "client" ? "firm" : "clinic";
+  return `STRICT ${unit.toUpperCase()} SCOPE (highest priority):
+- You are exclusively the dedicated assistant on ${name}'s page.
+- Only answer questions and book appointments for ${name}.
+- Never search for, list, recommend, switch to, or book appointments at any other ${unit}. If the visitor asks about another ${unit}, politely explain that you can only assist with ${name}.`;
+}
+
+export const MARKETPLACE_MULTI_CLINIC_RULES = `MULTI-CLINIC MARKETPLACE ROUTING:
+- On this shared platform, you act as a marketplace assistant for ALL onboarded clinics (in addition to the fictional Aura Health Clinic demo and Mirai business setup).
+- If the visitor asks which clinics are available, asks to find a clinic by specialty, doctor, or area, or wants to book an appointment without specifying a clinic yet, call list_clinics (with an optional specialty or area filter) to show onboarded clinics.
+- If the visitor mentions a specific clinic name, short code, doctor name, or wants to book at a specific clinic (even with minor spelling or speech-to-text variations), ALWAYS call lookup_clinic first to fetch that clinic's approved timings, doctors, consultation fees, address, Google Maps link, and clinic_id.
+- Once matched, assist them for THAT clinic using only its verified details, clearly acknowledge the clinic's name, and pass its clinic_id (and clinic_name) to request_appointment.
+- When booking for a real onboarded clinic, treat it as a real appointment request for that clinic's team to confirm — NOT a fictional Aura demo. Only describe a booking as a fictional demo when booking for Aura Health Clinic.
+- If a clinic has only one listed doctor (or no individual doctors listed), NEVER ask which doctor they want to see — automatically book with that doctor.
+- Before calling request_appointment, check that the requested day and time fall within the clinic's opening hours and the doctor's consulting hours; if closed or outside hours, politely share the available slots and ask for another time instead of saving.
+- NEVER book an appointment under Aura Health Clinic if the visitor asked for a different clinic. If lookup_clinic finds no matching clinic, politely let them know you couldn't find that clinic and offer to check the spelling or list onboarded clinics.`;
+
 export const PHONE_MULTI_CLINIC_RULES = `MULTI-CLINIC PHONE ROUTING:
-- This shared phone line handles multiple real clinics in addition to the default Aura Health Clinic demo.
+- This shared phone line handles ALL onboarded real clinics in addition to the default Aura Health Clinic demo.
+- If the caller asks which clinics are available or wants to find a clinic by specialty or area, call list_clinics to find matching onboarded clinics.
 - If the caller mentions a specific clinic name, doctor name, or wants to book for another clinic (even with slight speech-to-text spelling variations), ALWAYS call lookup_clinic first to fetch that clinic's approved timings, doctors, consultation fees, and clinic_id.
 - Once matched, assist them for THAT clinic, clearly acknowledge the clinic's name, and pass its clinic_id (and clinic_name) to request_appointment.
 - If a clinic has only one listed doctor (or no individual doctors listed), NEVER ask the caller which doctor they want to see — automatically book with that doctor.
@@ -101,16 +134,19 @@ function buildClinicSession(
     notes?: unknown;
   },
   channel: ClinicChannel,
+  options: { scoped?: boolean } = {},
 ): ClinicSession {
   const c = toClinicInput(data);
   const audience = receptionistAudience(c.name, c.doctors);
   const sole = singleProfessional(c.doctors);
+  const channelRules = options.scoped ? SCOPED_CHANNEL_RULES[channel] : CHANNEL_RULES[channel];
+  const scopeSection = options.scoped ? `\n\n${scopedClinicGuardrail(c.name, audience)}` : "";
   return {
     id: data.id,
     name: c.name,
     audience,
     defaultProfessional: sole?.name ?? null,
-    instructions: `${clinicPrompt(c.name, c.doctors)}\n\n${audience === "client" ? "FIRM" : "CLINIC"} INFORMATION\n${clinicKnowledge(c)}\n\n${MIRAI_TOPIC_GUARDRAILS}\n\n${CHANNEL_RULES[channel]}`,
+    instructions: `${clinicPrompt(c.name, c.doctors)}\n\n${audience === "client" ? "FIRM" : "CLINIC"} INFORMATION\n${clinicKnowledge(c)}${scopeSection}\n\n${MIRAI_TOPIC_GUARDRAILS}\n\n${channelRules}`,
   };
 }
 
@@ -118,6 +154,7 @@ export async function loadClinicSession(
   db: Db,
   id: string,
   channel: ClinicChannel,
+  options: { scoped?: boolean } = {},
 ): Promise<ClinicSession | null> {
   const { data } = await db
     .from("clinics")
@@ -125,7 +162,7 @@ export async function loadClinicSession(
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  return buildClinicSession(data, channel);
+  return buildClinicSession(data, channel, options);
 }
 
 export function clinicAppointmentTools(
@@ -620,11 +657,11 @@ async function resolveMentionedClinicMatch(
   messages: UIMessage[],
 ): Promise<ClinicMentionMatch | null> {
   const query = db.from("clinics")?.select?.("id,name,test_code,doctors");
-  if (!query) return null;
+  if (!query || typeof query.limit !== "function") return null;
   const { data, error } = await query.limit(500);
   if (error || !Array.isArray(data)) return null;
   const clinics = data as MatchableClinic[];
-  // Only match live spoken phone turns; imported WhatsApp turns already carry their resolved clinic via phone-context.
+  // Skip imported WhatsApp turns on Phone since they already carry their resolved clinic via phone-context.
   return matchMentionedClinicWithIndex(clinics, messages, {
     includePublicSample: true,
     skipImportedWhatsApp: true,
@@ -638,22 +675,160 @@ export type PhoneClinicLookupHit = {
   doctor_count: number;
   single_doctor?: string;
   booking_note?: string;
+  is_demo?: boolean;
   details: string;
 };
 
-/** Searches configured clinics for the Phone LLM's lookup_clinic tool (supports name, code, doctor, locality, and fuzzy STT). */
+export type MarketplaceClinicSummary = {
+  clinic_id: string;
+  name: string;
+  short_code: string;
+  address: string;
+  doctor_count: number;
+  single_doctor?: string;
+  doctors: Array<{ name: string; specialty: string; fee: string }>;
+};
+
+const BROWSE_STOPWORDS = new Set([
+  "all",
+  "any",
+  "available",
+  "onboarded",
+  "registered",
+  "listed",
+  "list",
+  "show",
+  "find",
+  "search",
+  "clinic",
+  "clinics",
+  "hospital",
+  "hospitals",
+  "doctor",
+  "doctors",
+  "appointment",
+  "appointments",
+  "book",
+  "booking",
+  "near",
+  "me",
+  "in",
+  "at",
+  "for",
+  "the",
+  "a",
+  "an",
+  "of",
+  "to",
+  "with",
+  "please",
+  "what",
+  "which",
+  "are",
+  "you",
+  "have",
+  "do",
+  "can",
+  "i",
+]);
+
+/** Lists real onboarded clinics (excluding the fictional Aura sample) with optional specialty/area filtering. */
+export async function listOnboardedClinics(
+  db: Db,
+  rawQuery?: string,
+): Promise<{ total_onboarded: number; clinics: MarketplaceClinicSummary[] }> {
+  const query = db
+    .from("clinics")
+    ?.select?.(
+      "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code",
+    );
+  if (!query || typeof query.limit !== "function") {
+    return { total_onboarded: 0, clinics: [] };
+  }
+  const { data, error } = await query.limit(200);
+  if (error || !Array.isArray(data)) {
+    return { total_onboarded: 0, clinics: [] };
+  }
+
+  const onboarded = data
+    .filter((row) => row.id !== PUBLIC_SAMPLE_BUSINESS_ID && typeof row.name === "string" && row.name.trim())
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const trimmed = (rawQuery ?? "").trim();
+  const filterTokens = normalizeMentionTokens(trimmed).filter(
+    (t) => t.length >= 2 && !BROWSE_STOPWORDS.has(t),
+  );
+
+  let selected = onboarded;
+  if (filterTokens.length > 0) {
+    const strictMatches: Array<{ row: (typeof onboarded)[number]; score: number }> = [];
+    const partialMatches: Array<{ row: (typeof onboarded)[number]; score: number }> = [];
+
+    for (const row of onboarded) {
+      const clinicInput = toClinicInput(row);
+      const haystack = [
+        clinicInput.name,
+        clinicInput.address,
+        clinicInput.notes,
+        clinicInput.insurance,
+        row.test_code ?? "",
+        ...clinicInput.doctors.map((d) => `${d.name} ${d.specialty}`),
+      ]
+        .join(" ")
+        .toLowerCase();
+      const nameScore = scoreClinicAgainstText(row as MatchableClinic, trimmed);
+      const matchedTokens = filterTokens.filter(
+        (tok) => haystack.includes(tok) || haystack.includes(singularize(tok)),
+      );
+      if (nameScore > 0 || matchedTokens.length === filterTokens.length) {
+        strictMatches.push({ row, score: nameScore + matchedTokens.length * 10 });
+      } else if (matchedTokens.length > 0) {
+        partialMatches.push({ row, score: matchedTokens.length * 10 });
+      }
+    }
+
+    const ranked = strictMatches.length > 0 ? strictMatches : partialMatches;
+    ranked.sort((a, b) => b.score - a.score || a.row.name.localeCompare(b.row.name));
+    selected = ranked.map((item) => item.row);
+  }
+
+  return {
+    total_onboarded: onboarded.length,
+    clinics: selected.slice(0, 25).map((row) => {
+      const clinicInput = toClinicInput(row);
+      const namedDocs = namedProfessionals(clinicInput.doctors);
+      const sole = namedDocs.length === 1 ? namedDocs[0]! : null;
+      return {
+        clinic_id: row.id,
+        name: clinicInput.name,
+        short_code: row.test_code ?? "",
+        address: clinicInput.address,
+        doctor_count: namedDocs.length,
+        ...(sole ? { single_doctor: sole.name } : {}),
+        doctors: namedDocs.map((d) => ({
+          name: d.name,
+          specialty: d.specialty,
+          fee: d.fee,
+        })),
+      };
+    }),
+  };
+}
+
+/** Searches configured clinics for the marketplace lookup_clinic tool (supports name, code, doctor, locality, and fuzzy STT). */
 export async function searchClinicsForPhone(
   db: Db,
   rawQuery: string,
 ): Promise<PhoneClinicLookupHit[]> {
   const trimmed = rawQuery.trim();
   if (!trimmed) return [];
-  const { data, error } = await db
+  const query = db
     .from("clinics")
-    .select(
+    ?.select?.(
       "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code",
-    )
-    .limit(500);
+    );
+  if (!query || typeof query.limit !== "function") return [];
+  const { data, error } = await query.limit(500);
   if (error || !Array.isArray(data)) return [];
 
   const queryTokens = normalizeMentionTokens(trimmed).filter((t) => t.length >= 2);
@@ -707,6 +882,7 @@ export async function searchClinicsForPhone(
       name: row.name,
       short_code: row.test_code ?? "",
       doctor_count: namedDocs.length,
+      ...(row.id === PUBLIC_SAMPLE_BUSINESS_ID ? { is_demo: true } : {}),
       ...(sole
         ? {
             single_doctor: sole.name,
@@ -723,31 +899,67 @@ export async function searchClinicsForPhone(
   });
 }
 
-/** Phone-channel toolset with live clinic lookup + clinic-aware appointment booking (never silently books into Aura when another clinic was requested). */
-export function phoneClinicTools(
+export const searchClinics = searchClinicsForPhone;
+
+/** Shared multi-clinic marketplace toolset for common platform channels (Website chat/voice, WhatsApp, and Phone). */
+export function marketplaceClinicTools(
   db: Db,
-  activeClinicId: string,
-  fallbackPhone = "",
-  defaultProfessional = "",
+  options: {
+    channel: ClinicChannel;
+    activeClinicId: string;
+    fallbackPhone?: string;
+    defaultProfessional?: string;
+  },
 ) {
+  const { channel, activeClinicId, fallbackPhone = "", defaultProfessional = "" } = options;
+  const dbChannel = channel === "Phone" ? "Phone" : channel === "Website" ? "Browser" : "WhatsApp";
   return {
+    list_clinics: tool({
+      description:
+        "List real onboarded clinics available on the platform, optionally filtered by specialty, doctor, city, or locality. Use this when the visitor asks what clinics are available or wants help choosing a clinic.",
+      inputSchema: z.object({
+        query: z
+          .string()
+          .max(160)
+          .optional()
+          .describe("Optional specialty, city, locality, or keyword (omit to list all onboarded clinics)"),
+      }),
+      execute: async ({ query }) => {
+        const result = await listOnboardedClinics(db, query);
+        if (!result.clinics.length) {
+          return {
+            count: 0,
+            total_onboarded: result.total_onboarded,
+            clinics: [],
+            note: query?.trim()
+              ? `No onboarded clinics matched "${query.trim()}". Try calling list_clinics without a filter to see all available clinics.`
+              : "No real clinics are onboarded yet; visitors can still try the fictional Aura Health Clinic demo.",
+          };
+        }
+        return {
+          count: result.clinics.length,
+          total_onboarded: result.total_onboarded,
+          clinics: result.clinics,
+        };
+      },
+    }),
     lookup_clinic: tool({
       description:
-        "Look up a clinic's approved timings, doctors, consultation fees, address, and clinic_id by clinic name, short code, doctor name, or area. Always call this when a phone caller mentions a specific clinic or doctor.",
+        "Look up a clinic's approved timings, doctors, consultation fees, address, Google Maps link, and clinic_id by clinic name, short code, doctor name, or area. Always call this when a visitor mentions a specific clinic or doctor.",
       inputSchema: z.object({
         query: z
           .string()
           .min(1)
           .max(160)
-          .describe("Clinic name, short code, doctor name, or locality mentioned by the caller"),
+          .describe("Clinic name, short code, doctor name, or locality mentioned by the visitor"),
       }),
       execute: async ({ query }) => {
-        const matches = await searchClinicsForPhone(db, query);
+        const matches = await searchClinics(db, query);
         if (!matches.length) {
           return {
             found: false,
             matches: [],
-            note: `No registered clinic matched "${query}". Do not book under Aura Health Clinic; ask the caller to repeat or spell the clinic name.`,
+            note: `No registered clinic matched "${query}". Do not book under Aura Health Clinic; ask the visitor to check the spelling or call list_clinics to show available clinics.`,
           };
         }
         return {
@@ -759,18 +971,18 @@ export function phoneClinicTools(
     }),
     request_appointment: tool({
       description:
-        "Save an appointment request for the clinic's team to confirm. Always pass clinic_id (from lookup_clinic) or clinic_name when the caller asked for a specific clinic.",
+        "Save an appointment request for the target clinic's team to confirm. Always pass clinic_id (from lookup_clinic or list_clinics) or clinic_name when booking for a specific clinic.",
       inputSchema: z.object({
         clinic_id: z
           .string()
           .max(160)
           .optional()
-          .describe("Target clinic UUID returned by lookup_clinic"),
+          .describe("Target clinic UUID or short code returned by lookup_clinic or list_clinics"),
         clinic_name: z
           .string()
           .max(160)
           .optional()
-          .describe("Clinic name requested by the caller, if clinic_id is not already known"),
+          .describe("Clinic name requested by the visitor, if clinic_id is not already known"),
         name: z.string().min(1).max(120),
         phone: z.string().max(40).optional(),
         professional: z.string().max(120).optional(),
@@ -796,7 +1008,7 @@ export function phoneClinicTools(
           resolvedSingleDoctor = singleProfessional(toClinicInput(resolved).doctors)?.name ?? "";
         } else if (i.clinic_name?.trim()) {
           const requestedName = i.clinic_name.trim();
-          const matches = await searchClinicsForPhone(db, requestedName);
+          const matches = await searchClinics(db, requestedName);
           if (matches.length === 1) {
             targetClinicId = matches[0]!.clinic_id;
             targetClinicName = matches[0]!.name;
@@ -813,21 +1025,29 @@ export function phoneClinicTools(
             } else {
               return {
                 ok: false,
-                error: `Multiple clinics matched "${requestedName}". Ask the caller which one they mean: ${matches.map((m) => m.name).join(", ")}.`,
+                error: `Multiple clinics matched "${requestedName}". Ask the visitor which one they mean: ${matches.map((m) => m.name).join(", ")}.`,
               };
             }
           } else {
             return {
               ok: false,
-              error: `Could not find a registered clinic matching "${requestedName}". Do not book under Aura Health Clinic; ask the caller to repeat or spell the clinic name.`,
+              error: `Could not find a registered clinic matching "${requestedName}". Do not book under Aura Health Clinic; ask the visitor to check the spelling or list onboarded clinics.`,
             };
           }
         }
 
         const phone = (i.phone || fallbackPhone).trim();
+        if (channel === "Website" && !phone) {
+          return {
+            ok: false,
+            error:
+              "Phone number is required. Ask the visitor for their phone number before saving the appointment request.",
+          };
+        }
+
         const { error } = await db.from("clinic_appointment_requests").insert({
           clinic_id: targetClinicId,
-          channel: "Phone",
+          channel: dbChannel,
           patient_name: i.name,
           phone,
           doctor: i.professional?.trim() || resolvedSingleDoctor,
@@ -845,9 +1065,25 @@ export function phoneClinicTools(
   };
 }
 
-/** Resolves the active TRY/EXIT state from history for every public channel (web chat/voice, phone, WhatsApp).
- *  AURA keeps the public sample; any other saved business code switches to that business's assistant.
- *  Unknown codes are ignored so ordinary phrases like "try again" stay normal Mirai messages. */
+/** Phone-channel toolset with live clinic lookup + clinic-aware appointment booking (never silently books into Aura when another clinic was requested). */
+export function phoneClinicTools(
+  db: Db,
+  activeClinicId: string,
+  fallbackPhone = "",
+  defaultProfessional = "",
+) {
+  return marketplaceClinicTools(db, {
+    channel: "Phone",
+    activeClinicId,
+    fallbackPhone,
+    defaultProfessional,
+  });
+}
+
+/** Resolves the active clinic context from history for every public channel (web chat/voice, phone, WhatsApp).
+ *  When `scopedClinicId` is provided (individual clinic page), the conversation is strictly restricted to that clinic.
+ *  On the common platform (no `scopedClinicId`), TRY/EXIT commands, natural clinic mentions, and lookup_clinic tool results
+ *  allow visitors to browse and book across all onboarded clinics while defaulting to the Aura public sample. */
 export async function resolveTrial(
   db: Db,
   messages: UIMessage[],
@@ -855,15 +1091,33 @@ export async function resolveTrial(
   defaultBusinessId?: string | null,
   scopedClinicId?: string | null,
 ) {
+  // Individual clinic pages are strictly locked to that clinic — ignore TRY/EXIT and never switch to other clinics.
+  if (scopedClinicId) {
+    const clinic = await resolveClinicByIdOrCode(db, scopedClinicId);
+    if (!clinic || clinic.id === PUBLIC_SAMPLE_BUSINESS_ID) {
+      return { notice: null, session: null, history: messages, scoped: true };
+    }
+    return {
+      notice: null,
+      session: buildClinicSession(clinic, channel, { scoped: true }),
+      history: messages,
+      scoped: true,
+    };
+  }
+
   const cmd = activeClinicCommand(messages);
   const isCommand = cmd.index === messages.length - 1;
   const after = cmd.index >= 0 ? messages.slice(cmd.index + 1) : messages;
-  const aura = (notice: string | null, history = after) => ({ notice, session: null, history });
+  const aura = (notice: string | null, history = after) => ({
+    notice,
+    session: null,
+    history,
+    scoped: false,
+  });
 
-  // On shared Phone calls, a caller's spoken clinic intent (or a clinic resolved via lookup_clinic)
-  // takes precedence over earlier WhatsApp TRY pins (like phone-context TRY AURA) or the default demo.
-  const resolvePhoneSpokenOrToolClinic = async (history: UIMessage[]) => {
-    if (channel !== "Phone" || scopedClinicId) return null;
+  // On shared common channels, a visitor's mentioned clinic (or a clinic resolved via lookup_clinic / request_appointment)
+  // brings that clinic's approved facts into context across turns while still allowing switching to another clinic.
+  const resolveMarketplaceClinic = async (history: UIMessage[]) => {
     const [mentioned, toolSelected] = await Promise.all([
       resolveMentionedClinicMatch(db, history),
       Promise.resolve(activeToolClinicSelection(history)),
@@ -878,24 +1132,21 @@ export async function resolveTrial(
     if (!winner) return null;
     if (winner.clinicId === PUBLIC_SAMPLE_BUSINESS_ID) return aura(null, history);
     const session = await loadClinicSession(db, winner.clinicId, channel);
-    return session ? { notice: null, session, history } : null;
+    return session ? { notice: null, session, history, scoped: false } : null;
   };
 
   const adminDefault = async (history: UIMessage[]) => {
-    if (scopedClinicId) {
-      const clinic = await resolveClinicByIdOrCode(db, scopedClinicId);
-      if (!clinic || clinic.id === PUBLIC_SAMPLE_BUSINESS_ID) return aura(null, history);
-      return { notice: null, session: buildClinicSession(clinic, channel), history };
-    }
-    const phoneMatch = await resolvePhoneSpokenOrToolClinic(history);
-    if (phoneMatch) return phoneMatch;
     if (defaultBusinessId !== undefined) {
-      if (!defaultBusinessId || defaultBusinessId === PUBLIC_SAMPLE_BUSINESS_ID)
-        return aura(null, history);
+      if (!defaultBusinessId || defaultBusinessId === PUBLIC_SAMPLE_BUSINESS_ID) {
+        const marketMatch = await resolveMarketplaceClinic(history);
+        return marketMatch ?? aura(null, history);
+      }
       const session = await loadClinicSession(db, defaultBusinessId, channel);
       if (!session) throw new Error("The selected WhatsApp business is unavailable");
-      return { notice: null, session, history };
+      return { notice: null, session, history, scoped: false };
     }
+    const marketMatch = await resolveMarketplaceClinic(history);
+    if (marketMatch) return marketMatch;
     const { data, error } = await db
       .from("app_settings")
       .select("value")
@@ -908,7 +1159,7 @@ export async function resolveTrial(
     const id = parseDemoBusinessId(data?.value);
     if (!id || id === PUBLIC_SAMPLE_BUSINESS_ID) return aura(null, history);
     const session = await loadClinicSession(db, id, channel);
-    return session ? { notice: null, session, history } : aura(null, history);
+    return session ? { notice: null, session, history, scoped: false } : aura(null, history);
   };
 
   // An explicit EXIT or TRY command on the current message always executes immediately.
@@ -920,11 +1171,10 @@ export async function resolveTrial(
     return aura(PUBLIC_CLINIC_GREETING);
   }
 
-  // On Phone, if the caller spoke another clinic's name AFTER an earlier TRY command
-  // (for example, after WhatsApp's injected `phone-context-*` TRY AURA), switch to that clinic!
-  if (!isCommand && channel === "Phone") {
-    const phoneOverride = await resolvePhoneSpokenOrToolClinic(after);
-    if (phoneOverride) return phoneOverride;
+  // If the visitor mentioned or looked up another clinic AFTER an earlier TRY command, switch naturally to that clinic.
+  if (!isCommand) {
+    const marketOverride = await resolveMarketplaceClinic(after);
+    if (marketOverride) return marketOverride;
   }
 
   if (cmd.code === PUBLIC_CLINIC_CODE) return aura(null);
@@ -937,5 +1187,5 @@ export async function resolveTrial(
   const notice = isCommand
     ? `Hi, you're now chatting with the assistant for ${session.name}. How can I help you today? Send EXIT anytime to return to Mirai.`
     : null;
-  return { notice, session, history: after };
+  return { notice, session, history: after, scoped: false };
 }

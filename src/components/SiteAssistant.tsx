@@ -46,10 +46,20 @@ import {
 import { startedOnEarlierDay } from "@/lib/web-conversations";
 
 const KEY = "flo-visitor-id";
-const SUGGESTIONS = [
+const MARKETPLACE_SUGGESTIONS = [
+  "Which clinics can I book?",
+  "Book an appointment",
   "How can Mirai help my business?",
-  "What can your assistant handle?",
-  "I’d like Mirai for my business",
+];
+const SCOPED_CLINIC_SUGGESTIONS = [
+  "What are your opening hours?",
+  "Doctors & consultation fees",
+  "Book an appointment",
+];
+const ACTIVE_CLINIC_SUGGESTIONS = [
+  "What are your opening hours?",
+  "Book an appointment",
+  "Show other onboarded clinics",
 ];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -164,8 +174,20 @@ function RestartConversation({
   );
 }
 
-export function EmbeddedClinicAssistant({ className }: { className?: string }) {
-  const { id, initial, demoBusiness, busy, setBusy, restart } = useFloSession(true);
+export function EmbeddedClinicAssistant({
+  className,
+  clinicId,
+}: {
+  className?: string;
+  clinicId?: string | undefined;
+}) {
+  const clinicUuid = clinicId && UUID_RE.test(clinicId) ? clinicId : undefined;
+  const shortCode = clinicId && !UUID_RE.test(clinicId) ? clinicId.toUpperCase() : undefined;
+  const { id, initial, demoBusiness, busy, setBusy, restart } = useFloSession(
+    true,
+    clinicId,
+    clinicUuid,
+  );
   return (
     <section
       className={cn("flex h-dvh min-h-0 flex-col bg-card text-card-foreground", className)}
@@ -174,15 +196,17 @@ export function EmbeddedClinicAssistant({ className }: { className?: string }) {
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Logo className="h-6 w-6 shrink-0" />
         <p className="min-w-0 flex-1 text-sm font-medium leading-snug">
-          Mirai · 24/7 Assistant{demoBusiness ? ` (${demoBusiness})` : ""}
+          Mirai · 24/7 Assistant{demoBusiness ? ` (${demoBusiness})` : " · All Clinics"}
         </p>
         <RestartConversation disabled={busy || !initial} onRestart={restart} />
       </header>
       <div className="flex min-h-0 flex-1 flex-col">
         {id && initial ? (
           <ChatBody
-            key={id}
+            key={`${clinicId ?? "default"}:${id}`}
             visitorId={id}
+            clinicId={clinicId}
+            shortCode={shortCode}
             initial={initial}
             demoBusiness={demoBusiness}
             onBusyChange={setBusy}
@@ -255,7 +279,7 @@ export function SiteAssistant() {
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold">Mirai · 24/7 assistant</div>
               <div className="text-xs text-muted-foreground">
-                {demoBusiness ?? "Phone · WhatsApp · Web · AI Assistants"}
+                {demoBusiness ?? "All onboarded clinics · Phone · WhatsApp · Web"}
               </div>
             </div>
             <RestartConversation disabled={busy || !initial} onRestart={restart} />
@@ -387,13 +411,11 @@ function ChatBody({
             <div className="space-y-3 text-sm">
               <p className="text-muted-foreground">{webAssistantGreeting(demoBusiness)}</p>
               <div className="flex flex-wrap gap-2">
-                {(demoBusiness
-                  ? [
-                      "What are your opening hours?",
-                      "Try an appointment request",
-                      "I’d like Mirai for my business",
-                    ]
-                  : SUGGESTIONS
+                {(clinicId
+                  ? SCOPED_CLINIC_SUGGESTIONS
+                  : demoBusiness
+                    ? ACTIVE_CLINIC_SUGGESTIONS
+                    : MARKETPLACE_SUGGESTIONS
                 ).map((s) => (
                   <Button
                     key={s}
@@ -478,7 +500,13 @@ function ChatBody({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={
-                demoBusiness ? `Ask Mirai about ${demoBusiness}…` : "Ask Mirai about your business…"
+                clinicId
+                  ? demoBusiness
+                    ? `Ask about ${demoBusiness}…`
+                    : "Ask about this clinic…"
+                  : demoBusiness
+                    ? `Ask Mirai about ${demoBusiness} or another clinic…`
+                    : "Ask about any clinic or book an appointment…"
               }
               maxLength={2000}
               disabled={voiceActive}
