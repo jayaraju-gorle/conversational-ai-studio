@@ -3,6 +3,9 @@ import { EmbeddedClinicAssistant } from "@/components/SiteAssistant";
 
 export const Route = createFileRoute("/embed/assistant")({
   staticData: { sitemap: false },
+  validateSearch: (search: Record<string, unknown>) => ({
+    clinicId: typeof search["clinicId"] === "string" ? search["clinicId"].trim() || undefined : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Mirai · 24/7 Clinic Assistant" },
@@ -18,5 +21,6 @@ export const Route = createFileRoute("/embed/assistant")({
 });
 
 function EmbedAssistantPage() {
-  return <EmbeddedClinicAssistant />;
+  const { clinicId } = Route.useSearch();
+  return <EmbeddedClinicAssistant clinicId={clinicId} />;
 }

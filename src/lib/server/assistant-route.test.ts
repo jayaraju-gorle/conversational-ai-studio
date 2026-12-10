@@ -150,7 +150,12 @@ describe("visitor contact updates", () => {
     });
     const call = mocks.stream.mock.calls[0];
     if (!call) throw new Error("Assistant stream was not started");
-    expect(Object.keys(call[0].tools)).toEqual(["save_lead", "request_appointment"]);
+    expect(Object.keys(call[0].tools)).toEqual([
+      "save_lead",
+      "list_clinics",
+      "lookup_clinic",
+      "request_appointment",
+    ]);
     const execute = call[0].tools.save_lead.execute;
     const result = await execute({
       name: "Ram",
@@ -166,7 +171,130 @@ describe("visitor contact updates", () => {
     expect(chain.insert).not.toHaveBeenCalled();
   });
 
-  it("scopes GET and POST assistant requests to a dedicated clinicId", async () => {
+  it("allows common platform website chat to discover and book for any onboarded clinic", async () => {
+    vi.stubEnv("LOVABLE_API_KEY", "test-key");
+    const hanviId = "11111111-1111-4111-8111-111111111111";
+    const lotusId = "22222222-2222-4222-8222-222222222222";
+    const clinicRows = [
+      {
+        id: "ddba5e0f-a003-4d8b-9af6-339712f5564e",
+        name: "Aura Health Clinic",
+        test_code: "AURA",
+        address: "Green Park, Hyderabad",
+        hours: [],
+        doctors: [{ name: "Dr. Anika Rao", specialty: "General Physician", days: "Mon-Sat", fee: "₹600" }],
+      },
+      {
+        id: hanviId,
+        name: "Hanvi's Kondapur Dental Hospital",
+        test_code: "HANVI",
+        address: "Kondapur, Hyderabad",
+        hours: [],
+        doctors: [{ name: "Dr. Hanvi", specialty: "Dentistry", days: "Mon-Sun", fee: "₹500" }],
+      },
+      {
+        id: lotusId,
+        name: "Lotus Children's Clinic",
+        test_code: "LOTUS",
+        address: "Gachibowli, Hyderabad",
+        hours: [],
+        doctors: [{ name: "Dr. Priya", specialty: "Pediatrics", days: "Mon-Sat", fee: "₹700" }],
+      },
+    ];
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    mocks.from.mockImplementation((table: string) => {
+      if (table === "assistant_conversations") {
+        return {
+          upsert: vi.fn().mockReturnThis(),
+          select: vi.fn().mockReturnThis(),
+          single: vi.fn(async () => ({ data: { id: "common-convo" }, error: null })),
+        };
+      }
+      if (table === "clinics") {
+        return {
+          select: vi.fn().mockReturnValue({
+            limit: vi.fn(async () => ({ data: clinicRows, error: null })),
+            eq: vi.fn((col: string, val: string) => ({
+              maybeSingle: vi.fn(async () => ({
+                data:
+                  clinicRows.find((c) =>
+                    col === "id" ? c.id === val : c.test_code.toUpperCase() === val.toUpperCase(),
+                  ) ?? null,
+                error: null,
+              })),
+            })),
+          }),
+        };
+      }
+      if (table === "clinic_appointment_requests") return { insert };
+      return {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn(async () => ({ data: null, error: null })),
+      };
+    });
+    mocks.stream.mockReturnValue({ toUIMessageStreamResponse: () => new Response("ok") });
+
+    await handleAssistantPost({
+      request: new Request("http://localhost/api/public/assistant", {
+        method: "POST",
+        body: JSON.stringify({
+          visitorId: "visitor_secret_123456",
+          messages: [{ id: "m1", role: "user", parts: [{ type: "text", text: "Which clinics can I book?" }] }],
+        }),
+      }),
+    });
+
+    const call = mocks.stream.mock.calls[0];
+    if (!call) throw new Error("Assistant stream was not started");
+    expect(call[0].instructions).toContain("MULTI-CLINIC MARKETPLACE ROUTING");
+    expect(Object.keys(call[0].tools)).toEqual([
+      "save_lead",
+      "list_clinics",
+      "lookup_clinic",
+      "request_appointment",
+    ]);
+
+    const listed = await call[0].tools.list_clinics.execute({});
+    expect(listed.count).toBe(2);
+    expect(listed.clinics.map((c: { name: string }) => c.name)).toEqual([
+      "Hanvi's Kondapur Dental Hospital",
+      "Lotus Children's Clinic",
+    ]);
+
+    const missingPhone = await call[0].tools.request_appointment.execute({
+      clinic_id: lotusId,
+      name: "Meera",
+      preferred_time: "Tomorrow 5 PM",
+    });
+    expect(missingPhone).toMatchObject({ ok: false });
+    expect(insert).not.toHaveBeenCalled();
+
+    const booked = await call[0].tools.request_appointment.execute({
+      clinic_id: lotusId,
+      name: "Meera",
+      phone: "+91 9876543210",
+      preferred_time: "Tomorrow 5 PM",
+    });
+    expect(booked).toEqual({
+      ok: true,
+      clinic_id: lotusId,
+      clinic_name: "Lotus Children's Clinic",
+    });
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clinic_id: lotusId,
+        channel: "Browser",
+        patient_name: "Meera",
+        phone: "+91 9876543210",
+        doctor: "Dr. Priya",
+      }),
+    );
+  });
+
+  it("scopes GET and POST assistant requests to a dedicated clinicId and blocks switching via TRY/EXIT", async () => {
     vi.stubEnv("LOVABLE_API_KEY", "test-key");
     const clinicId = "11111111-1111-4111-8111-111111111111";
     const clinicRow = {
@@ -216,6 +344,7 @@ describe("visitor contact updates", () => {
           visitorId: "visitor_secret_123456",
           clinicId,
           messages: [
+            { id: "m0", role: "user", parts: [{ type: "text", text: "TRY LOTUS" }] },
             { id: "m1", role: "user", parts: [{ type: "text", text: "Book tomorrow 5pm" }] },
           ],
         }),
@@ -224,6 +353,10 @@ describe("visitor contact updates", () => {
 
     const call = mocks.stream.mock.calls[0];
     if (!call) throw new Error("Assistant stream was not started");
+    expect(mocks.notice).not.toHaveBeenCalled();
+    expect(call[0].instructions).toContain("STRICT CLINIC SCOPE");
+    expect(call[0].instructions).not.toContain("MULTI-CLINIC MARKETPLACE ROUTING");
+    expect(call[0].instructions).not.toContain("type EXIT to go back to Mirai");
     expect(Object.keys(call[0].tools)).toEqual(["request_appointment"]);
     const result = await call[0].tools.request_appointment.execute({
       name: "Arun",
