@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/stt")({
             if (!res.ok || !res.body) return upstreamError(res, "Transcription");
             let text = "";
             let done = false;
-            for await (const ev of readSse(res.body)) {
+            for await (const ev of readSse<{ type?: string; delta?: string; text?: string; message?: string; error?: { message?: string } }>(res.body)) {
               if (ev.type === "transcript.text.delta") text += ev.delta ?? "";
               else if (ev.type === "transcript.text.done") {
                 text = ev.text ?? text;
@@ -89,7 +89,9 @@ export const Route = createFileRoute("/api/stt")({
               signal: request.signal,
             });
             if (!res.ok) return upstreamError(res, "Transcription");
-            const j = (await res.json()) as any;
+            const j = (await res.json()) as {
+              results?: { channels?: Array<{ alternatives?: Array<{ transcript?: string }> }> };
+            };
             return json({ text: (j?.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? "").trim() });
           }
           if (m.provider === "sarvam") {

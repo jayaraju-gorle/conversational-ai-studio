@@ -9,6 +9,11 @@ import { TurnMetricLine } from "@/components/playground/MetricsStrip";
 import { Button } from "@/components/ui/button";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { useTimezone } from "@/hooks/use-timezone";
+import type { TurnMetrics } from "@/lib/pipeline";
+
+type StoredTurnMetrics = TurnMetrics & {
+  config?: { sttId: string; llmId: string; ttsId: string };
+};
 
 export const Route = createFileRoute("/_authenticated/history/$id")({
   staticData: { sitemap: false },
@@ -82,7 +87,7 @@ function SessionPage() {
       <div className={`mt-6 grid gap-6 ${agents.length > 1 ? "md:grid-cols-2" : ""}`}>
         {agents.map((a) => {
           const list = data.turns.filter((t) => t.agent === a);
-          const cfg = (list[0]?.metrics as any)?.config;
+          const cfg = (list[0]?.metrics as StoredTurnMetrics | null | undefined)?.config;
           return (
             <section key={a} className="min-w-0 break-words rounded-lg border border-border bg-card/50 p-4">
               <div className={`font-mono text-sm font-bold ${a === "A" ? "text-agent-a" : "text-agent-b"}`}>AGENT {a}</div>
@@ -96,7 +101,7 @@ function SessionPage() {
                   <div key={t.id} className="space-y-2">
                     <div className="ml-auto w-fit max-w-[85%] rounded-lg bg-secondary px-3 py-2 text-sm">{t.user_text}</div>
                     <p className="text-sm">{t.assistant_text}</p>
-                    <TurnMetricLine m={t.metrics as any} />
+                    <TurnMetricLine m={t.metrics as unknown as TurnMetrics} />
                   </div>
                 ))}
               </div>
