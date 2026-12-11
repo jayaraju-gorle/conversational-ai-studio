@@ -55,6 +55,9 @@ describe("App routing", () => {
       "<loc>https://conversationalaistudio.online/ai-assistants</loc><priority>0.8</priority>",
     );
     expect(xml).toContain(
+      "<loc>https://conversationalaistudio.online/roi-calculator</loc><priority>0.9</priority>",
+    );
+    expect(xml).toContain(
       "<loc>https://conversationalaistudio.online/integrations</loc><priority>0.9</priority>",
     );
     expect(xml).toContain(
@@ -87,7 +90,7 @@ describe("App routing", () => {
     expect(matches.some((match) => match.pathname === "/ai-assistants")).toBe(true);
   });
 
-  it.each(["/integrations", "/eka-care", "/practo-ray", "/healthplix"])(
+  it.each(["/roi-calculator", "/integrations", "/eka-care", "/practo-ray", "/healthplix"])(
     "loads the public coexistence page %s without auth",
     async (path) => {
       const matches = await loadAt(path);

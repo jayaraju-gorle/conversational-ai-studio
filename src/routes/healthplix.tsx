@@ -227,7 +227,10 @@ function HealthPlixCoexistencePage() {
           heading="Every channel covered outside your HealthPlix chamber"
         />
 
-        <InteractiveRoiCalculator heading="Calculate monthly revenue protected for your HealthPlix clinic" />
+        <InteractiveRoiCalculator
+          sourcePage="/healthplix"
+          heading="Calculate monthly revenue protected for your HealthPlix clinic"
+        />
 
         <AeoFaqAccordion heading="HealthPlix + Mirai coexistence FAQs" items={HEALTHPLIX_FAQS} />
 

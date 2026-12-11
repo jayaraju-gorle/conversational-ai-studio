@@ -8,7 +8,11 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
-export function PublicSiteHeader({ current }: { current?: "web-agent" | "integrations" }) {
+export function PublicSiteHeader({
+  current,
+}: {
+  current?: "web-agent" | "integrations" | "roi-calculator";
+}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
@@ -37,6 +41,14 @@ export function PublicSiteHeader({ current }: { current?: "web-agent" | "integra
         </Link>
         <nav aria-label="Primary" className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <Button asChild variant="ghost" size="sm" className="min-h-10 px-2.5 sm:px-3">
+            <Link
+              to="/roi-calculator"
+              aria-current={current === "roi-calculator" ? "page" : undefined}
+            >
+              ROI Calculator
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm" className="hidden min-h-10 px-2.5 sm:inline-flex sm:px-3">
             <Link
               to="/integrations"
               aria-current={current === "integrations" ? "page" : undefined}
@@ -88,6 +100,7 @@ export function PublicSiteHeader({ current }: { current?: "web-agent" | "integra
 }
 
 const FOOTER_LINKS = [
+  { to: "/roi-calculator", label: "Clinic Missed-Call ROI Calculator (INR)" },
   { to: "/clinics", label: "Clinics Discovery — browse onboarded clinics & book 24/7" },
   { to: "/integrations", label: "Clinic EMR integrations (Eka Care, Practo Ray & HealthPlix)" },
   { to: "/whatsapp-appointment-booking", label: "WhatsApp doctor appointment booking for clinics" },

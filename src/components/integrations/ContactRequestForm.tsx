@@ -17,11 +17,19 @@ export function ContactRequestForm({
   sourcePage = "/integrations",
   heading = "Start your free 2-week clinic pilot",
   subtitle = "Share your clinic details below. We configure Mirai with your timings, doctors, and fees alongside your existing clinic software — usually within 24 to 48 hours.",
+  roiSummary,
+  roiBannerText,
+  estimatedValueInr,
+  submitLabel = "Request Free 2-Week Pilot & Setup Guide",
 }: {
   defaultSoftware?: EmrOption;
   sourcePage?: string;
   heading?: string;
   subtitle?: string;
+  roiSummary?: string;
+  roiBannerText?: string;
+  estimatedValueInr?: number;
+  submitLabel?: string;
 }) {
   const uid = useId();
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
@@ -46,11 +54,17 @@ export function ContactRequestForm({
           currentSoftware,
           pilotStartDate: get("pilotStartDate"),
           sourcePage,
+          roiSummary: roiSummary ?? "",
           utmSummary,
           website: get("website"),
         },
       });
-      trackLeadConversion({ sourcePage, currentSoftware, cityArea });
+      trackLeadConversion({
+        sourcePage,
+        currentSoftware,
+        cityArea,
+        ...(estimatedValueInr !== undefined ? { estimatedValueInr } : {}),
+      });
       setStatus("done");
     } catch {
       setError(
@@ -72,6 +86,15 @@ export function ContactRequestForm({
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">{subtitle}</p>
       </div>
+
+      {roiBannerText && status !== "done" && (
+        <div
+          data-testid="pilot-roi-banner"
+          className="mt-4 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-foreground"
+        >
+          {roiBannerText}
+        </div>
+      )}
 
       {status === "done" ? (
         <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-5 text-sm text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
@@ -181,7 +204,7 @@ export function ContactRequestForm({
               loadingLabel="Submitting request…"
               className="min-h-11 w-full sm:w-auto"
             >
-              Request Free 2-Week Pilot &amp; Setup Guide
+              {submitLabel}
             </Button>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
