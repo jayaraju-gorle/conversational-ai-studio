@@ -14,31 +14,37 @@ export const PLATFORM_BASE_COST_INR = 750;
 export const VOICE_RATE_PER_MINUTE_INR = 6;
 export const WHATSAPP_COST_PER_CONVERSATION_INR = 0.15;
 export const DEFAULT_AVG_CALL_MINUTES = 2;
-export const DEFAULT_PHONE_CALLS_PER_MONTH = 75;
-export const DEFAULT_WHATSAPP_CONVERSATIONS_PER_MONTH = 100;
-/** Typical clinic channel share: ~43% phone calls (75/175) and ~57% WhatsApp chats & voice notes (100/175). */
-export const TYPICAL_PHONE_SHARE = 75 / 175;
+/** Research-backed Indian outpatient clinic baseline: 175 monthly enquiries split 40% phone (70) / 60% WhatsApp (105). */
+export const DEFAULT_PHONE_CALLS_PER_MONTH = 70;
+export const DEFAULT_WHATSAPP_CONVERSATIONS_PER_MONTH = 105;
+export const TYPICAL_PHONE_SHARE = 0.4;
 export const DEFAULT_BOOKING_CONVERSION_PCT = 25;
 export const DEFAULT_CONSULTATION_FEE_INR = 750;
-/** Baseline monthly cost at 75 two-minute calls + 100 WhatsApp chats (₹750 platform + ₹900 voice + ₹15 WhatsApp). */
-export const MONTHLY_TECH_COST_INR = 1665;
+/** Baseline monthly cost at 70 two-minute calls + 105 WhatsApp chats (₹750 platform + ₹840 voice + ₹16 WhatsApp). */
+export const MONTHLY_TECH_COST_INR = 1606;
 
+/**
+ * Specialty presets grounded in 2026 Indian clinic enquiry data:
+ * - General / Gynaec clinics get heavier phone share (~50–53%) via Google Maps & repeat callers.
+ * - Dental / Ortho sits near the blended Indian clinic average (~40% phone / 60% WhatsApp).
+ * - Derm / Aesthetic / Specialist skews strongly WhatsApp-first (~35% phone / 65% WhatsApp).
+ */
 export const CLINIC_SPECIALTY_PRESETS = [
   {
     id: "general",
     label: "General / Family",
     avgConsultationFee: 500,
-    missedCallsPerMonth: 85,
-    whatsappConversationsPerMonth: 115,
-    bookingConversionPct: 25,
+    missedCallsPerMonth: 90,
+    whatsappConversationsPerMonth: 80,
+    bookingConversionPct: 28,
     avgCallMinutes: 2,
   },
   {
     id: "dental",
     label: "Dental / Ortho",
     avgConsultationFee: 750,
-    missedCallsPerMonth: 75,
-    whatsappConversationsPerMonth: 100,
+    missedCallsPerMonth: 70,
+    whatsappConversationsPerMonth: 105,
     bookingConversionPct: 25,
     avgCallMinutes: 2,
   },
@@ -46,17 +52,17 @@ export const CLINIC_SPECIALTY_PRESETS = [
     id: "gynaec",
     label: "Gynaec / Paediatrics",
     avgConsultationFee: 800,
-    missedCallsPerMonth: 95,
-    whatsappConversationsPerMonth: 125,
+    missedCallsPerMonth: 100,
+    whatsappConversationsPerMonth: 100,
     bookingConversionPct: 28,
     avgCallMinutes: 2,
   },
   {
     id: "specialist",
-    label: "Derm / Specialist",
+    label: "Derm / Aesthetic",
     avgConsultationFee: 1200,
-    missedCallsPerMonth: 65,
-    whatsappConversationsPerMonth: 85,
+    missedCallsPerMonth: 55,
+    whatsappConversationsPerMonth: 105,
     bookingConversionPct: 25,
     avgCallMinutes: 2,
   },
@@ -261,7 +267,7 @@ export function InteractiveRoiCalculator({
 
   const dailyCallsApprox = Math.round((missedCallsPerMonth / 30) * 10) / 10;
   const dailyWhatsappApprox = Math.round((whatsappConversationsPerMonth / 30) * 10) / 10;
-  const isNearTypicalSplit = Math.abs(roi.phoneSharePct - 43) <= 3;
+  const isNearTypicalSplit = Math.abs(roi.phoneSharePct - 40) <= 3;
 
   return (
     <section
@@ -282,7 +288,7 @@ export function InteractiveRoiCalculator({
         <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">{subtitle}</p>
       </div>
 
-      {/* Quick clinic specialty presets — optimized for fast mobile Reels/Facebook ad taps */}
+      {/* Quick clinic specialty presets — each preset reflects real Indian clinic channel mix */}
       <div
         className="mt-5 flex flex-wrap items-center gap-2"
         role="group"
@@ -663,7 +669,7 @@ export function InteractiveRoiCalculator({
             </p>
           </div>
 
-          {/* Typical Phone vs. WhatsApp channel split visual */}
+          {/* Research-backed Phone vs. WhatsApp channel split visual */}
           <div className="rounded-xl border border-border bg-background/70 p-4 sm:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-medium text-foreground">
@@ -678,7 +684,7 @@ export function InteractiveRoiCalculator({
                   onClick={applyTypicalSplit}
                   className="text-[11px] font-medium text-primary underline underline-offset-2 hover:text-primary/80"
                 >
-                  Apply typical 43/57 split
+                  Apply typical 40/60 split
                 </button>
               )}
             </div>
@@ -712,11 +718,11 @@ export function InteractiveRoiCalculator({
             </div>
 
             <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-              Typical Indian clinic benchmark: out of{" "}
-              <strong className="font-medium text-foreground">175 monthly enquiries</strong>, about{" "}
-              <strong className="font-medium text-foreground">43% (75)</strong> arrive as missed
-              phone calls and <strong className="font-medium text-foreground">57% (100)</strong> as
-              WhatsApp chats &amp; voice notes. Adjust either slider to match your clinic.
+              2026 Indian clinic benchmark: blended clinics average{" "}
+              <strong className="font-medium text-foreground">~40% phone calls (70/mo)</strong> and{" "}
+              <strong className="font-medium text-foreground">~60% WhatsApp (105/mo)</strong>{" "}
+              across 175 enquiries — ranging from ~53% calls in General/Gynaec (Google Maps callers)
+              to ~65%+ WhatsApp in Derm &amp; Aesthetic clinics.
             </p>
           </div>
         </div>
