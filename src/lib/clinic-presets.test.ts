@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { stepError } from "./clinic";
-import { IVY_PRESET, IYASHI_PRESET, SSK_PRESET, HANVIS_PRESET } from "./clinic-presets";
+import {
+  AJS_PRESET,
+  HANVIS_PRESET,
+  IVY_PRESET,
+  IYASHI_PRESET,
+  SSK_PRESET,
+} from "./clinic-presets";
 
 describe("Ivy Women and Fertility Centre preset", () => {
   it("passes every wizard validation step", () => {
@@ -117,5 +123,25 @@ describe("HANVIS_PRESET", () => {
     expect(HANVIS_PRESET.hours.every((h) => h.open)).toBe(true);
     expect(HANVIS_PRESET.doctors).toHaveLength(1);
     expect(HANVIS_PRESET.doctors[0]?.fee).toBe("Ask clinic");
+  });
+});
+
+describe("AJS_PRESET", () => {
+  it("passes every wizard step validation", () => {
+    expect(stepError(0, AJS_PRESET)).toBeNull();
+    expect(stepError(1, AJS_PRESET)).toBeNull();
+    expect(stepError(2, AJS_PRESET)).toBeNull();
+  });
+
+  it("carries the verified contact details, Mon-Sat hours, and doctors", () => {
+    expect(AJS_PRESET.name).toBe("AJ's Woman & Child Clinic");
+    expect(AJS_PRESET.phone).toBe("+91 89198 68226");
+    expect(AJS_PRESET.email).toBe("jasminrath@gmail.com");
+    expect(AJS_PRESET.address).toContain("Loukya Heights");
+    expect(AJS_PRESET.hours).toHaveLength(7);
+    expect(AJS_PRESET.hours.find((h) => h.day === "Monday")?.open).toBe(true);
+    expect(AJS_PRESET.hours.find((h) => h.day === "Sunday")?.open).toBe(false);
+    expect(AJS_PRESET.doctors.map((d) => d.name)).toEqual(["Dr. Jasmin Rath", "Dr. Avash Pani"]);
+    expect(AJS_PRESET.doctors.every((d) => d.fee === "₹700")).toBe(true);
   });
 });

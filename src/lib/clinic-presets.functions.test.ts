@@ -9,8 +9,9 @@ describe("real clinic preset authorization", () => {
     await expect(handler({ context: { userId: "ordinary-user", supabase: { rpc } } })).rejects.toThrow("Only signed-in admins");
     expect(rpc).toHaveBeenCalledWith("has_role", { _user_id: "ordinary-user", _role: "admin" });
   });
-  it("keeps Ivy and Iyashi accessible to verified admins", async () => {
+  it("keeps real clinic presets accessible to verified admins", async () => {
     const presets = await handler({ context: { userId: "admin-user", supabase: { rpc: vi.fn().mockResolvedValue({ data: true }) } } });
+    expect(presets.map(p => p.label)).toContain("AJ's Woman & Child Clinic");
     expect(presets.map(p => p.label)).toContain("Ivy Women and Fertility Centre");
     expect(presets.map(p => p.label)).toContain("Iyashi Clinics");
   });

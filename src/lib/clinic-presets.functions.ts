@@ -9,9 +9,9 @@ export const getClinicPresets = createServerFn({ method: "POST" })
       _role: "admin",
     });
     if (error || !allowed) throw new Error("Only signed-in admins can access business presets.");
-    const { IVY_PRESET, IYASHI_PRESET, SSK_PRESET, HANVIS_PRESET } =
+    const { IVY_PRESET, IYASHI_PRESET, SSK_PRESET, HANVIS_PRESET, AJS_PRESET } =
       await import("@/lib/clinic-presets");
-    return [IVY_PRESET, IYASHI_PRESET, SSK_PRESET, HANVIS_PRESET].map((preset) => ({
+    return [AJS_PRESET, IVY_PRESET, IYASHI_PRESET, SSK_PRESET, HANVIS_PRESET].map((preset) => ({
       preset,
       label: preset.name,
     }));
