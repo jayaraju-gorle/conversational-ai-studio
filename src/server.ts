@@ -3,6 +3,11 @@ import { handleLiveRequest } from "./lib/live-relay.server";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import {
+  buildRobotsTxtResponse,
+  isProductionSeoHost,
+  withStagingNoIndex,
+} from "./lib/seo-host";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -79,6 +84,20 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const pathname = new URL(request.url).pathname;
+      if (pathname === "/robots.txt") {
+        return buildRobotsTxtResponse(request);
+      }
+      if (!isProductionSeoHost(request) && (pathname === "/sitemap.xml" || pathname === "/llms.txt")) {
+        return new Response("Not indexable on non-production host", {
+          status: 404,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "X-Robots-Tag": "noindex, nofollow, noarchive",
+            "Cache-Control": "no-store",
+            Vary: "Host",
+          },
+        });
+      }
       if (pathname === "/api/live") {
         attachWaitUntil(request, ctx);
         return handleLiveRequest(request);
@@ -93,17 +112,20 @@ export default {
         attachWaitUntil(request, ctx);
       }
       const handler = await getServerEntry();
-      const response = await normalizeCatastrophicSsrResponse(await handler.fetch(request, env, ctx));
+      let response = await normalizeCatastrophicSsrResponse(await handler.fetch(request, env, ctx));
       if (pathname === "/embed/assistant") {
-        return allowAssistantEmbed(response);
+        response = allowAssistantEmbed(response);
       }
-      return response;
+      return withStagingNoIndex(request, response);
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return withStagingNoIndex(
+        request,
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+      );
     }
   },
 };
