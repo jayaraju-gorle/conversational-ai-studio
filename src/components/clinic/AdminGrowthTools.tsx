@@ -177,9 +177,11 @@ export function PendingClaimsPanel({ items }: { items: PendingClaimItem[] }) {
             </Button>
           </div>
           <p className="text-muted-foreground">
-            {approvedHandover.emailSent
+            {approvedHandover.emailSent && approvedHandover.claimantEmail
               ? `Welcome email with portal links sent to ${approvedHandover.claimantEmail}.`
-              : `Email delivery not configured — share the admin portal link below directly with ${approvedHandover.claimantName}.`}{" "}
+              : !approvedHandover.claimantEmail
+                ? `No email provided — share the admin portal link below with ${approvedHandover.claimantName} via WhatsApp.`
+                : `Email delivery not configured — share the admin portal link below directly with ${approvedHandover.claimantName}.`}{" "}
             {approvedHandover.adminAccountAssigned
               ? "Existing studio account was also granted clinic admin access."
               : ""}
@@ -232,7 +234,8 @@ export function PendingClaimsPanel({ items }: { items: PendingClaimItem[] }) {
                 </div>
                 <p className="text-muted-foreground">
                   <strong className="text-foreground">{item.request.claimant_name}</strong> (
-                  {item.request.role}) · {item.request.email} · {item.request.phone}
+                  {item.request.role}) · {item.request.phone}
+                  {item.request.email ? ` · ${item.request.email}` : ""}
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   <span

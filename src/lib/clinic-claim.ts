@@ -20,6 +20,7 @@ export type ClinicClaimMeta = {
   status: ClaimStatus;
   pending?: ClinicClaimRequest | null;
   claimed_by_email?: string | null;
+  claimed_by_phone?: string | null;
   claimed_by_name?: string | null;
   claimed_at?: string | null;
   last_rejected_at?: string | null;
@@ -53,7 +54,7 @@ function parsePendingRequest(raw: unknown): ClinicClaimRequest | null {
   const claimantName = str(raw["claimant_name"]);
   const email = str(raw["email"]).toLowerCase();
   const phone = str(raw["phone"]);
-  if (!claimantName || !email) return null;
+  if (!claimantName || (!phone && !email)) return null;
   const reqType = raw["request_type"] === "update_or_remove" ? "update_or_remove" : "claim";
   return {
     id: str(raw["id"]) || "claim",
@@ -88,6 +89,7 @@ export function readClinicClaim(callSettings: unknown): ClinicClaimMeta {
     status,
     pending: status === "pending" ? pending : null,
     claimed_by_email: str(raw["claimed_by_email"]) || null,
+    claimed_by_phone: str(raw["claimed_by_phone"]) || null,
     claimed_by_name: str(raw["claimed_by_name"]) || null,
     claimed_at: str(raw["claimed_at"]) || null,
     last_rejected_at: str(raw["last_rejected_at"]) || null,

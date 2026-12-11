@@ -19,7 +19,15 @@ export const submitClinicClaimFn = createServerFn({ method: "POST" })
         clinicIdOrSlug: z.string().trim().min(1).max(160),
         claimantName: z.string().trim().min(2, "Please enter your name.").max(120),
         role: z.string().trim().min(1).max(80),
-        email: z.string().trim().email("Please enter a valid email address.").max(254),
+        email: z
+          .string()
+          .trim()
+          .max(254)
+          .refine(
+            (v) => v === "" || z.string().email().safeParse(v).success,
+            "Please enter a valid email address.",
+          )
+          .optional(),
         phone: z.string().trim().min(7, "Please enter a valid phone number.").max(40),
         note: z.string().trim().max(1000).optional(),
         requestType: z.enum(["claim", "update_or_remove"]).optional(),

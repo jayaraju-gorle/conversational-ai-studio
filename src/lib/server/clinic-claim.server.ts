@@ -60,7 +60,7 @@ export interface SubmitClinicClaimInput {
   clinicIdOrSlug: string;
   claimantName: string;
   role: string;
-  email: string;
+  email?: string | undefined;
   phone: string;
   note?: string | undefined;
   requestType?: "claim" | "update_or_remove" | undefined;
@@ -90,18 +90,21 @@ export async function submitClinicClaim(db: Db, input: SubmitClinicClaimInput) {
       : {};
   const websiteSource =
     (typeof cs["website_uri"] === "string" && cs["website_uri"]) || clinic.notes || "";
+  const normalizedEmail = (input.email ?? "").trim().toLowerCase();
 
   const pendingRequest: ClinicClaimRequest = {
     id: crypto.randomUUID(),
     claimant_name: input.claimantName.trim(),
     role: input.role.trim() || "Owner / Manager",
-    email: input.email.trim().toLowerCase(),
+    email: normalizedEmail,
     phone: input.phone.trim(),
     note: (input.note ?? "").trim(),
     request_type: requestType,
     submitted_at: new Date().toISOString(),
     phone_matches_listing: phoneMatchesClinicListing(input.phone, clinic.phone),
-    email_matches_website: emailMatchesClinicWebsite(input.email, websiteSource),
+    email_matches_website: normalizedEmail
+      ? emailMatchesClinicWebsite(normalizedEmail, websiteSource)
+      : false,
   };
 
   const nextClaim: ClinicClaimMeta = {
@@ -136,8 +139,8 @@ export async function submitClinicClaim(db: Db, input: SubmitClinicClaimInput) {
       <p style="font-size:14px"><strong>Clinic:</strong> ${esc(clinic.name)} (${esc(clinic.test_code ?? "")})</p>
       <table style="border-collapse:collapse;font-size:14px">
         <tr><td style="padding:4px 12px 4px 0;color:#666">Claimant</td><td>${esc(pendingRequest.claimant_name)} (${esc(pendingRequest.role)})</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#666">Email</td><td>${esc(pendingRequest.email)}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">Phone</td><td>${esc(pendingRequest.phone)}</td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#666">Email</td><td>${esc(pendingRequest.email || "Not provided")}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">Listed Phone</td><td>${esc(clinic.phone ?? "—")}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">Signals</td><td>${esc(verifyBadges)}</td></tr>
       </table>
@@ -183,7 +186,8 @@ export async function approveClinicClaim(
   const nextClaim: ClinicClaimMeta = {
     status: "claimed",
     pending: null,
-    claimed_by_email: pending.email,
+    claimed_by_email: pending.email || null,
+    claimed_by_phone: pending.phone || null,
     claimed_by_name: pending.claimant_name,
     claimed_at: new Date().toISOString(),
     last_rejected_at: currentClaim.last_rejected_at ?? null,
@@ -210,9 +214,9 @@ export async function approveClinicClaim(
     .eq("id", clinic.id);
   if (saveErr) throw new Error("Couldn't save claim approval.");
 
-  // Best-effort account assignment if the claimant already has an account on the studio.
+  // Best-effort account assignment if the claimant provided an email matching an existing studio account.
   let adminAccountAssigned = false;
-  if (params.assignAdminRpc) {
+  if (pending.email && params.assignAdminRpc) {
     adminAccountAssigned = await params.assignAdminRpc(pending.email).catch(() => false);
   }
 
@@ -227,10 +231,11 @@ export async function approveClinicClaim(
     siteOrigin: origin,
   });
 
-  const emailSent = await sendResendEmail({
-    to: pending.email,
-    subject: `Your clinic portal is ready — ${clinic.name}`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px">
+  const emailSent = pending.email
+    ? await sendResendEmail({
+        to: pending.email,
+        subject: `Your clinic portal is ready — ${clinic.name}`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:560px">
       <h2 style="margin:0 0 12px">Welcome! ${esc(clinic.name)} is now verified</h2>
       <p style="font-size:14px">Hi ${esc(pending.claimant_name)},</p>
       <p style="font-size:14px">Your claim for <strong>${esc(clinic.name)}</strong> has been approved. You can now manage incoming appointment requests and update your doctors, timings, consultation fees, and FAQs anytime:</p>
@@ -242,7 +247,8 @@ export async function approveClinicClaim(
       </ul>
       <p style="font-size:12px;color:#777">You can also sign up at <a href="${esc(`${origin}/auth`)}">${esc(`${origin}/auth`)}</a> with ${esc(pending.email)} to manage your business inside Conversational Flows Studio.</p>
     </div>`,
-  });
+      })
+    : false;
 
   return {
     ok: true as const,

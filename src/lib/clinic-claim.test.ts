@@ -36,6 +36,26 @@ describe("clinic-claim helpers", () => {
     const read = readClinicClaim(merged);
     expect(read.status).toBe("pending");
     expect(read.pending?.claimant_name).toBe("Dr. Meera");
+
+    const phoneOnly = mergeClinicClaim(existing, {
+      status: "pending",
+      pending: {
+        id: "req-2",
+        claimant_name: "Dr. Shrikant",
+        role: "Owner / Doctor",
+        email: "",
+        phone: "+91 96768 72791",
+        note: "",
+        request_type: "claim",
+        submitted_at: "2026-12-10T09:00:00Z",
+        phone_matches_listing: true,
+        email_matches_website: false,
+      },
+    });
+    const readPhoneOnly = readClinicClaim(phoneOnly);
+    expect(readPhoneOnly.status).toBe("pending");
+    expect(readPhoneOnly.pending?.phone).toBe("+91 96768 72791");
+    expect(readPhoneOnly.pending?.email).toBe("");
   });
 
   it("matches Indian/international clinic phones by normalized digits", () => {

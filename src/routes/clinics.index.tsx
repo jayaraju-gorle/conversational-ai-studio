@@ -163,7 +163,7 @@ function ClinicsDirectoryPage() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
-      <PublicSiteHeader current="clinics" />
+      <PublicSiteHeader />
 
       <main className="mx-auto max-w-6xl space-y-8 px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
         <section className="space-y-4">
