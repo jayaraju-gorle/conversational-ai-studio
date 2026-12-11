@@ -42,8 +42,8 @@ export function ClaimBusinessModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!claimantName.trim() || !email.trim() || !phone.trim()) {
-      toast.error("Please fill in your name, email, and phone number.");
+    if (!claimantName.trim() || !phone.trim()) {
+      toast.error("Please fill in your name and phone number.");
       return;
     }
     setSubmitting(true);
@@ -53,7 +53,7 @@ export function ClaimBusinessModal({
           clinicIdOrSlug,
           claimantName: claimantName.trim(),
           role: role.trim() || "Owner / Manager",
-          email: email.trim(),
+          email: email.trim() || undefined,
           phone: phone.trim(),
           note: note.trim() || undefined,
           requestType,
@@ -107,7 +107,7 @@ export function ClaimBusinessModal({
               </p>
               <p className="text-sm text-muted-foreground">
                 {requestType === "claim"
-                  ? `We'll verify your details for ${clinicName} and email your dedicated Clinic Admin Portal link once approved.`
+                  ? `We'll verify your details for ${clinicName} and share your dedicated Clinic Admin Portal link via WhatsApp${email.trim() ? " or email" : ""} once approved.`
                   : `Thank you. Our team will review your request for ${clinicName} promptly.`}
               </p>
             </div>
@@ -167,18 +167,6 @@ export function ClaimBusinessModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="claim-email">Work email</Label>
-                <Input
-                  id="claim-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="owner@yourclinic.com"
-                  maxLength={254}
-                />
-              </div>
-              <div className="space-y-1.5">
                 <Label htmlFor="claim-phone">Clinic phone / WhatsApp</Label>
                 <Input
                   id="claim-phone"
@@ -188,6 +176,17 @@ export function ClaimBusinessModal({
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder={clinicPhone || "+91 98765 43210"}
                   maxLength={40}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="claim-email">Work email (optional)</Label>
+                <Input
+                  id="claim-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="owner@yourclinic.com"
+                  maxLength={254}
                 />
               </div>
             </div>

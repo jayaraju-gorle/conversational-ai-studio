@@ -188,4 +188,57 @@ describe("clinic claim server workflow", () => {
     expect(savedClaim["pending"]).toBeNull();
     expect(savedClaim["last_rejection_reason"]).toBe("Unverified caller");
   });
+
+  it("submits and approves a phone-only claim without requiring work email", async () => {
+    vi.stubEnv("LOVABLE_API_KEY", "test-signing-secret");
+    const updatedPayloads: Array<Record<string, unknown>> = [];
+    const clinicRow: Record<string, unknown> = {
+      id: clinicId,
+      name: "Shrikant Ega",
+      phone: "+91 96768 72791",
+      test_code: "SHRIKANTEG",
+      portal_token: portalToken,
+      notes: "",
+      call_settings: { source: "auto_discovery", claim: { status: "unclaimed" } },
+    };
+
+    const db = {
+      from: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn(async () => ({ data: clinicRow, error: null })),
+        update: vi.fn((payload: Record<string, unknown>) => {
+          updatedPayloads.push(payload);
+          clinicRow["call_settings"] = payload["call_settings"];
+          return { eq: vi.fn(async () => ({ error: null })) };
+        }),
+      })),
+    } as unknown as Parameters<typeof submitClinicClaim>[0];
+
+    const submitRes = await submitClinicClaim(db, {
+      clinicIdOrSlug: clinicId,
+      claimantName: "Dr. Shrikant",
+      role: "Owner / Doctor",
+      phone: "+91 96768 72791",
+    });
+    expect(submitRes).toEqual({ ok: true, status: "pending", clinicName: "Shrikant Ega" });
+
+    const assignAdminRpc = vi.fn(async () => true);
+    const approveRes = await approveClinicClaim(db, {
+      clinicId,
+      siteOrigin: "https://conversationalaistudio.online",
+      assignAdminRpc,
+    });
+    expect(approveRes.ok).toBe(true);
+    expect(approveRes.claimantEmail).toBe("");
+    expect(approveRes.emailSent).toBe(false);
+    expect(approveRes.adminAccountAssigned).toBe(false);
+    expect(assignAdminRpc).not.toHaveBeenCalled();
+    expect(approveRes.whatsappHandoverUrl).toMatch(/^https:\/\/wa\.me\/919676872791\?text=/);
+    const finalClaim = (updatedPayloads[1]!["call_settings"] as { claim: Record<string, unknown> })
+      .claim;
+    expect(finalClaim["status"]).toBe("claimed");
+    expect(finalClaim["claimed_by_email"]).toBeNull();
+    expect(finalClaim["claimed_by_phone"]).toBe("+91 96768 72791");
+  });
 });

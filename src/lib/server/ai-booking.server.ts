@@ -1,6 +1,7 @@
 import { toClinicInput } from "@/lib/clinic";
 import { parseClinicNotes } from "@/lib/clinic-form-helpers";
 import type { ClinicRow } from "@/lib/clinic-store";
+import { isProductionSeoHost, PRODUCTION_ORIGIN } from "@/lib/seo-host";
 import { resolveClinicByIdOrCode } from "@/lib/server/clinic-mode.server";
 import {
   buildClinicSlug,
@@ -45,10 +46,13 @@ async function getAdminDb(): Promise<Db | null> {
 
 export function siteOrigin(request: Request): string {
   try {
+    if (!isProductionSeoHost(request)) {
+      return PRODUCTION_ORIGIN;
+    }
     const url = new URL(request.url);
     return url.origin;
   } catch {
-    return "https://conversationalaistudio.online";
+    return PRODUCTION_ORIGIN;
   }
 }
 
