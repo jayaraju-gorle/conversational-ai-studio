@@ -403,6 +403,68 @@ export const getClinicPublicInfo = createServerFn({ method: "POST" })
     };
   });
 
+export type PublicDirectoryClinic = {
+  id: string;
+  slug: string;
+  shortCode: string;
+  name: string;
+  address: string;
+  phone: string;
+  doctors: Array<{ name: string; specialty: string; fee: string }>;
+  claimStatus: "unclaimed" | "pending" | "claimed";
+  rating: number | null;
+  reviews: number | null;
+  createdAt: string;
+};
+
+export const listPublicDirectoryClinics = createServerFn({ method: "GET" }).handler(
+  async (): Promise<PublicDirectoryClinic[]> => {
+    if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return [];
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { buildClinicSlug } = await import("@/lib/ai-booking");
+    const { readClinicClaim } = await import("@/lib/clinic-claim");
+    const { namedProfessionals } = await import("@/lib/clinic");
+    const { data, error } = await db
+      .from("clinics")
+      .select("id,name,phone,address,doctors,test_code,call_settings,created_at")
+      .order("created_at", { ascending: false })
+      .limit(2000);
+    if (error || !data) return [];
+
+    return data
+      .filter((row) => row.id !== PUBLIC_SAMPLE_BUSINESS_ID && typeof row.name === "string" && row.name.trim())
+      .map((row) => {
+        const input = toClinicInput(row as unknown as ClinicRow);
+        const claim = readClinicClaim(row.call_settings);
+        const cs =
+          row.call_settings && typeof row.call_settings === "object" && !Array.isArray(row.call_settings)
+            ? (row.call_settings as Record<string, unknown>)
+            : {};
+        const rating = typeof cs["google_rating"] === "number" ? cs["google_rating"] : null;
+        const reviews = typeof cs["google_reviews"] === "number" ? cs["google_reviews"] : null;
+        const shortCode = row.test_code ?? "";
+        const slug = shortCode ? buildClinicSlug(input.name, shortCode) : row.id;
+        return {
+          id: row.id,
+          slug,
+          shortCode,
+          name: input.name,
+          address: input.address,
+          phone: input.phone,
+          doctors: namedProfessionals(input.doctors).map((d) => ({
+            name: d.name,
+            specialty: d.specialty,
+            fee: d.fee,
+          })),
+          claimStatus: claim.status,
+          rating,
+          reviews,
+          createdAt: row.created_at,
+        };
+      });
+  },
+);
+
 export const getAuraDemoPortal = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ code: z.string().min(1).max(40) }).parse(d))
   .handler(async ({ data }) => {
