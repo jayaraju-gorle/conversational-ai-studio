@@ -45,10 +45,12 @@ describe("clinic-discovery helpers", () => {
     expect(normalizeWhatsAppDigits("123")).toBeNull();
   });
 
-  it("extracts doctor names and fee hints from public website HTML", () => {
-    const html = `<html><body><h1>Welcome</h1><p>Consult Dr. Anika Rao and Dr. Rohan Mehta. Consultation fee ₹600.</p></body></html>`;
+  it("extracts doctor names, fee hints, email, and meta description from public website HTML", () => {
+    const html = `<html><head><meta name="description" content="Advanced Gynaecology, Pregnancy Care and Paediatrics in Kondapur, Hyderabad."></head><body><h1>Welcome</h1><p>Consult Dr. Anika Rao and Dr. Rohan Mehta. Consultation fee ₹600. Email: care@anika-clinic.in (ignore dev@example.com).</p></body></html>`;
     const hints = extractPublicWebsiteHints(html);
     expect(hints.feeHint).toBe("₹600");
+    expect(hints.email).toBe("care@anika-clinic.in");
+    expect(hints.metaDescription).toContain("Pregnancy Care");
     expect(hints.doctors.map((d) => d.name)).toEqual(["Dr. Anika Rao", "Dr. Rohan Mehta"]);
   });
 

@@ -172,3 +172,107 @@ export const runDiscoveryNowFn = createServerFn({ method: "POST" })
       siteOrigin: data.origin,
     });
   });
+
+const discoveredPlaceSchema = z.object({
+  id: z.string().min(1).max(200),
+  displayName: z.object({ text: z.string().optional() }).optional(),
+  formattedAddress: z.string().optional(),
+  nationalPhoneNumber: z.string().optional(),
+  internationalPhoneNumber: z.string().optional(),
+  websiteUri: z.string().optional(),
+  googleMapsUri: z.string().optional(),
+  rating: z.number().optional(),
+  userRatingCount: z.number().optional(),
+  primaryType: z.string().optional(),
+  types: z.array(z.string()).optional(),
+  primaryTypeDisplayName: z.object({ text: z.string().optional() }).optional(),
+  regularOpeningHours: z
+    .object({
+      periods: z
+        .array(
+          z.object({
+            open: z
+              .object({
+                day: z.number().optional(),
+                hour: z.number().optional(),
+                minute: z.number().optional(),
+              })
+              .optional(),
+            close: z
+              .object({
+                day: z.number().optional(),
+                hour: z.number().optional(),
+                minute: z.number().optional(),
+              })
+              .optional(),
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
+});
+
+export const searchClinicPlacesFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        query: z.string().trim().min(2, "Enter at least 2 characters to search.").max(200),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertSiteAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { searchClinicCandidatesByText } = await import("@/lib/server/clinic-discovery.server");
+    return searchClinicCandidatesByText(supabaseAdmin, { query: data.query });
+  });
+
+export const onboardClinicFromPlaceFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        place: discoveredPlaceSchema,
+        origin: z.string().trim().max(200).optional(),
+        overridePhone: z.string().trim().max(40).optional(),
+        overrideEmail: z.string().trim().max(254).optional(),
+        crm: z
+          .object({
+            stage: z.enum([
+              "new",
+              "contacted",
+              "demo_sent",
+              "pilot_live",
+              "paid",
+              "not_interested",
+            ]),
+            notes: z.array(
+              z.object({
+                id: z.string(),
+                text: z.string(),
+                created_at: z.string(),
+                source: z.enum(["typed", "voice"]).optional(),
+              }),
+            ),
+            contact_name: z.string().optional(),
+            last_contacted_at: z.string().optional(),
+            next_follow_up: z.string().optional(),
+          })
+          .optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertSiteAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { onboardClinicFromPlace } = await import("@/lib/server/clinic-discovery.server");
+    return onboardClinicFromPlace(supabaseAdmin, {
+      place: data.place as never,
+      ownerUserId: context.userId,
+      siteOrigin: data.origin,
+      overridePhone: data.overridePhone,
+      overrideEmail: data.overrideEmail,
+      crm: data.crm as never,
+    });
+  });

@@ -17,6 +17,7 @@ import {
   StickyNote,
   Trash2,
   Users,
+  Wand2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,6 +33,10 @@ import {
   extractPendingClaims,
   PendingClaimsPanel,
 } from "@/components/clinic/AdminGrowthTools";
+import {
+  OnDemandOnboardDialog,
+  type OnDemandOnboardTarget,
+} from "@/components/clinic/OnDemandOnboardDialog";
 import { AddProspectDialog } from "@/components/clinic/AddProspectDialog";
 import { FieldQuickCheckBar } from "@/components/clinic/FieldQuickCheckBar";
 import { ProspectTrackerImportDialog } from "@/components/clinic/ProspectTrackerImportDialog";
@@ -163,6 +168,8 @@ function Clinics() {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [notesTarget, setNotesTarget] = useState<NotesTarget | null>(null);
+  const [onboardOpen, setOnboardOpen] = useState(false);
+  const [onboardTarget, setOnboardTarget] = useState<OnDemandOnboardTarget | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["clinics"],
@@ -761,6 +768,19 @@ function Clinics() {
               onImport={handleImportTracker}
             />
             <AutoDiscoveryDialog />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9"
+              onClick={() => {
+                setOnboardTarget({ query: "" });
+                setOnboardOpen(true);
+              }}
+            >
+              <Wand2 className="h-4 w-4 text-primary" />
+              Quick Onboard
+            </Button>
             <ClinicBulkImportDialog
               userId={user.id}
               existingNames={new Set((data ?? []).map((c) => c.name.trim().toLowerCase()))}
@@ -1557,7 +1577,34 @@ function Clinics() {
                           <Mic className="h-3.5 w-3.5 shrink-0 text-primary" />
                           {lead.notes.length > 0 ? `Notes (${lead.notes.length})` : "Add note"}
                         </Button>
-                        <Button asChild size="sm" variant="secondary" className="h-9 w-full text-xs sm:ml-auto sm:h-8 sm:w-auto">
+                        {isAdmin && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-9 w-full text-xs sm:ml-auto sm:h-8 sm:w-auto"
+                            onClick={() => {
+                              const queryParts = [
+                                lead.business_name,
+                                lead.address || "Hyderabad",
+                              ]
+                                .filter(Boolean)
+                                .join(" ");
+                              setOnboardTarget({
+                                query: queryParts,
+                                title: lead.business_name,
+                                overridePhone: lead.phone || undefined,
+                                overrideEmail: lead.email || undefined,
+                                crm: leadCrm,
+                                manualProspectId: lead.source === "manual" ? lead.id : undefined,
+                              });
+                              setOnboardOpen(true);
+                            }}
+                          >
+                            <Wand2 className="h-3.5 w-3.5 shrink-0" />
+                            Auto-onboard
+                          </Button>
+                        )}
+                        <Button asChild size="sm" variant="secondary" className={cn("h-9 w-full text-xs sm:h-8 sm:w-auto", !isAdmin && "sm:ml-auto")}>
                           <Link
                             to="/clinics/new"
                             search={{
@@ -1568,7 +1615,7 @@ function Clinics() {
                             }}
                           >
                             <Plus className="h-3.5 w-3.5 shrink-0" />
-                            Add business info
+                            Manual form
                           </Link>
                         </Button>
                         {lead.source === "manual" && (
@@ -1606,6 +1653,26 @@ function Clinics() {
         onSave={handleSaveNotesDialog}
         onLogOutreach={handleLogOutreachFromDialog}
       />
+
+      {/* On-Demand Google Places Clinic Auto-Onboard Dialog */}
+      {isAdmin && (
+        <OnDemandOnboardDialog
+          open={onboardOpen}
+          onOpenChange={(open) => {
+            setOnboardOpen(open);
+            if (!open) setOnboardTarget(null);
+          }}
+          target={onboardTarget}
+          onOnboarded={(_res, manualProspectId) => {
+            if (!manualProspectId) return;
+            const current = manualProspectsQuery.data ?? [];
+            const next = current.filter((p) => p.id !== manualProspectId);
+            if (next.length !== current.length) {
+              manualProspectsMutation.mutate(next);
+            }
+          }}
+        />
+      )}
     </main>
   );
 }

@@ -153,39 +153,3 @@ export const HANVIS_PRESET: ClinicInput = {
   notes:
     "Hanvi's Kondapur Dental Hospital - Premier painless dentistry. Experience expert dental care specialised in anxiety-free treatments, cosmetic dentistry, aligners, braces, implants, kids dentistry, and digital dentistry. Your comfort is our priority. WhatsApp Business lists 11:00 AM - 8:00 PM daily (Google Maps / clinic board notes 10:00 AM opening — confirm exact doctor names, consultation fee, and opening time with the clinic).",
 };
-
-export const AJS_PRESET_LABEL = "AJ's Woman & Child Clinic";
-
-export const AJS_PRESET: ClinicInput = {
-  name: AJS_PRESET_LABEL,
-  phone: "+91 89198 68226",
-  emergency_phone: "",
-  email: "jasminrath@gmail.com",
-  address:
-    "4th Floor, Loukya Heights, 1-55/12/M/1 A-5-B, Kondapur Main Road, Opp. Prime Legend, Masjid Banda, Gautami Enclave, Kondapur, Hyderabad, Telangana 500084",
-  map_url:
-    "https://www.google.com/maps/search/?api=1&query=AJ%27s+Woman+%26+Child+Clinic+Loukya+Heights+Kondapur+Hyderabad+500084",
-  hours: [
-    ...OPEN_DAYS.map((day) => ({ day, open: true, slots: [{ from: "09:00", to: "20:00" }] })),
-    { day: "Sunday", open: false, slots: [{ from: "09:00", to: "20:00" }] },
-  ],
-  doctors: [
-    {
-      name: "Dr. Jasmin Rath",
-      specialty:
-        "Consultant Obstetrician & Gynaecologist, Infertility Specialist & Laparoscopic/Robotic Surgeon (MBBS, MD OBGYN, Fellowship in Laparoscopy, Advanced Certificate in Reproductive Medicine)",
-      days: "Mon–Sat 09:00–20:00",
-      fee: "₹700",
-    },
-    {
-      name: "Dr. Avash Pani",
-      specialty:
-        "Consultant Paediatrician & Child Specialist (MBBS, MD Paediatrics, Fellowship in Pediatric Critical Care IAP)",
-      days: "Mon–Sat 09:00–20:00",
-      fee: "₹700",
-    },
-  ],
-  insurance: "",
-  notes:
-    "Comprehensive women's & children's healthcare in Kondapur: routine & high-risk pregnancy care, antenatal monitoring, delivery planning, fertility evaluation & infertility treatment, PCOS/PCOD & menstrual/hormonal disorders, family planning, advanced laparoscopic & robotic gynaecological surgery, newborn & neonatal care, neonatal & childhood vaccinations, nebulization, childhood fever/allergy/asthma care, and growth & development monitoring. Alternate phone: +91 81868 07795. Website: https://drjasminrath.com (Website lists Mon–Sat 9:00 AM–8:00 PM; Google Maps lists 9:30 AM–9:00 PM — confirm exact doctor consultation slots and current fee with the clinic).",
-};
