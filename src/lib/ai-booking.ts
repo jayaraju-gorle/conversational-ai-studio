@@ -1,6 +1,12 @@
 import { z } from "zod";
 import type { ClinicInput } from "@/lib/clinic";
 import { parseClinicNotes } from "@/lib/clinic-form-helpers";
+import {
+  AUTO_DISCOVERY_PLACEHOLDER_RE,
+  extractClinicExternalWebsite,
+  extractClinicPrimarySpecialty,
+  parseClinicAddressParts,
+} from "@/lib/clinic-seo";
 
 export const ALLOWED_AI_CHANNELS = [
   "ChatGPT",
@@ -70,8 +76,21 @@ export function buildClinicJsonLd(
   pageUrl: string,
 ) {
   const { overview, faqs } = parseClinicNotes(clinic.notes);
+  const cleanOverview = overview
+    .replace(AUTO_DISCOVERY_PLACEHOLDER_RE, "")
+    .replace(/\s+/g, " ")
+    .trim();
   const isDental = /\bdental|dentist|orthodont|tooth|teeth\b/i.test(
     `${clinic.name} ${clinic.notes} ${clinic.doctors.map((d) => d.specialty).join(" ")}`,
+  );
+  const isDoctorProfile =
+    /^dr\.?\s/i.test(clinic.name.trim()) || /\(doctor\)/i.test(clinic.notes ?? "");
+
+  const addr = parseClinicAddressParts(clinic.address ?? "");
+  const specialty = extractClinicPrimarySpecialty(clinic);
+  const externalWebsite = extractClinicExternalWebsite(clinic.notes ?? "");
+  const sameAs = Array.from(
+    new Set([externalWebsite, clinic.map_url?.trim()].filter(Boolean) as string[]),
   );
 
   const openingHoursSpecification = clinic.hours
@@ -86,24 +105,35 @@ export function buildClinicJsonLd(
     );
 
   const clinicNode: Record<string, unknown> = {
-    "@type": isDental ? ["Dentist", "MedicalClinic"] : "MedicalClinic",
+    "@type": isDental
+      ? ["Dentist", "MedicalClinic"]
+      : isDoctorProfile
+        ? ["Physician", "MedicalClinic"]
+        : "MedicalClinic",
     "@id": `${pageUrl}#clinic`,
     name: clinic.name,
     url: pageUrl,
     description:
-      overview ||
+      cleanOverview ||
       `Book appointments, check doctor timings and fees, and chat 24/7 with ${clinic.name}.`,
+    ...(specialty ? { medicalSpecialty: specialty } : {}),
     ...(clinic.phone ? { telephone: clinic.phone } : {}),
     ...(clinic.address
       ? {
           address: {
             "@type": "PostalAddress",
             streetAddress: clinic.address,
+            ...(addr.city || addr.area
+              ? { addressLocality: addr.city || addr.area }
+              : {}),
+            ...(addr.region ? { addressRegion: addr.region } : {}),
+            ...(addr.postalCode ? { postalCode: addr.postalCode } : {}),
             addressCountry: "IN",
           },
         }
       : {}),
     ...(clinic.map_url ? { hasMap: clinic.map_url } : {}),
+    ...(sameAs.length ? { sameAs } : {}),
     ...(openingHoursSpecification.length ? { openingHoursSpecification } : {}),
     ...(clinic.doctors.length
       ? {
@@ -140,28 +170,79 @@ export function buildClinicJsonLd(
     },
   };
 
-  const graph: Record<string, unknown>[] = [clinicNode];
+  const validFaqs = faqs.filter((f) => f.question.trim() && f.answer.trim());
+  const openDays = clinic.hours
+    .filter((h) => h.open && h.slots.length > 0)
+    .map(
+      (h) =>
+        `${h.day} (${h.slots.map((s) => `${s.from}–${s.to}`).join(", ")})`,
+    );
 
-  if (faqs.length > 0) {
-    graph.push({
-      "@type": "FAQPage",
-      "@id": `${pageUrl}#faq`,
-      mainEntity: faqs
-        .filter((f) => f.question.trim() && f.answer.trim())
-        .map((f) => ({
-          "@type": "Question",
-          name: f.question.trim(),
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: f.answer.trim(),
+  const effectiveFaqs =
+    validFaqs.length > 0
+      ? validFaqs
+      : [
+          {
+            question: `How can I book an appointment at ${clinic.name}?`,
+            answer: `You can request an appointment 24/7 for ${clinic.name} online at ${pageUrl} via the Mirai web assistant, WhatsApp, or phone (+91 7965861525). Clinic staff confirm every booking directly.`,
           },
-        })),
-    });
-  }
+          ...(clinic.address
+            ? [
+                {
+                  question: `Where is ${clinic.name} located?`,
+                  answer: `${clinic.name} is located at ${clinic.address}.`,
+                },
+              ]
+            : []),
+          {
+            question: `What are the consultation hours for ${clinic.name}?`,
+            answer: openDays.length
+              ? `Listed clinic hours: ${openDays.join("; ")}. Mirai answers patient questions and captures appointment requests 24/7, including after hours.`
+              : `Mirai answers patient questions and captures appointment requests for ${clinic.name} 24/7, and the clinic team confirms availability directly.`,
+          },
+        ];
+
+  const faqNode = {
+    "@type": "FAQPage",
+    "@id": `${pageUrl}#faq`,
+    mainEntity: effectiveFaqs.map((f) => ({
+      "@type": "Question",
+      name: f.question.trim(),
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: f.answer.trim(),
+      },
+    })),
+  };
+
+  const breadcrumbNode = {
+    "@type": "BreadcrumbList",
+    "@id": `${pageUrl}#breadcrumb`,
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: "https://conversationalaistudio.online/",
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Clinics Directory",
+        item: "https://conversationalaistudio.online/clinics",
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: clinic.name,
+        item: pageUrl,
+      },
+    ],
+  };
 
   return {
     "@context": "https://schema.org",
-    "@graph": graph,
+    "@graph": [clinicNode, faqNode, breadcrumbNode],
   };
 }
 

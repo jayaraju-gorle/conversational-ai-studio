@@ -1,4 +1,5 @@
 import { buildClinicSlug } from "@/lib/ai-booking";
+import { mergeClinicCrm, type ClinicCrmData } from "@/lib/business-crm";
 import {
   CLINIC_SAMPLE,
   clinicKnowledge,
@@ -6,6 +7,7 @@ import {
   receptionistAudience,
 } from "@/lib/clinic";
 import {
+  buildClinicOutreachMessage,
   cleanClinicName,
   EXCLUDED_GOOGLE_PLACE_TYPES,
   extractPublicWebsiteHints,
@@ -375,6 +377,18 @@ export async function runAutomatedClinicDiscovery(
         if (scErr || !scRow) throw new Error(`Scenario insert failed for ${clinicInput.name}: ${scErr?.message ?? "unknown"}`);
 
         const scenarioId = (scRow as { id: string }).id;
+        const callSettingsPayload = {
+          last_updated_by: "Daily Auto-Discovery",
+          last_updated_at: nowIso,
+          source: "auto_discovery",
+          google_place_id: place.id,
+          google_rating: place.rating ?? null,
+          google_reviews: place.userRatingCount ?? null,
+          website_uri: place.websiteUri ?? null,
+          discovery_hub: hub.label,
+          discovery_radius_km: radiusKm,
+          claim: { status: "unclaimed" },
+        };
         const { data: clinicRow, error: cErr } = await db
           .from("clinics")
           .insert({
@@ -383,27 +397,26 @@ export async function runAutomatedClinicDiscovery(
             test_code: shortCode,
             kb_id: kbId,
             scenario_id: scenarioId,
-            call_settings: {
-              last_updated_by: "Daily Auto-Discovery",
-              last_updated_at: nowIso,
-              source: "auto_discovery",
-              google_place_id: place.id,
-              google_rating: place.rating ?? null,
-              google_reviews: place.userRatingCount ?? null,
-              website_uri: place.websiteUri ?? null,
-              discovery_hub: hub.label,
-              discovery_radius_km: radiusKm,
-              claim: { status: "unclaimed" },
-            },
+            call_settings: callSettingsPayload,
             updated_at: nowIso,
           } as never)
           .select("id")
           .single();
         if (cErr || !clinicRow) throw new Error(`Clinic insert failed for ${clinicInput.name}: ${cErr?.message ?? "unknown"}`);
         createdId = (clinicRow as { id: string }).id;
-        indexNowUrls.push(
-          ...buildClinicIndexNowUrls({ id: createdId, name: clinicInput.name, shortCode }),
-        );
+        const { isClinicIndexable } = await import("@/lib/clinic-seo");
+        if (
+          isClinicIndexable({
+            claimStatus: "unclaimed",
+            callSettings: callSettingsPayload,
+            doctors: clinicInput.doctors,
+            notes: clinicInput.notes,
+          })
+        ) {
+          indexNowUrls.push(
+            ...buildClinicIndexNowUrls({ id: createdId, name: clinicInput.name, shortCode }),
+          );
+        }
       }
 
       addedClinics.push({
@@ -472,4 +485,317 @@ export async function runAutomatedClinicDiscovery(
   }
 
   return { ok: true, summary, state: nextState };
+}
+
+const PLACES_FIELD_MASK = [
+  "places.id",
+  "places.displayName",
+  "places.formattedAddress",
+  "places.nationalPhoneNumber",
+  "places.internationalPhoneNumber",
+  "places.websiteUri",
+  "places.googleMapsUri",
+  "places.rating",
+  "places.userRatingCount",
+  "places.primaryType",
+  "places.types",
+  "places.primaryTypeDisplayName",
+  "places.regularOpeningHours.periods",
+].join(",");
+
+export interface OnDemandPlaceCandidate {
+  placeId: string;
+  name: string;
+  address: string;
+  phone: string;
+  websiteUri: string | null;
+  googleMapsUri: string | null;
+  rating: number | null;
+  reviews: number | null;
+  primaryTypeDisplayName: string | null;
+  alreadyOnboarded: boolean;
+  existingClinicId: string | null;
+  existingSlug: string | null;
+  place: DiscoveredPlace;
+}
+
+/** Searches Google Places (New) Text Search on demand for a specific clinic name/location. */
+export async function searchClinicCandidatesByText(
+  db: Db,
+  params: {
+    query: string;
+    apiKey?: string | undefined;
+    fetchImpl?: typeof fetch | undefined;
+  },
+): Promise<OnDemandPlaceCandidate[]> {
+  const query = params.query.trim();
+  if (!query) return [];
+  const apiKey = params.apiKey?.trim() || process.env["GOOGLE_PLACES_API_KEY"]?.trim();
+  if (!apiKey) {
+    throw new Error("GOOGLE_PLACES_API_KEY is not configured.");
+  }
+  const fetchImpl: typeof fetch =
+    params.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
+
+  const res = await fetchImpl("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": apiKey,
+      "X-Goog-FieldMask": PLACES_FIELD_MASK,
+    },
+    body: JSON.stringify({
+      textQuery: query,
+      pageSize: 5,
+    }),
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Google Places search error (${res.status}): ${errText.slice(0, 300)}`);
+  }
+  const data = (await res.json()) as { places?: DiscoveredPlace[] };
+  const places = data.places ?? [];
+
+  const { data: existingRows } = await db
+    .from("clinics")
+    .select("id,name,test_code,call_settings")
+    .limit(5000);
+
+  const byPlaceId = new Map<string, { id: string; slug: string }>();
+  const byName = new Map<string, { id: string; slug: string }>();
+  for (const row of existingRows ?? []) {
+    const slug = row.test_code ? buildClinicSlug(row.name, row.test_code) : row.id;
+    const entry = { id: row.id, slug };
+    if (typeof row.name === "string" && row.name.trim()) {
+      byName.set(row.name.trim().toLowerCase(), entry);
+    }
+    const cs = row.call_settings as Record<string, unknown> | null;
+    if (cs && typeof cs["google_place_id"] === "string" && cs["google_place_id"].trim()) {
+      byPlaceId.set(cs["google_place_id"].trim(), entry);
+    }
+  }
+
+  return places.map((place) => {
+    const cleanName = cleanClinicName(place.displayName?.text?.trim() || "Clinic") || "Clinic";
+    const existing = byPlaceId.get(place.id) ?? byName.get(cleanName.toLowerCase()) ?? null;
+    return {
+      placeId: place.id,
+      name: cleanName,
+      address: place.formattedAddress ?? "",
+      phone: place.internationalPhoneNumber || place.nationalPhoneNumber || "",
+      websiteUri: place.websiteUri ?? null,
+      googleMapsUri: place.googleMapsUri ?? null,
+      rating: typeof place.rating === "number" ? place.rating : null,
+      reviews: typeof place.userRatingCount === "number" ? place.userRatingCount : null,
+      primaryTypeDisplayName: place.primaryTypeDisplayName?.text?.trim() ?? null,
+      alreadyOnboarded: Boolean(existing),
+      existingClinicId: existing?.id ?? null,
+      existingSlug: existing?.slug ?? null,
+      place,
+    };
+  });
+}
+
+export interface OnboardFromPlaceResult {
+  ok: true;
+  alreadyExisted: boolean;
+  id: string;
+  name: string;
+  shortCode: string;
+  slug: string;
+  phone: string;
+  bookingUrl: string;
+  waDemoUrl: string;
+  whatsappOutreachUrl: string | null;
+  doctorsCount: number;
+  indexNowOk?: boolean;
+}
+
+/** Onboards a single specific clinic on demand from a selected Google Place + public website hints. */
+export async function onboardClinicFromPlace(
+  db: Db,
+  params: {
+    place: DiscoveredPlace;
+    ownerUserId?: string | undefined;
+    siteOrigin?: string | undefined;
+    overridePhone?: string | undefined;
+    overrideEmail?: string | undefined;
+    crm?: ClinicCrmData | undefined;
+    fetchImpl?: typeof fetch | undefined;
+  },
+): Promise<OnboardFromPlaceResult> {
+  const fetchImpl: typeof fetch =
+    params.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
+  const origin = (params.siteOrigin ?? INDEXNOW_ORIGIN).replace(/\/+$/, "");
+  const ownerUserId = await resolveOwnerUserId(db, params.ownerUserId);
+  const nowIso = new Date().toISOString();
+
+  const { data: existingRows, error: existingErr } = await db
+    .from("clinics")
+    .select("id,name,phone,test_code,call_settings")
+    .limit(5000);
+  if (existingErr) throw new Error(`Failed to check existing clinics: ${existingErr.message}`);
+
+  const cleanName = cleanClinicName(params.place.displayName?.text?.trim() || "Clinic") || "Clinic";
+  const existingCodes = new Set<string>();
+  let matchedExisting: { id: string; name: string; phone: string; test_code: string | null } | null =
+    null;
+
+  for (const row of existingRows ?? []) {
+    if (typeof row.test_code === "string" && row.test_code.trim()) {
+      existingCodes.add(row.test_code.trim().toUpperCase());
+    }
+    const cs = row.call_settings as Record<string, unknown> | null;
+    const samePlaceId =
+      cs && typeof cs["google_place_id"] === "string" && cs["google_place_id"].trim() === params.place.id;
+    const sameName =
+      typeof row.name === "string" && row.name.trim().toLowerCase() === cleanName.toLowerCase();
+    if (samePlaceId || sameName) {
+      matchedExisting = {
+        id: row.id,
+        name: row.name,
+        phone: row.phone ?? "",
+        test_code: row.test_code ?? null,
+      };
+    }
+  }
+
+  if (matchedExisting) {
+    const shortCode = matchedExisting.test_code || "";
+    const slug = shortCode
+      ? buildClinicSlug(matchedExisting.name, shortCode)
+      : matchedExisting.id;
+    const outreach = buildClinicOutreachMessage({
+      clinicName: matchedExisting.name,
+      shortCode: shortCode || slug,
+      siteOrigin: origin,
+    });
+    const bestPhone = matchedExisting.phone || params.overridePhone?.trim() || "";
+    return {
+      ok: true,
+      alreadyExisted: true,
+      id: matchedExisting.id,
+      name: matchedExisting.name,
+      shortCode,
+      slug,
+      phone: bestPhone,
+      bookingUrl: `${origin}/c/${encodeURIComponent(slug)}`,
+      waDemoUrl: outreach.waDemoUrl,
+      whatsappOutreachUrl: outreach.outreachHref(bestPhone),
+      doctorsCount: 0,
+    };
+  }
+
+  const hints = await fetchPublicWebsiteHints(params.place.websiteUri, fetchImpl);
+  const clinicInput = placeToClinicInput(params.place, hints, {
+    phone: params.overridePhone,
+    email: params.overrideEmail,
+  });
+  const shortCode = generateClinicShortCode(clinicInput.name, existingCodes);
+  const slug = buildClinicSlug(clinicInput.name, shortCode);
+
+  const firm = receptionistAudience(clinicInput.name, clinicInput.doctors) === "client";
+  const { data: kbRow, error: kbErr } = await db
+    .from("knowledge_bases")
+    .insert({
+      user_id: ownerUserId,
+      name: `${clinicInput.name} — ${firm ? "firm" : "clinic"} guide`,
+      content: clinicKnowledge(clinicInput),
+      updated_at: nowIso,
+    } as never)
+    .select("id")
+    .single();
+  if (kbErr || !kbRow) {
+    throw new Error(`KB insert failed for ${clinicInput.name}: ${kbErr?.message ?? "unknown"}`);
+  }
+  const kbId = (kbRow as { id: string }).id;
+
+  const { data: scRow, error: scErr } = await db
+    .from("custom_scenarios")
+    .insert({
+      user_id: ownerUserId,
+      label: `${clinicInput.name} assistant`,
+      prompt: clinicPrompt(clinicInput.name, clinicInput.doctors),
+      sample: CLINIC_SAMPLE,
+      kb_ids: [kbId],
+      updated_at: nowIso,
+    } as never)
+    .select("id")
+    .single();
+  if (scErr || !scRow) {
+    throw new Error(`Scenario insert failed for ${clinicInput.name}: ${scErr?.message ?? "unknown"}`);
+  }
+  const scenarioId = (scRow as { id: string }).id;
+
+  let callSettingsPayload: Record<string, unknown> = {
+    last_updated_by: "On-Demand Auto-Onboard",
+    last_updated_at: nowIso,
+    source: "on_demand_lookup",
+    google_place_id: params.place.id,
+    google_rating: params.place.rating ?? null,
+    google_reviews: params.place.userRatingCount ?? null,
+    website_uri: params.place.websiteUri ?? null,
+    claim: { status: "unclaimed" },
+  };
+  if (params.crm) {
+    callSettingsPayload = mergeClinicCrm(callSettingsPayload, params.crm);
+  }
+
+  const { data: clinicRow, error: cErr } = await db
+    .from("clinics")
+    .insert({
+      ...clinicInput,
+      owner_id: ownerUserId,
+      test_code: shortCode,
+      kb_id: kbId,
+      scenario_id: scenarioId,
+      call_settings: callSettingsPayload,
+      updated_at: nowIso,
+    } as never)
+    .select("id")
+    .single();
+  if (cErr || !clinicRow) {
+    throw new Error(`Clinic insert failed for ${clinicInput.name}: ${cErr?.message ?? "unknown"}`);
+  }
+  const createdId = (clinicRow as { id: string }).id;
+
+  let indexNowOk: boolean | undefined;
+  const { isClinicIndexable } = await import("@/lib/clinic-seo");
+  if (
+    isClinicIndexable({
+      claimStatus: "unclaimed",
+      callSettings: callSettingsPayload,
+      doctors: clinicInput.doctors,
+      notes: clinicInput.notes,
+    })
+  ) {
+    const urls = buildClinicIndexNowUrls({ id: createdId, name: clinicInput.name, shortCode });
+    const ping = await submitUrlsToIndexNow(urls, { requestOrigin: origin }).catch(() => ({
+      ok: false,
+      urls,
+    }));
+    indexNowOk = ping.ok;
+  }
+
+  const outreach = buildClinicOutreachMessage({
+    clinicName: clinicInput.name,
+    shortCode,
+    siteOrigin: origin,
+  });
+
+  return {
+    ok: true,
+    alreadyExisted: false,
+    id: createdId,
+    name: clinicInput.name,
+    shortCode,
+    slug,
+    phone: clinicInput.phone,
+    bookingUrl: outreach.bookingUrl,
+    waDemoUrl: outreach.waDemoUrl,
+    whatsappOutreachUrl: outreach.outreachHref(clinicInput.phone),
+    doctorsCount: clinicInput.doctors.length,
+    ...(indexNowOk !== undefined ? { indexNowOk } : {}),
+  };
 }

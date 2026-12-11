@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLINIC_DISCOVERY_STATE_KEY } from "@/lib/clinic-discovery-config";
-import { runAutomatedClinicDiscovery } from "./clinic-discovery.server";
+import {
+  onboardClinicFromPlace,
+  runAutomatedClinicDiscovery,
+  searchClinicCandidatesByText,
+} from "./clinic-discovery.server";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -297,5 +301,119 @@ describe("runAutomatedClinicDiscovery", () => {
     );
     expect(result.summary.addedClinics.map((c) => c.name)).toEqual(["Dr. Kavya ENT Clinic"]);
     expect(result.summary.skippedCount).toBe(3);
+  });
+
+  it("searches Google Places by text on demand and onboards a selected clinic with website doctors and CRM notes", async () => {
+    const insertedClinics: Array<Record<string, unknown>> = [];
+    const db = {
+      from: vi.fn((table: string) => {
+        if (table === "clinics") {
+          return {
+            select: vi.fn().mockReturnValue({
+              limit: vi.fn(async () => ({
+                data: [
+                  {
+                    id: "existing-1",
+                    name: "Existing Dental",
+                    phone: "+91 90000 00001",
+                    test_code: "EXISTING",
+                    call_settings: { google_place_id: "place-existing" },
+                  },
+                ],
+                error: null,
+              })),
+            }),
+            insert: vi.fn((row: Record<string, unknown>) => {
+              insertedClinics.push(row);
+              return {
+                select: vi.fn().mockReturnThis(),
+                single: vi.fn(async () => ({
+                  data: { id: "clinic-ajs-1" },
+                  error: null,
+                })),
+              };
+            }),
+          };
+        }
+        return {
+          insert: vi.fn(() => ({
+            select: vi.fn().mockReturnThis(),
+            single: vi.fn(async () => ({ data: { id: `${table}-1` }, error: null })),
+          })),
+        };
+      }),
+    } as unknown as Parameters<typeof searchClinicCandidatesByText>[0];
+
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const target = String(url);
+      if (target.includes("places:searchText")) {
+        return new Response(
+          JSON.stringify({
+            places: [
+              {
+                id: "place-ajs",
+                displayName: { text: "AJ's Woman & Child Clinic | Kondapur, Hyderabad" },
+                formattedAddress: "4th Floor, Loukya Heights, Kondapur, Hyderabad, Telangana 500084",
+                internationalPhoneNumber: "+91 81868 07795",
+                websiteUri: "https://drjasminrath.com/",
+                googleMapsUri: "https://maps.google.com/?cid=ajs",
+                rating: 4.6,
+                userRatingCount: 301,
+                primaryTypeDisplayName: { text: "Medical Clinic" },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (target.includes("drjasminrath.com")) {
+        return new Response(
+          `<html><head><meta name="description" content="Women and child care by Dr. Jasmin Rath and Dr. Avash Pani in Kondapur."></head><body><p>Dr. Jasmin Rath &amp; Dr. Avash Pani. Fee ₹700. jasminrath@gmail.com</p></body></html>`,
+          { status: 200 },
+        );
+      }
+      return new Response("", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const candidates = await searchClinicCandidatesByText(db, {
+      query: "AJ's Woman & Child Clinic Kondapur",
+      apiKey: "test-key",
+      fetchImpl: fetchMock,
+    });
+
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]?.name).toBe("AJ's Woman & Child Clinic");
+    expect(candidates[0]?.alreadyOnboarded).toBe(false);
+
+    const onboarded = await onboardClinicFromPlace(db, {
+      place: candidates[0]!.place,
+      ownerUserId: "admin-1",
+      siteOrigin: "https://conversationalaistudio.online",
+      crm: {
+        stage: "contacted",
+        notes: [
+          {
+            id: "n1",
+            text: "Personal outreach",
+            created_at: "2026-12-11T00:00:00Z",
+            source: "typed",
+          },
+        ],
+      },
+      fetchImpl: fetchMock,
+    });
+
+    expect(onboarded.ok).toBe(true);
+    expect(onboarded.alreadyExisted).toBe(false);
+    expect(onboarded.name).toBe("AJ's Woman & Child Clinic");
+    expect(onboarded.doctorsCount).toBe(2);
+    expect(onboarded.bookingUrl).toContain(
+      "https://conversationalaistudio.online/c/ajs-woman-child-clinic-",
+    );
+    expect(onboarded.whatsappOutreachUrl).toMatch(/^https:\/\/wa\.me\/918186807795\?text=/);
+    expect(insertedClinics).toHaveLength(1);
+    expect(insertedClinics[0]?.["email"]).toBe("jasminrath@gmail.com");
+    const savedCrm = (insertedClinics[0]?.["call_settings"] as { crm?: { stage?: string } })?.crm;
+    expect(savedCrm?.stage).toBe("contacted");
   });
 });

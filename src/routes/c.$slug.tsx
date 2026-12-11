@@ -6,6 +6,7 @@ import { ArrowLeft, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WebAgentStorefront } from "@/components/WebAgentStorefront";
 import { buildClinicJsonLd, buildClinicSlug } from "@/lib/ai-booking";
+import { buildClinicSeoMeta } from "@/lib/clinic-seo";
 import { getClinicPublicInfo } from "@/lib/portal.functions";
 
 export const Route = createFileRoute("/c/$slug")({
@@ -19,27 +20,29 @@ export const Route = createFileRoute("/c/$slug")({
   },
   head: ({ loaderData, params }) => {
     const clinicName = loaderData?.name?.trim();
-    const title = clinicName
-      ? `${clinicName} — Book Appointment Online 24/7`
+    const seoMeta = clinicName && loaderData ? buildClinicSeoMeta(loaderData) : null;
+    const title = seoMeta
+      ? seoMeta.title
       : "Clinic not found — 24/7 Appointment Assistant";
-    const rawDescription = clinicName
-      ? loaderData?.notes?.trim() ||
-        `Book appointments online 24/7, check doctor timings, consultation fees, and FAQs for ${clinicName}.`
+    const description = seoMeta
+      ? seoMeta.description
       : "The requested clinic booking page could not be found.";
-    const description =
-      rawDescription.length <= 158
-        ? rawDescription
-        : `${rawDescription.slice(0, 155).replace(/\s+\S*$/, "")}…`;
     const canonicalSlug =
       loaderData && loaderData.shortCode
         ? buildClinicSlug(loaderData.name, loaderData.shortCode)
         : params.slug;
     const url = `https://conversationalaistudio.online/c/${encodeURIComponent(canonicalSlug)}`;
+    const robotsDirective = !loaderData
+      ? "noindex, nofollow"
+      : loaderData.indexable === false
+        ? "noindex, follow"
+        : null;
 
     return {
       meta: [
         { title },
         { name: "description", content: description },
+        ...(robotsDirective ? [{ name: "robots", content: robotsDirective }] : []),
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
@@ -78,9 +81,9 @@ function SeoClinicBookingPage() {
 
   useEffect(() => {
     if (clinic?.name?.trim()) {
-      document.title = `${clinic.name.trim()} — Book Appointment Online 24/7`;
+      document.title = buildClinicSeoMeta(clinic).title;
     }
-  }, [clinic?.name]);
+  }, [clinic]);
 
   if (isLoading && !clinic) {
     return (

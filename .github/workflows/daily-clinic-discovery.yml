@@ -22,17 +22,18 @@ concurrency:
 
 jobs:
   discover:
+    if: github.repository == 'jayaraju-gorle/conversational-ai-studio'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger production daily clinic discovery
         env:
-          CRON_SECRET: ${{ secrets.CLINIC_DISCOVERY_CRON_SECRET }}
+          CRON_SECRET: ${{ secrets.LOVABLE_CRON_SECRET || secrets.CLINIC_DISCOVERY_CRON_SECRET }}
           TARGET_URL: ${{ vars.CLINIC_DISCOVERY_URL || 'https://conversationalaistudio.online/api/cron/discover-clinics' }}
           INPUT_LIMIT: ${{ github.event.inputs.limit || '10' }}
           INPUT_DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
-            echo "CLINIC_DISCOVERY_CRON_SECRET secret is not set in repository Actions secrets." >&2
+            echo "Set LOVABLE_CRON_SECRET (matching Lovable) in repository Actions secrets." >&2
             exit 1
           fi
 

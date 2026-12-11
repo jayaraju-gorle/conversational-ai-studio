@@ -22,7 +22,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const { PUBLIC_SAMPLE_BUSINESS_ID } = await import("@/lib/public-clinic-demo");
         const clinics = await listPublicClinics(BASE_URL).catch(() => []);
         const clinicEntries = clinics
-          .filter((c) => c.id !== PUBLIC_SAMPLE_BUSINESS_ID && (c.slug || c.id))
+          .filter((c) => c.id !== PUBLIC_SAMPLE_BUSINESS_ID && (c.slug || c.id) && c.indexable !== false)
           .map((c) => ({
             path: `/c/${encodeURIComponent(c.slug || c.id)}`,
             priority: 0.8,

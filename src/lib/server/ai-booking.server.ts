@@ -61,10 +61,17 @@ export async function listPublicClinics(origin: string, query?: string) {
   if (!db) return [];
   const { data, error } = await db
     .from("clinics")
-    .select("id,name,phone,address,map_url,hours,doctors,insurance,notes,test_code")
+    .select("id,name,phone,address,map_url,hours,doctors,insurance,notes,test_code,call_settings")
     .order("name", { ascending: true })
     .limit(2000);
   if (error || !data) return [];
+
+  const { readClinicClaim } = await import("@/lib/clinic-claim");
+  const {
+    extractClinicPrimarySpecialty,
+    isClinicIndexable,
+    parseClinicAddressParts,
+  } = await import("@/lib/clinic-seo");
 
   const q = (query ?? "").trim().toLowerCase();
   const rows = (data as unknown as ClinicRow[]).filter((row) => {
@@ -85,6 +92,16 @@ export async function listPublicClinics(origin: string, query?: string) {
   return rows.map((row) => {
     const c = toClinicInput(row);
     const slug = row.test_code ? buildClinicSlug(c.name, row.test_code) : row.id;
+    const callSettings = (row as { call_settings?: unknown }).call_settings;
+    const claim = readClinicClaim(callSettings);
+    const indexable = isClinicIndexable({
+      claimStatus: claim.status,
+      callSettings,
+      doctors: c.doctors,
+      notes: c.notes,
+    });
+    const specialty = extractClinicPrimarySpecialty(c);
+    const { locationTag } = parseClinicAddressParts(c.address);
     return {
       id: row.id,
       short_code: row.test_code,
@@ -93,6 +110,10 @@ export async function listPublicClinics(origin: string, query?: string) {
       phone: c.phone,
       address: c.address,
       map_url: c.map_url,
+      specialty,
+      location: locationTag,
+      claim_status: claim.status,
+      indexable,
       booking_url: `${origin}/c/${encodeURIComponent(slug)}`,
     };
   });
@@ -448,13 +469,19 @@ export async function handleMcpPost(request: Request): Promise<Response> {
 
 export async function buildLlmsTxt(origin: string): Promise<string> {
   const base = origin.replace(/\/+$/, "");
-  const clinics = await listPublicClinics(base);
+  const { PUBLIC_SAMPLE_BUSINESS_ID } = await import("@/lib/public-clinic-demo");
+  const allClinics = (await listPublicClinics(base)).filter(
+    (c) => c.id !== PUBLIC_SAMPLE_BUSINESS_ID,
+  );
+  const indexableClinics = allClinics.filter((c) => c.indexable !== false);
+  const clinics = indexableClinics.length > 0 ? indexableClinics : allClinics;
+
   const clinicLines = clinics.length
     ? clinics
-        .map(
-          (c) =>
-            `- **${c.name}** (Code: \`${c.short_code}\`): ${c.address || "India"} | Phone: ${c.phone} | Book 24/7: ${c.booking_url} | Details JSON: ${base}/api/public/clinics/${encodeURIComponent(c.short_code || c.id)}`,
-        )
+        .map((c) => {
+          const metaParts = [c.specialty, c.location || c.address || "India"].filter(Boolean);
+          return `- **${c.name}** (Code: \`${c.short_code}\`): ${metaParts.join(" · ")} | Phone: ${c.phone} | Book 24/7: ${c.booking_url} | Details JSON: ${base}/api/public/clinics/${encodeURIComponent(c.short_code || c.id)}`;
+        })
         .join("\n")
     : "- Visit the public demo storefront: " + `${base}/web-agent`;
 
@@ -464,9 +491,15 @@ export async function buildLlmsTxt(origin: string): Promise<string> {
 
 ## Solutions & Pages
 - **Conversational Doctor Appointment Booking Overview:** ${base}/
+- **Clinics Directory (India):** ${base}/clinics
+- **EMR Integrations Hub (Eka Care, Practo Ray & HealthPlix):** ${base}/integrations
+- **Mirai + Eka Care Coexistence:** ${base}/eka-care
+- **Mirai + Practo Ray Coexistence:** ${base}/practo-ray
+- **Mirai + HealthPlix Coexistence:** ${base}/healthplix
 - **WhatsApp Doctor Appointment Booking:** ${base}/whatsapp-appointment-booking
 - **AI Phone Virtual Receptionist:** ${base}/virtual-receptionist
 - **AI Assistants (ChatGPT, Claude & Gemini via MCP):** ${base}/ai-assistants
+- **Live Website Assistant Demo (Aura Sample):** ${base}/web-agent
 
 ## AI Assistant & Agent Integrations
 - **OpenAPI 3.1 Spec (ChatGPT Actions / Custom GPTs):** ${base}/api/public/openapi.json

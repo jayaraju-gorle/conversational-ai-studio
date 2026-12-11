@@ -128,11 +128,21 @@ export function normalizeWhatsAppDigits(phone?: string): string | null {
   return digits.length >= 10 && digits.length <= 15 ? digits : null;
 }
 
-/** Extracts doctor names and consultation fee hints from public clinic website text. */
+const BOILERPLATE_EMAIL_DOMAIN_RE =
+  /(?:example\.com|sentry\.io|wixpress\.com|wordpress\.org|w3\.org|schema\.org|googleapis\.com|cloudflare\.com|gravatar\.com)$/i;
+
+/** Extracts doctor names, consultation fee, email, and summary hints from public clinic website HTML. */
 export function extractPublicWebsiteHints(html: string): {
   doctors: Array<{ name: string; specialty: string; days: string; fee: string }>;
   feeHint: string;
+  email: string;
+  metaDescription: string;
 } {
+  const metaMatch =
+    html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{20,320})["']/i) ??
+    html.match(/<meta[^>]+content=["']([^"']{20,320})["'][^>]+name=["']description["']/i);
+  const metaDescription = (metaMatch?.[1] ?? "").replace(/\s+/g, " ").trim();
+
   const text = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
@@ -141,6 +151,11 @@ export function extractPublicWebsiteHints(html: string): {
 
   const feeMatch = text.match(/(?:₹|Rs\.?\s*)(\d{3,4})\b/);
   const feeHint = feeMatch ? `₹${feeMatch[1]}` : "";
+
+  const emailMatches = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) ?? [];
+  const email =
+    emailMatches.find((e) => !BOILERPLATE_EMAIL_DOMAIN_RE.test(e.toLowerCase()))?.toLowerCase() ??
+    "";
 
   const docMatches = text.match(/\bDr\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\b/g) ?? [];
   const uniqueNames = [...new Set(docMatches.map((d) => d.replace(/\s+/g, " ").trim()))].slice(
@@ -156,6 +171,8 @@ export function extractPublicWebsiteHints(html: string): {
       fee: feeHint,
     })),
     feeHint,
+    email,
+    metaDescription,
   };
 }
 
@@ -271,7 +288,13 @@ export function isQualifiedClinic(
 /** Maps a Google Place + optional public website hints into a ready-to-save ClinicInput. */
 export function placeToClinicInput(
   place: DiscoveredPlace,
-  hints?: { doctors: Array<{ name: string; specialty: string; days: string; fee: string }>; feeHint: string },
+  hints?: {
+    doctors: Array<{ name: string; specialty: string; days: string; fee: string }>;
+    feeHint: string;
+    email?: string | undefined;
+    metaDescription?: string | undefined;
+  },
+  overrides?: { phone?: string | undefined; email?: string | undefined },
 ): ClinicInput {
   const name = cleanClinicName(place.displayName?.text?.trim() || "Clinic") || "Clinic";
   const specialty = place.primaryTypeDisplayName?.text?.trim() || "Medical Clinic";
@@ -280,8 +303,10 @@ export function placeToClinicInput(
       ? `Rated ${place.rating}/5 (${place.userRatingCount} Google reviews).`
       : "";
   const websiteLine = place.websiteUri ? `Website: ${place.websiteUri}` : "";
+  const summaryLine = hints?.metaDescription?.trim() || "";
   const notes = [
     `${name} (${specialty}).`,
+    summaryLine,
     ratingLine,
     websiteLine,
     "Please confirm consultation fees and doctor availability with the clinic front desk.",
@@ -291,9 +316,13 @@ export function placeToClinicInput(
 
   return {
     name,
-    phone: place.internationalPhoneNumber || place.nationalPhoneNumber || "",
+    phone:
+      place.internationalPhoneNumber ||
+      place.nationalPhoneNumber ||
+      overrides?.phone?.trim() ||
+      "",
     emergency_phone: "108",
-    email: "",
+    email: overrides?.email?.trim() || hints?.email?.trim() || "",
     address: place.formattedAddress || "",
     map_url: place.googleMapsUri || "",
     hours: convertPlacesHours(place.regularOpeningHours?.periods),
