@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
+  BadgeCheck,
+  Building2,
   CalendarCheck,
   Check,
   Clock3,
@@ -22,6 +24,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ClaimBusinessModal } from "@/components/clinic/ClaimBusinessModal";
 import { Button } from "@/components/ui/button";
 import { buildClinicSlug } from "@/lib/ai-booking";
 import { assistantClock } from "@/lib/assistant-speech";
@@ -114,7 +117,13 @@ export function WebAgentStorefront({
   clinic,
   isDemoPreview = false,
 }: {
-  clinic?: (Partial<ClinicInput> & { shortCode?: string }) | undefined;
+  clinic?:
+    | (Partial<ClinicInput> & {
+        id?: string;
+        shortCode?: string;
+        claimStatus?: "unclaimed" | "pending" | "claimed";
+      })
+    | undefined;
   isDemoPreview?: boolean;
 }) {
   const doctors = clinic?.doctors?.length ? clinic.doctors : DEFAULT_DOCTORS;
@@ -127,6 +136,15 @@ export function WebAgentStorefront({
   const clinicPhone = clinic?.phone?.trim();
   const insurance = clinic?.insurance?.trim();
   const shortCode = clinic?.shortCode?.trim();
+  const [localClaimStatus, setLocalClaimStatus] = useState<"unclaimed" | "pending" | "claimed">(
+    clinic?.claimStatus ?? "unclaimed",
+  );
+  const claimStatus =
+    clinic?.claimStatus === "claimed"
+      ? "claimed"
+      : localClaimStatus === "pending"
+        ? "pending"
+        : (clinic?.claimStatus ?? "unclaimed");
   const waHref = isDemoPreview ? WHATSAPP_ASSISTANT_URL : whatsappAssistantHref(shortCode);
   const { overview, faqs } = parseClinicNotes(clinic?.notes ?? "");
   const [quickPrompt, setQuickPrompt] = useState("I want an appointment for tomorrow at 11 AM");
@@ -265,12 +283,20 @@ export function WebAgentStorefront({
       <main className="mx-auto max-w-6xl space-y-16 px-4 pb-28 pt-10 sm:px-6 sm:pt-14">
         <section className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
           <div className="space-y-5">
-            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-              <Globe className="h-3.5 w-3.5 text-primary" />
-              {isDemoPreview
-                ? "Website assistant · Live sample clinic demo"
-                : `${shortCode ? `Code: ${shortCode} · ` : ""}24/7 Appointment Assistant`}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
+                <Globe className="h-3.5 w-3.5 text-primary" />
+                {isDemoPreview
+                  ? "Website assistant · Live sample clinic demo"
+                  : `${shortCode ? `Code: ${shortCode} · ` : ""}24/7 Appointment Assistant`}
+              </p>
+              {!isDemoPreview && claimStatus === "claimed" && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  Verified Clinic
+                </span>
+              )}
+            </div>
             <h1 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
               {isDemoPreview
                 ? "A 24/7 chat & voice assistant for your clinic's website."
@@ -657,6 +683,38 @@ export function WebAgentStorefront({
                 </div>
               ))}
             </dl>
+          </section>
+        )}
+        {!isDemoPreview && (clinic?.id || shortCode) && claimStatus !== "claimed" && (
+          <section
+            id="claim-business"
+            aria-label="Claim this business"
+            className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card/70 p-5 sm:flex-row sm:items-center sm:p-6"
+          >
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                <Building2 className="h-4 w-4" />
+              </span>
+              <div className="space-y-1">
+                <h2 className="text-base font-semibold text-foreground">
+                  Own or manage {clinicName}?
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {claimStatus === "pending"
+                    ? "A claim request for this clinic is currently under review by our team. Once verified, you'll receive access to the appointments portal and live clinic settings."
+                    : "Claim this page to access your backend appointments portal, update doctor timings, consultation fees, and FAQs, or request a listing update."}
+                </p>
+              </div>
+            </div>
+            <div className="shrink-0">
+              <ClaimBusinessModal
+                clinicIdOrSlug={clinic?.id || shortCode || ""}
+                clinicName={clinicName}
+                clinicPhone={clinicPhone}
+                initialStatus={claimStatus}
+                onSubmitted={() => setLocalClaimStatus("pending")}
+              />
+            </div>
           </section>
         )}
       </main>

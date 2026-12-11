@@ -335,6 +335,7 @@ export const getAuraPublicInfo = createServerFn({ method: "POST" }).handler(asyn
 export type PublicClinicInfo = ClinicInput & {
   id: string;
   shortCode: string;
+  claimStatus?: "unclaimed" | "pending" | "claimed";
 };
 
 const ALLOWED_MAP_HOSTS = new Set([
@@ -379,18 +380,26 @@ export const getClinicPublicInfo = createServerFn({ method: "POST" })
     const raw = data.id.trim();
     if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
       if (raw === PUBLIC_SAMPLE_BUSINESS_ID || raw.toUpperCase() === "AURA") {
-        return { id: PUBLIC_SAMPLE_BUSINESS_ID, ...AURA_FALLBACK_DETAILS, shortCode: "AURA" };
+        return {
+          id: PUBLIC_SAMPLE_BUSINESS_ID,
+          ...AURA_FALLBACK_DETAILS,
+          shortCode: "AURA",
+          claimStatus: "claimed",
+        };
       }
       return null;
     }
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { resolveClinicByIdOrCode } = await import("@/lib/server/clinic-mode.server");
+    const { readClinicClaim } = await import("@/lib/clinic-claim");
     const clinic = await resolveClinicByIdOrCode(db, raw);
     if (!clinic) return null;
+    const claim = readClinicClaim((clinic as { call_settings?: unknown }).call_settings);
     return {
       id: clinic.id,
       ...toClinicInput(clinic as unknown as ClinicRow),
       shortCode: clinic.test_code,
+      claimStatus: clinic.id === PUBLIC_SAMPLE_BUSINESS_ID ? "claimed" : claim.status,
     };
   });
 

@@ -59,7 +59,7 @@ export async function listPublicClinics(origin: string, query?: string) {
     .from("clinics")
     .select("id,name,phone,address,map_url,hours,doctors,insurance,notes,test_code")
     .order("name", { ascending: true })
-    .limit(100);
+    .limit(2000);
   if (error || !data) return [];
 
   const q = (query ?? "").trim().toLowerCase();
