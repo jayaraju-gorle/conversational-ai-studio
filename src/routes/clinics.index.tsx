@@ -2,8 +2,6 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
-  BadgeCheck,
-  Building2,
   MapPin,
   MessageCircle,
   Search,
@@ -127,7 +125,6 @@ function ClinicsDirectoryPage() {
   const searchParams = Route.useSearch();
   const [query, setQuery] = useState(searchParams.q ?? "");
   const [selectedCity, setSelectedCity] = useState(searchParams.city ?? "");
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
 
   const availableCities = useMemo(() => {
     const counts = new Map<string, number>();
@@ -141,7 +138,6 @@ function ClinicsDirectoryPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return clinics.filter((c) => {
-      if (verifiedOnly && c.claimStatus !== "claimed") return false;
       if (selectedCity && detectCity(c.address) !== selectedCity) return false;
       if (!q) return true;
       const haystack = [
@@ -154,9 +150,9 @@ function ClinicsDirectoryPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [clinics, query, selectedCity, verifiedOnly]);
+  }, [clinics, query, selectedCity]);
 
-  const isFiltering = Boolean(query.trim() || selectedCity || verifiedOnly);
+  const isFiltering = Boolean(query.trim() || selectedCity);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = isFiltering ? 1 : Math.min(searchParams.page ?? 1, totalPages);
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -179,8 +175,7 @@ function ClinicsDirectoryPage() {
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                 Browse participating clinics, check doctor schedules and consultation fees, or ask
-                Mirai to recommend a clinic and request a slot on your behalf. Own a listed clinic?
-                Open your page to claim and manage it directly.
+                Mirai to recommend a clinic and request a slot on your behalf.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -200,27 +195,15 @@ function ClinicsDirectoryPage() {
           aria-label="Filter clinics"
           className="space-y-3 rounded-xl border border-border bg-card/60 p-4"
         >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by clinic name, locality, city, doctor, or specialty…"
-                className="pl-9"
-                aria-label="Search clinics"
-              />
-            </div>
-            <Button
-              type="button"
-              variant={verifiedOnly ? "default" : "outline"}
-              size="sm"
-              className="shrink-0"
-              onClick={() => setVerifiedOnly((v) => !v)}
-            >
-              <BadgeCheck className="h-4 w-4" />
-              Verified only
-            </Button>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by clinic name, locality, city, doctor, or specialty…"
+              className="pl-9"
+              aria-label="Search clinics"
+            />
           </div>
 
           {availableCities.length > 0 && (
@@ -261,7 +244,7 @@ function ClinicsDirectoryPage() {
             <p className="mt-1 text-sm text-muted-foreground">
               Try clearing your search or ask Mirai to help find a clinic.
             </p>
-            {(query || selectedCity || verifiedOnly) && (
+            {(query || selectedCity) && (
               <Button
                 variant="outline"
                 size="sm"
@@ -269,7 +252,6 @@ function ClinicsDirectoryPage() {
                 onClick={() => {
                   setQuery("");
                   setSelectedCity("");
-                  setVerifiedOnly(false);
                 }}
               >
                 Reset filters
@@ -291,28 +273,15 @@ function ClinicsDirectoryPage() {
                   className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/40"
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="min-w-0 text-base font-semibold leading-snug text-foreground">
-                        <Link
-                          to="/c/$slug"
-                          params={{ slug: clinic.slug }}
-                          className="hover:text-primary hover:underline"
-                        >
-                          {clinic.name}
-                        </Link>
-                      </h2>
-                      {clinic.claimStatus === "claimed" ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                          <BadgeCheck className="h-3 w-3" />
-                          Verified
-                        </span>
-                      ) : (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                          <Building2 className="h-3 w-3" />
-                          Claimable
-                        </span>
-                      )}
-                    </div>
+                    <h2 className="min-w-0 text-base font-semibold leading-snug text-foreground">
+                      <Link
+                        to="/c/$slug"
+                        params={{ slug: clinic.slug }}
+                        className="hover:text-primary hover:underline"
+                      >
+                        {clinic.name}
+                      </Link>
+                    </h2>
 
                     {clinic.rating != null && (
                       <p className="flex items-center gap-1 text-xs text-muted-foreground">
