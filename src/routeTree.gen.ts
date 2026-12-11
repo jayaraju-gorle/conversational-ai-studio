@@ -38,6 +38,7 @@ import { Route as ApiProvidersRouteImport } from './routes/api/providers'
 import { Route as ApiSttRouteImport } from './routes/api/stt'
 import { Route as ApiTtsRouteImport } from './routes/api/tts'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
+import { Route as ClinicsIndexRouteImport } from './routes/clinics.index'
 import { Route as EmbedAssistantRouteImport } from './routes/embed.assistant'
 import { Route as PortalTokenRouteImport } from './routes/portal.$token'
 import { Route as WebAgentIdRouteImport } from './routes/web-agent_.$id'
@@ -208,6 +209,11 @@ const CSlugRoute = CSlugRouteImport.update({
   path: '/c/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClinicsIndexRoute = ClinicsIndexRouteImport.update({
+  id: '/clinics/',
+  path: '/clinics/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmbedAssistantRoute = EmbedAssistantRouteImport.update({
   id: '/embed/assistant',
   path: '/embed/assistant',
@@ -358,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/embed/assistant': typeof EmbedAssistantRoute
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent/$id': typeof WebAgentIdRoute
+  '/clinics/': typeof ClinicsIndexRoute
   '/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/cron/discover-clinics': typeof ApiCronDiscoverClinicsRoute
@@ -410,6 +417,7 @@ export interface FileRoutesByTo {
   '/embed/assistant': typeof EmbedAssistantRoute
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent/$id': typeof WebAgentIdRoute
+  '/clinics': typeof ClinicsIndexRoute
   '/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/cron/discover-clinics': typeof ApiCronDiscoverClinicsRoute
@@ -464,6 +472,7 @@ export interface FileRoutesById {
   '/embed/assistant': typeof EmbedAssistantRoute
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent_/$id': typeof WebAgentIdRoute
+  '/clinics/': typeof ClinicsIndexRoute
   '/_authenticated/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/_authenticated/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/cron/discover-clinics': typeof ApiCronDiscoverClinicsRoute
@@ -518,6 +527,7 @@ export interface FileRouteTypes {
     | '/embed/assistant'
     | '/portal/$token'
     | '/web-agent/$id'
+    | '/clinics/'
     | '/clinics/new'
     | '/history/$id'
     | '/api/cron/discover-clinics'
@@ -570,6 +580,7 @@ export interface FileRouteTypes {
     | '/embed/assistant'
     | '/portal/$token'
     | '/web-agent/$id'
+    | '/clinics'
     | '/clinics/new'
     | '/history/$id'
     | '/api/cron/discover-clinics'
@@ -623,6 +634,7 @@ export interface FileRouteTypes {
     | '/embed/assistant'
     | '/portal/$token'
     | '/web-agent_/$id'
+    | '/clinics/'
     | '/_authenticated/clinics/new'
     | '/_authenticated/history/$id'
     | '/api/cron/discover-clinics'
@@ -672,6 +684,7 @@ export interface RootRouteChildren {
   EmbedAssistantRoute: typeof EmbedAssistantRoute
   PortalTokenRoute: typeof PortalTokenRoute
   WebAgentIdRoute: typeof WebAgentIdRoute
+  ClinicsIndexRoute: typeof ClinicsIndexRoute
   ApiCronDiscoverClinicsRoute: typeof ApiCronDiscoverClinicsRoute
   ApiPublicAssistantRoute: typeof ApiPublicAssistantRoute
   ApiPublicClinicsRoute: typeof ApiPublicClinicsRoute
@@ -892,6 +905,13 @@ declare module '@tanstack/react-router' {
       path: '/c/$slug'
       fullPath: '/c/$slug'
       preLoaderRoute: typeof CSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clinics/': {
+      id: '/clinics/'
+      path: '/clinics'
+      fullPath: '/clinics/'
+      preLoaderRoute: typeof ClinicsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/embed/assistant': {
@@ -1116,6 +1136,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedAssistantRoute: EmbedAssistantRoute,
   PortalTokenRoute: PortalTokenRoute,
   WebAgentIdRoute: WebAgentIdRoute,
+  ClinicsIndexRoute: ClinicsIndexRoute,
   ApiCronDiscoverClinicsRoute: ApiCronDiscoverClinicsRoute,
   ApiPublicAssistantRoute: ApiPublicAssistantRoute,
   ApiPublicClinicsRoute: ApiPublicClinicsRoute,

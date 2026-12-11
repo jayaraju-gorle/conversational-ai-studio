@@ -22,6 +22,7 @@ export function buildClinicIndexNowUrls(clinic: {
   const slug = clinic.shortCode ? buildClinicSlug(clinic.name, clinic.shortCode) : clinic.id;
   return [
     `${INDEXNOW_ORIGIN}/c/${encodeURIComponent(slug)}`,
+    `${INDEXNOW_ORIGIN}/clinics`,
     `${INDEXNOW_ORIGIN}/llms.txt`,
     `${INDEXNOW_ORIGIN}/sitemap.xml`,
   ];

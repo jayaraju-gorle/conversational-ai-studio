@@ -175,4 +175,41 @@ describe("runAutomatedClinicDiscovery", () => {
     expect(result.skipped).toBe(true);
     expect(result.summary.addedCount).toBe(0);
   });
+
+  it("invokes fetch without binding an object as this (Cloudflare Workers Illegal invocation regression)", async () => {
+    const db = {
+      from: vi.fn((table: string) => {
+        if (table === "app_settings") {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn(async () => ({
+              data: { value: { enabled: true, dailyLimit: 1 } },
+              error: null,
+            })),
+          };
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            limit: vi.fn(async () => ({ data: [], error: null })),
+          }),
+        };
+      }),
+    } as unknown as Parameters<typeof runAutomatedClinicDiscovery>[0];
+
+    const strictWorkersFetch = function (this: unknown) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError("Illegal invocation: function called with incorrect `this` reference.");
+      }
+      return Promise.resolve(new Response(JSON.stringify({ places: [] }), { status: 200 }));
+    } as unknown as typeof fetch;
+
+    const result = await runAutomatedClinicDiscovery(db, {
+      apiKey: "test-key",
+      dryRun: true,
+      fetchImpl: strictWorkersFetch,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.summary.dryRun).toBe(true);
+  });
 });

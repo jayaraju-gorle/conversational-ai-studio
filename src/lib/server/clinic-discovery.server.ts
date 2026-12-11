@@ -57,7 +57,8 @@ async function searchNearbyPlaces(params: {
   maxResultCount: number;
   fetchImpl: typeof fetch;
 }): Promise<DiscoveredPlace[]> {
-  const res = await params.fetchImpl("https://places.googleapis.com/v1/places:searchNearby", {
+  const { fetchImpl } = params;
+  const res = await fetchImpl("https://places.googleapis.com/v1/places:searchNearby", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -199,7 +200,8 @@ export async function runAutomatedClinicDiscovery(
   db: Db,
   options: RunDiscoveryOptions = {},
 ): Promise<RunDiscoveryResult> {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl: typeof fetch =
+    options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   const origin = (options.siteOrigin ?? INDEXNOW_ORIGIN).replace(/\/+$/, "");
   const state = await loadDiscoveryState(db);
   const nowIso = new Date().toISOString();

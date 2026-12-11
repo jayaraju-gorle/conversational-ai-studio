@@ -14,7 +14,7 @@ describe("indexnow.server", () => {
     vi.unstubAllGlobals();
   });
 
-  it("builds canonical clinic, llms.txt, and sitemap URLs", () => {
+  it("builds canonical clinic, directory, llms.txt, and sitemap URLs", () => {
     const urls = buildClinicIndexNowUrls({
       id: "11111111-1111-4111-8111-111111111111",
       name: "Hanvi's Kondapur Dental Hospital",
@@ -22,6 +22,7 @@ describe("indexnow.server", () => {
     });
     expect(urls).toEqual([
       "https://conversationalaistudio.online/c/hanvis-kondapur-dental-hospital-hanvi",
+      "https://conversationalaistudio.online/clinics",
       "https://conversationalaistudio.online/llms.txt",
       "https://conversationalaistudio.online/sitemap.xml",
     ]);
