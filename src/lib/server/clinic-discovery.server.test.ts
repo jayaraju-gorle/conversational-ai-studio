@@ -212,4 +212,90 @@ describe("runAutomatedClinicDiscovery", () => {
     expect(result.ok).toBe(true);
     expect(result.summary.dryRun).toBe(true);
   });
+
+  it("queries Places by DISTANCE with excludedTypes and skips multi-branch chains sharing a website domain", async () => {
+    const capturedBodies: Array<Record<string, unknown>> = [];
+    const db = {
+      from: vi.fn((table: string) => {
+        if (table === "app_settings") {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn(async () => ({
+              data: { value: { enabled: true, dailyLimit: 5 } },
+              error: null,
+            })),
+          };
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            limit: vi.fn(async () => ({ data: [], error: null })),
+          }),
+        };
+      }),
+    } as unknown as Parameters<typeof runAutomatedClinicDiscovery>[0];
+
+    const placesPayload = {
+      places: [
+        {
+          id: "chain-branch-1",
+          displayName: { text: "Regional Smile Chain - Kondapur" },
+          internationalPhoneNumber: "+91 98765 44441",
+          websiteUri: "https://regionalsmilechain.in/kondapur",
+          rating: 4.7,
+          userRatingCount: 90,
+        },
+        {
+          id: "chain-branch-2",
+          displayName: { text: "Regional Smile Chain - Gachibowli" },
+          internationalPhoneNumber: "+91 98765 44442",
+          websiteUri: "https://www.regionalsmilechain.in/gachibowli",
+          rating: 4.8,
+          userRatingCount: 110,
+        },
+        {
+          id: "diag-1",
+          displayName: { text: "Vijaya Diagnostic Centre - Kondapur" },
+          internationalPhoneNumber: "+91 98765 44443",
+          rating: 4.5,
+          userRatingCount: 400,
+        },
+        {
+          id: "indie-1",
+          displayName: { text: "Dr. Kavya ENT Clinic" },
+          internationalPhoneNumber: "+91 98765 44444",
+          websiteUri: "https://practo.com/hyderabad/clinic/dr-kavya-ent",
+          rating: 4.8,
+          userRatingCount: 65,
+          primaryType: "medical_clinic",
+        },
+      ],
+    };
+
+    const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).includes("places.googleapis.com")) {
+        if (typeof init?.body === "string") {
+          capturedBodies.push(JSON.parse(init.body) as Record<string, unknown>);
+        }
+        return new Response(
+          JSON.stringify(capturedBodies.length === 1 ? placesPayload : { places: [] }),
+          { status: 200 },
+        );
+      }
+      return new Response("", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const result = await runAutomatedClinicDiscovery(db, {
+      apiKey: "test-key",
+      dryRun: true,
+      fetchImpl: fetchMock,
+    });
+
+    expect(capturedBodies[0]?.["rankPreference"]).toBe("DISTANCE");
+    expect(capturedBodies[0]?.["excludedTypes"]).toEqual(
+      expect.arrayContaining(["medical_lab", "hospital", "pharmacy"]),
+    );
+    expect(result.summary.addedClinics.map((c) => c.name)).toEqual(["Dr. Kavya ENT Clinic"]);
+    expect(result.summary.skippedCount).toBe(3);
+  });
 });

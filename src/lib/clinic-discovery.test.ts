@@ -6,6 +6,7 @@ import {
   extractPublicWebsiteHints,
   generateClinicShortCode,
   isQualifiedClinic,
+  normalizeClinicWebsiteHost,
   normalizeWhatsAppDigits,
   placeToClinicInput,
 } from "./clinic-discovery";
@@ -104,5 +105,83 @@ describe("clinic-discovery helpers", () => {
         userRatingCount: 50,
       }),
     ).toBe(false);
+  });
+
+  it("rejects diagnostic labs, large chains, hospitals, and high-volume corporate clinics while keeping independent clinics", () => {
+    const base = {
+      internationalPhoneNumber: "+91 98765 43210",
+      rating: 4.6,
+      userRatingCount: 120,
+    };
+
+    const rejected = [
+      { id: "d1", displayName: { text: "MedPlus Diagnostics Gachibowli" }, ...base },
+      {
+        id: "d2",
+        displayName: { text: "Vijaya Diagnostic Centre Madhapur - Pathology & Radiology Lab" },
+        ...base,
+      },
+      { id: "d3", displayName: { text: "Tenet Diagnostics Centre - Gachibowli" }, ...base },
+      { id: "d4", displayName: { text: "AARTHI SCANS & LABS" }, ...base },
+      { id: "d5", displayName: { text: "Eugenix Hair Sciences" }, ...base },
+      { id: "c1", displayName: { text: "Apollo Clinic Kondapur" }, ...base },
+      { id: "c2", displayName: { text: "Clove Dental - Gachibowli" }, ...base },
+      { id: "c3", displayName: { text: "FMS Dental Clinic" }, ...base },
+      { id: "c4", displayName: { text: "Yashoda Hospitals Hi-Tech City" }, ...base },
+      { id: "c5", displayName: { text: "Oliva Skin & Hair Clinic" }, ...base },
+      { id: "c6", displayName: { text: "Dr. Batra's Homeopathy Clinic" }, ...base },
+      {
+        id: "t1",
+        displayName: { text: "Prime Health Centre" },
+        primaryType: "medical_lab",
+        ...base,
+      },
+      {
+        id: "t2",
+        displayName: { text: "City Care Point" },
+        primaryTypeDisplayName: { text: "Diagnostic center" },
+        ...base,
+      },
+      {
+        id: "t3",
+        displayName: { text: "Metro Health Hub" },
+        types: ["medical_clinic", "hospital"],
+        ...base,
+      },
+      {
+        id: "huge",
+        displayName: { text: "Mega Multi Clinic" },
+        ...base,
+        userRatingCount: 2400,
+      },
+    ];
+
+    for (const place of rejected) {
+      expect(isQualifiedClinic(place), `Expected rejection for ${place.displayName.text}`).toBe(
+        false,
+      );
+    }
+
+    const accepted = [
+      { id: "ok1", displayName: { text: "ARKA ENT CLINIC" }, primaryType: "medical_clinic", ...base },
+      {
+        id: "ok2",
+        displayName: { text: "Best Smiles Dental Clinic - Kondapur" },
+        primaryType: "dental_clinic",
+        ...base,
+      },
+      { id: "ok3", displayName: { text: "Dr. Ananya Rao Pediatrics Clinic" }, primaryType: "doctor", ...base },
+      { id: "ok4", displayName: { text: "Pradham Dental" }, primaryType: "dentist", ...base },
+    ];
+
+    for (const place of accepted) {
+      expect(isQualifiedClinic(place), `Expected acceptance for ${place.displayName.text}`).toBe(
+        true,
+      );
+    }
+
+    expect(normalizeClinicWebsiteHost("https://www.hanvidental.com/contact")).toBe("hanvidental.com");
+    expect(normalizeClinicWebsiteHost("https://www.practo.com/hyderabad/clinic/test")).toBeNull();
+    expect(normalizeClinicWebsiteHost("https://instagram.com/smiledental")).toBeNull();
   });
 });
