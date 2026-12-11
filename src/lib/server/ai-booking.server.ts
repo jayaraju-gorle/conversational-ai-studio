@@ -491,6 +491,7 @@ export async function buildLlmsTxt(origin: string): Promise<string> {
 
 ## Solutions & Pages
 - **Conversational Doctor Appointment Booking Overview:** ${base}/
+- **Clinic Missed-Call ROI Calculator (INR):** ${base}/roi-calculator
 - **Clinics Directory (India):** ${base}/clinics
 - **EMR Integrations Hub (Eka Care, Practo Ray & HealthPlix):** ${base}/integrations
 - **Mirai + Eka Care Coexistence:** ${base}/eka-care

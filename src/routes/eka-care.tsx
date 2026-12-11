@@ -300,7 +300,10 @@ function EkaCareCoexistencePage() {
           </ol>
         </section>
 
-        <InteractiveRoiCalculator heading="Calculate monthly revenue protected for your Eka Care clinic" />
+        <InteractiveRoiCalculator
+          sourcePage="/eka-care"
+          heading="Calculate monthly revenue protected for your Eka Care clinic"
+        />
 
         <AeoFaqAccordion heading="Eka Care + Mirai coexistence FAQs" items={EKA_FAQS} />
 

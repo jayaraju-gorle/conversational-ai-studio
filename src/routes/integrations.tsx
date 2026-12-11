@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  Calculator,
   CalendarCheck,
   CheckCircle2,
   Clock3,
@@ -27,7 +29,17 @@ import {
   type AeoFaqItem,
 } from "@/components/integrations/AeoFaqAccordion";
 import { ContactRequestForm } from "@/components/integrations/ContactRequestForm";
-import { InteractiveRoiCalculator } from "@/components/integrations/InteractiveRoiCalculator";
+import {
+  calculateClinicRoi,
+  DEFAULT_AVG_CALL_MINUTES,
+  DEFAULT_BOOKING_CONVERSION_PCT,
+  DEFAULT_CONSULTATION_FEE_INR,
+  DEFAULT_MISSED_CALLS_PER_MONTH,
+  formatInr,
+  formatRoiSummary,
+  InteractiveRoiCalculator,
+  type RoiCalculation,
+} from "@/components/integrations/InteractiveRoiCalculator";
 import { OmnichannelGrid } from "@/components/integrations/OmnichannelGrid";
 import {
   PHONE_ASSISTANT_DISPLAY,
@@ -37,9 +49,10 @@ import {
 import { trackDemoInteraction } from "@/lib/analytics";
 
 const PAGE_URL = "https://conversationalaistudio.online/integrations";
-const PAGE_TITLE = "Turn Missed Clinic Calls into Booked Appointments 24/7 | Mirai";
+const PAGE_TITLE =
+  "Clinic EMR Integrations (Eka Care, Practo Ray & HealthPlix) | 24/7 AI Receptionist — Mirai";
 const PAGE_DESCRIPTION =
-  "Mirai answers missed clinic calls & WhatsApp messages 24/7 and captures appointment requests. Works with your existing EMR or register. Calculate your ROI.";
+  "Add a 24/7 AI phone & WhatsApp receptionist alongside Eka Care, Practo Ray, HealthPlix, Excel, or a paper register. Zero EMR migration — calculate your clinic ROI.";
 
 const OUTCOMES = [
   {
@@ -106,14 +119,14 @@ const PLATFORM_CARDS = [
 
 const HUB_FAQS: readonly AeoFaqItem[] = [
   {
-    question: "How does Mirai help my clinic get more appointments?",
+    question: "How does Mirai work alongside Eka Care, Practo Ray, or HealthPlix?",
     answer:
-      "Mirai answers calls and WhatsApp messages your team misses — during OPD rushes, after closing, and on Sundays. It shares your timings and fees, collects the patient's name, phone, and preferred slot, and sends the request to your reception to confirm. Patients who would have called another clinic become booked appointments.",
+      "Mirai acts as your 24/7 System of Engagement on phone, WhatsApp, and web while your existing EMR stays your clinical System of Record. Conditional call forwarding answers busy, unanswered, and after-hours calls and delivers structured appointment requests for your reception to confirm and log into your EMR.",
   },
   {
-    question: "How quickly does Mirai pay for itself?",
+    question: "How quickly does Mirai pay for itself as call volume changes?",
     answer:
-      "At roughly ₹1,605 per month, recovering just two or three consultations typically covers the full monthly cost. Use the calculator above with your own consultation fee to estimate your clinic's monthly recovery.",
+      "Mirai uses transparent usage-based pricing: ₹750/month platform + ₹6/minute voice AI runtime + WhatsApp messaging tokens. Whether a small clinic handles 30 missed calls (~₹1,116/month) or a busy clinic handles 70+ calls (~₹1,605/month), recovering just 2 to 4 consultations typically covers the full monthly cost.",
   },
   {
     question: "Do I need clinic software or an EMR to use Mirai?",
@@ -152,7 +165,21 @@ export const Route = createFileRoute("/integrations")({
       { name: "twitter:description", content: PAGE_DESCRIPTION },
     ],
     links: [{ rel: "canonical", href: PAGE_URL }],
-    scripts: buildIntegrationJsonLdScripts(HUB_FAQS),
+    scripts: buildIntegrationJsonLdScripts(HUB_FAQS, {
+      pageUrl: PAGE_URL,
+      pageName: "Mirai Clinic EMR Integrations Hub",
+      description: PAGE_DESCRIPTION,
+      breadcrumbs: [
+        { name: "Home", url: "https://conversationalaistudio.online/" },
+        { name: "Clinic EMR Integrations", url: PAGE_URL },
+      ],
+      howTo: {
+        name: "How to connect Mirai 24/7 AI Receptionist alongside your clinic EMR",
+        description:
+          "Enable 24/7 missed-call recovery alongside Eka Care, Practo Ray, HealthPlix, Excel, or a paper register in three steps.",
+        steps: STEPS.map((s) => ({ name: s.title, text: s.body })),
+      },
+    }),
   }),
   component: IntegrationsHubPage,
 });
@@ -182,35 +209,45 @@ function DemoButtons({ sourceSuffix }: { sourceSuffix: string }) {
         </a>
       </Button>
       <Button asChild size="lg" variant="ghost" className="min-h-11">
-        <a href="#pilot-request">
-          Request 2-week pilot
+        <Link to="/roi-calculator">
+          <Calculator className="h-4 w-4" />
+          Full ROI Calculator
           <ArrowRight className="h-4 w-4" />
-        </a>
+        </Link>
       </Button>
     </div>
   );
 }
 
 function IntegrationsHubPage() {
+  const [roi, setRoi] = useState<RoiCalculation>(() =>
+    calculateClinicRoi({
+      avgConsultationFee: DEFAULT_CONSULTATION_FEE_INR,
+      missedCallsPerMonth: DEFAULT_MISSED_CALLS_PER_MONTH,
+      bookingConversionPct: DEFAULT_BOOKING_CONVERSION_PCT,
+      avgCallMinutes: DEFAULT_AVG_CALL_MINUTES,
+    }),
+  );
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       <PublicSiteHeader current="integrations" />
       <main className="mx-auto max-w-6xl space-y-16 px-4 pb-24 pt-6 sm:px-6 sm:pt-10">
-        {/* Hero — value first, compact so the ROI calculator sits above the fold */}
+        {/* Hero — EMR coexistence & missed-call recovery */}
         <section className="space-y-6">
           <div className="space-y-4">
             <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1 font-mono text-xs font-medium uppercase tracking-[0.16em] text-primary">
               <Sparkles className="h-3.5 w-3.5" />
-              24/7 AI front desk for clinics
+              Clinic EMR Coexistence &amp; 24/7 AI Front Desk
             </p>
             <h1 className="max-w-4xl text-3xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-              Turn missed clinic calls into{" "}
-              <span className="text-primary">booked appointments</span> — 24/7.
+              Add a 24/7 AI receptionist alongside your{" "}
+              <span className="text-primary">existing clinic EMR</span> or register.
             </h1>
             <p className="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Clinics miss 30%–40% of patient calls during OPD rushes, after 8 PM, and on Sundays.
-              Mirai answers every one of them on phone and WhatsApp, captures the appointment
-              request, and sends it to your staff to confirm.
+              Keep Eka Care, Practo Ray, HealthPlix, Excel, or your paper register intact. Mirai
+              answers the 30%–40% of patient calls missed during OPD rush, after 8 PM, and on
+              Sundays, then hands ready-to-confirm bookings to your staff.
             </p>
           </div>
 
@@ -219,7 +256,7 @@ function IntegrationsHubPage() {
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
             {[
               "Same clinic number",
-              "Works with any EMR or register",
+              "Zero EMR data migration",
               "Live in 24–48 hours",
               "Free 2-week pilot",
             ].map((item) => (
@@ -231,84 +268,7 @@ function IntegrationsHubPage() {
           </ul>
         </section>
 
-        {/* ROI calculator — primary value proof */}
-        <div id="roi-calculator" className="-mt-6 scroll-mt-20">
-          <InteractiveRoiCalculator
-            eyebrow="Missed-call revenue calculator"
-            heading="How much revenue are missed calls costing your clinic?"
-            subtitle="Set your average consultation fee and how many missed calls Mirai could turn into appointments each month."
-          />
-          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
-            <p className="flex-1 text-sm text-foreground">
-              Want to see these numbers for your own clinic? We set Mirai up with your doctors,
-              timings, and fees — free for 2 weeks.
-            </p>
-            <Button asChild className="min-h-10">
-              <a href="#pilot-request">
-                Start free pilot
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </Button>
-          </div>
-        </div>
-
-        {/* Outcomes */}
-        <section aria-labelledby="outcomes-heading" className="space-y-6">
-          <div className="max-w-3xl space-y-2">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
-              What changes for your clinic
-            </p>
-            <h2 id="outcomes-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Fewer missed patients. More confirmed appointments.
-            </h2>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {OUTCOMES.map(({ icon: Icon, title, body }) => (
-              <article
-                key={title}
-                className="rounded-2xl border border-border bg-card p-6 shadow-xs"
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section aria-labelledby="how-heading" className="space-y-6">
-          <div className="max-w-3xl space-y-2">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
-              How it works
-            </p>
-            <h2 id="how-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              From missed call to booked appointment in three steps
-            </h2>
-          </div>
-          <ol className="grid gap-4 md:grid-cols-3">
-            {STEPS.map(({ icon: Icon, title, body }, index) => (
-              <li
-                key={title}
-                className="relative rounded-2xl border border-border bg-card p-6 shadow-xs"
-              >
-                <span className="absolute right-5 top-5 font-mono text-xs text-muted-foreground">
-                  0{index + 1}
-                </span>
-                <Icon className="h-6 w-6 text-primary" />
-                <h3 className="mt-4 text-base font-semibold leading-snug">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* Try it live */}
-        <OmnichannelGrid />
-
-        {/* Works with what you already use */}
+        {/* Works with what you already use — primary EMR hub section */}
         <section aria-labelledby="platforms-heading" className="space-y-6">
           <div className="max-w-3xl space-y-2">
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
@@ -325,37 +285,6 @@ function IntegrationsHubPage() {
               HMS, Excel, or a paper register, Mirai simply sits in front of your phone line and
               hands booked requests to your team.
             </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[
-              {
-                icon: Database,
-                title: "Any clinic EMR or HMS",
-                body: "Your staff adds confirmed requests to your existing software in under 30 seconds.",
-              },
-              {
-                icon: FileSpreadsheet,
-                title: "Excel or paper register",
-                body: "Use Mirai's zero-install mobile staff portal as your request inbox.",
-              },
-              {
-                icon: Webhook,
-                title: "Custom systems",
-                body: "Push structured appointment requests into your own backend via webhooks.",
-              },
-            ].map(({ icon: Icon, title, body }) => (
-              <div
-                key={title}
-                className="flex gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs"
-              >
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-                <div>
-                  <h3 className="text-sm font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
-                </div>
-              </div>
-            ))}
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -388,14 +317,78 @@ function IntegrationsHubPage() {
               </article>
             ))}
           </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                icon: Database,
+                title: "Any clinic EMR or HMS",
+                body: "Your staff adds confirmed requests to your existing software in under 30 seconds.",
+              },
+              {
+                icon: FileSpreadsheet,
+                title: "Excel or paper register",
+                body: "Use Mirai's zero-install mobile staff portal as your request inbox.",
+              },
+              {
+                icon: Webhook,
+                title: "Custom systems",
+                body: "Push structured appointment requests into your own backend via webhooks.",
+              },
+            ].map(({ icon: Icon, title, body }) => (
+              <div
+                key={title}
+                className="flex gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs"
+              >
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
-        {/* Coexistence playbook — for visitors evaluating against their current EMR */}
+        {/* ROI calculator — dynamic cost + link to standalone /roi-calculator */}
+        <div id="roi-calculator" className="scroll-mt-20">
+          <InteractiveRoiCalculator
+            sourcePage="/integrations"
+            eyebrow="Missed-call revenue calculator"
+            heading="How much revenue are missed calls costing your clinic?"
+            subtitle="Adjust your consultation fee, missed calls, and booking rate. Both monthly revenue recovery and usage-based Mirai costs update live."
+            onCalculationChange={setRoi}
+          />
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
+            <p className="flex-1 text-sm text-foreground">
+              Estimated net recovery:{" "}
+              <strong className="font-mono text-primary">{formatInr(roi.netMonthlyProfit)}/mo</strong>{" "}
+              at ~<strong className="font-mono">{formatInr(roi.monthlyTechCost)}/mo</strong>. Want
+              the full cost comparison and breakdown?
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" className="min-h-10">
+                <Link to="/roi-calculator">
+                  Open full ROI Calculator
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+              <Button asChild className="min-h-10">
+                <a href="#pilot-request">
+                  Start free pilot
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Coexistence playbook */}
         <section aria-labelledby="architecture-heading" className="space-y-6">
           <div className="max-w-3xl space-y-2">
             <p className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.18em] text-primary">
               <Layers className="h-3.5 w-3.5" />
-              Already using an EMR? The coexistence playbook
+              The coexistence playbook
             </p>
             <h2
               id="architecture-heading"
@@ -479,15 +472,73 @@ function IntegrationsHubPage() {
           </div>
         </section>
 
+        {/* Outcomes */}
+        <section aria-labelledby="outcomes-heading" className="space-y-6">
+          <div className="max-w-3xl space-y-2">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
+              What changes for your clinic
+            </p>
+            <h2 id="outcomes-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Fewer missed patients. More confirmed appointments.
+            </h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {OUTCOMES.map(({ icon: Icon, title, body }) => (
+              <article
+                key={title}
+                className="rounded-2xl border border-border bg-card p-6 shadow-xs"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section aria-labelledby="how-heading" className="space-y-6">
+          <div className="max-w-3xl space-y-2">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
+              How it works
+            </p>
+            <h2 id="how-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              From missed call to booked appointment in three steps
+            </h2>
+          </div>
+          <ol className="grid gap-4 md:grid-cols-3">
+            {STEPS.map(({ icon: Icon, title, body }, index) => (
+              <li
+                key={title}
+                className="relative rounded-2xl border border-border bg-card p-6 shadow-xs"
+              >
+                <span className="absolute right-5 top-5 font-mono text-xs text-muted-foreground">
+                  0{index + 1}
+                </span>
+                <Icon className="h-6 w-6 text-primary" />
+                <h3 className="mt-4 text-base font-semibold leading-snug">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Try it live */}
+        <OmnichannelGrid sourcePage="/integrations" />
+
         <AeoFaqAccordion
           heading="Frequently asked questions"
-          subtitle="How Mirai recovers missed calls, pays for itself, and fits alongside your existing setup."
+          subtitle="How Mirai coexists alongside your clinic EMR, scales pricing with volume, and recovers missed calls."
           items={HUB_FAQS}
         />
 
         <ContactRequestForm
           defaultSoftware="None"
           sourcePage="/integrations"
+          roiSummary={formatRoiSummary(roi)}
+          estimatedValueInr={roi.monthlyTechCost}
           heading="Start recovering missed calls — free for 2 weeks"
           subtitle="Share your clinic details. We configure Mirai with your timings, doctors, and fees — usually within 24 to 48 hours. Works with or without existing clinic software."
         />

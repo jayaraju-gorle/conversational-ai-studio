@@ -166,6 +166,7 @@ describe("clinic-seo helpers", () => {
     const { buildLlmsTxt } = await import("./server/ai-booking.server");
     const llms = await buildLlmsTxt("https://conversationalaistudio.online");
 
+    expect(llms).toContain("https://conversationalaistudio.online/roi-calculator");
     expect(llms).toContain("https://conversationalaistudio.online/clinics");
     expect(llms).toContain("https://conversationalaistudio.online/integrations");
     expect(llms).toContain(

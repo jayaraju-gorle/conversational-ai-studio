@@ -50,6 +50,7 @@ export const PilotRequestSchema = z.object({
   currentSoftware: z.enum(EMR_OPTIONS),
   pilotStartDate: z.string().trim().max(32).optional().default(""),
   sourcePage: z.string().trim().max(80).optional().default("/integrations"),
+  roiSummary: z.string().trim().max(300).optional().default(""),
   utmSummary: z.string().trim().max(300).optional().default(""),
   website: z.string().max(0).optional().default(""), // honeypot
 });
@@ -67,6 +68,7 @@ export const submitPilotRequestForm = createServerFn({ method: "POST" })
       `Current EMR: ${data.currentSoftware}`,
       `City/Area: ${data.cityArea}`,
       data.pilotStartDate ? `Preferred Start Date: ${data.pilotStartDate}` : null,
+      data.roiSummary || null,
       data.utmSummary || null,
     ].filter(Boolean);
     const lead = {

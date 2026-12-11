@@ -288,7 +288,10 @@ function PractoRayCoexistencePage() {
           </div>
         </section>
 
-        <InteractiveRoiCalculator heading="See how much missed-call revenue your Practo Ray clinic recovers" />
+        <InteractiveRoiCalculator
+          sourcePage="/practo-ray"
+          heading="See how much missed-call revenue your Practo Ray clinic recovers"
+        />
 
         <AeoFaqAccordion heading="Practo Ray + Mirai coexistence FAQs" items={PRACTO_FAQS} />
 

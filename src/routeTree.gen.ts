@@ -22,6 +22,7 @@ import { Route as IntegrationsRouteImport } from './routes/integrations'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as PractoRayRouteImport } from './routes/practo-ray'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RoiCalculatorRouteImport } from './routes/roi-calculator'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VirtualReceptionistRouteImport } from './routes/virtual-receptionist'
@@ -125,6 +126,11 @@ const PractoRayRoute = PractoRayRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoiCalculatorRoute = RoiCalculatorRouteImport.update({
+  id: '/roi-calculator',
+  path: '/roi-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -345,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/llms.txt': typeof LlmsDottxtRoute
   '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
+  '/roi-calculator': typeof RoiCalculatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
@@ -398,6 +405,7 @@ export interface FileRoutesByTo {
   '/llms.txt': typeof LlmsDottxtRoute
   '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
+  '/roi-calculator': typeof RoiCalculatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
@@ -453,6 +461,7 @@ export interface FileRoutesById {
   '/llms.txt': typeof LlmsDottxtRoute
   '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
+  '/roi-calculator': typeof RoiCalculatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
@@ -508,6 +517,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/practo-ray'
     | '/privacy'
+    | '/roi-calculator'
     | '/sitemap.xml'
     | '/terms'
     | '/virtual-receptionist'
@@ -561,6 +571,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/practo-ray'
     | '/privacy'
+    | '/roi-calculator'
     | '/sitemap.xml'
     | '/terms'
     | '/virtual-receptionist'
@@ -615,6 +626,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/practo-ray'
     | '/privacy'
+    | '/roi-calculator'
     | '/sitemap.xml'
     | '/terms'
     | '/virtual-receptionist'
@@ -670,6 +682,7 @@ export interface RootRouteChildren {
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   PractoRayRoute: typeof PractoRayRoute
   PrivacyRoute: typeof PrivacyRoute
+  RoiCalculatorRoute: typeof RoiCalculatorRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   VirtualReceptionistRoute: typeof VirtualReceptionistRoute
@@ -793,6 +806,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roi-calculator': {
+      id: '/roi-calculator'
+      path: '/roi-calculator'
+      fullPath: '/roi-calculator'
+      preLoaderRoute: typeof RoiCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -1122,6 +1142,7 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsDottxtRoute: LlmsDottxtRoute,
   PractoRayRoute: PractoRayRoute,
   PrivacyRoute: PrivacyRoute,
+  RoiCalculatorRoute: RoiCalculatorRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   VirtualReceptionistRoute: VirtualReceptionistRoute,

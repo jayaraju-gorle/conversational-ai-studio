@@ -177,19 +177,72 @@ export function trackLeadConversion(details: {
   sourcePage: string;
   currentSoftware?: string;
   cityArea?: string;
+  estimatedValueInr?: number;
 }): void {
   if (typeof window === "undefined") return;
   const utm = getStoredUtmParams();
+  const value =
+    typeof details.estimatedValueInr === "number" && Number.isFinite(details.estimatedValueInr)
+      ? Math.max(0, Math.round(details.estimatedValueInr))
+      : undefined;
   trackEvent("generate_lead", {
     source_page: details.sourcePage,
     ...(details.currentSoftware ? { clinic_emr: details.currentSoftware } : {}),
     ...(details.cityArea ? { city_area: details.cityArea } : {}),
+    ...(value !== undefined ? { value, currency: "INR" } : {}),
     ...utm,
   });
   if (window.fbq) {
     window.fbq("track", "Lead", {
       content_name: details.sourcePage,
       ...(details.currentSoftware ? { content_category: details.currentSoftware } : {}),
+      ...(value !== undefined ? { value, currency: "INR" } : {}),
+    });
+  }
+}
+
+/** Fires GA4 roi_calculator_interact + Meta Pixel CustomizeProduct once per calculator engagement. */
+export function trackCalculatorInteraction(details: {
+  sourcePage: string;
+  avgConsultationFee: number;
+  missedCallsPerMonth: number;
+  monthlyTechCost: number;
+  netMonthlyProfit: number;
+}): void {
+  if (typeof window === "undefined") return;
+  const utm = getStoredUtmParams();
+  trackEvent("roi_calculator_interact", {
+    source_page: details.sourcePage,
+    avg_consultation_fee: details.avgConsultationFee,
+    missed_calls_per_month: details.missedCallsPerMonth,
+    monthly_tech_cost: details.monthlyTechCost,
+    net_monthly_profit: details.netMonthlyProfit,
+    currency: "INR",
+    ...utm,
+  });
+  if (window.fbq) {
+    window.fbq("track", "CustomizeProduct", {
+      content_name: "clinic_roi_calculator",
+      content_category: details.sourcePage,
+      value: Math.max(0, Math.round(details.monthlyTechCost)),
+      currency: "INR",
+    });
+  }
+}
+
+/** Fires Meta Pixel ViewContent for paid-ad landing pages to build retargeting audiences. */
+export function trackLandingView(details: { contentName: string; sourcePage: string }): void {
+  if (typeof window === "undefined") return;
+  const utm = getStoredUtmParams();
+  trackEvent("landing_page_view", {
+    content_name: details.contentName,
+    source_page: details.sourcePage,
+    ...utm,
+  });
+  if (window.fbq) {
+    window.fbq("track", "ViewContent", {
+      content_name: details.contentName,
+      content_category: details.sourcePage,
     });
   }
 }
