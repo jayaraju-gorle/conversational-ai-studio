@@ -27,6 +27,11 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { ClinicBulkImportDialog } from "@/components/clinic/ClinicBulkImportDialog";
+import {
+  AutoDiscoveryDialog,
+  extractPendingClaims,
+  PendingClaimsPanel,
+} from "@/components/clinic/AdminGrowthTools";
 import { AddProspectDialog } from "@/components/clinic/AddProspectDialog";
 import { FieldQuickCheckBar } from "@/components/clinic/FieldQuickCheckBar";
 import { ProspectTrackerImportDialog } from "@/components/clinic/ProspectTrackerImportDialog";
@@ -713,6 +718,11 @@ function Clinics() {
     manualProspectsMutation.isPending ||
     inboundMetaMutation.isPending;
 
+  const pendingClaims = useMemo(
+    () => (isAdmin ? extractPendingClaims(data ?? []) : []),
+    [isAdmin, data],
+  );
+
   const showClinicsSection = viewScope === "all" || viewScope === "with_info";
   const showProspectsSection = isAdmin && (viewScope === "all" || viewScope === "prospects");
 
@@ -750,6 +760,7 @@ function Clinics() {
               importing={clinicCrmMutation.isPending || manualProspectsMutation.isPending}
               onImport={handleImportTracker}
             />
+            <AutoDiscoveryDialog />
             <ClinicBulkImportDialog
               userId={user.id}
               existingNames={new Set((data ?? []).map((c) => c.name.trim().toLowerCase()))}
@@ -769,6 +780,9 @@ function Clinics() {
           </div>
         )}
       </div>
+
+      {/* Pending Business Claim Requests (1-click Admin Approval) */}
+      {isAdmin && <PendingClaimsPanel items={pendingClaims} />}
 
       {/* Mobile-first Field Phone Lookup & Quick Prospect Capture */}
       {isAdmin && (

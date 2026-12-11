@@ -5,6 +5,12 @@ import type { ReactNode } from "react";
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to }: { children?: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
+vi.mock("@tanstack/react-start", () => ({
+  useServerFn: () => vi.fn(),
+}));
+vi.mock("@/lib/clinic-claim.functions", () => ({
+  submitClinicClaimFn: vi.fn(),
+}));
 
 import { WebAgentStorefront } from "@/components/WebAgentStorefront";
 
@@ -38,10 +44,15 @@ describe("Website assistant demo page copy", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Compassionate family care/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sample clinic storefront/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Claim this business/i })).not.toBeInTheDocument();
   });
 
-  it("keeps real clinic pages on their own booking copy", () => {
-    render(<WebAgentStorefront clinic={{ name: "Hanvi Dental", shortCode: "HANVI" }} />);
+  it("keeps real clinic pages on their own booking copy and shows Claim this business when unclaimed", () => {
+    render(
+      <WebAgentStorefront
+        clinic={{ id: "c-1", name: "Hanvi Dental", shortCode: "HANVI", claimStatus: "unclaimed" }}
+      />,
+    );
 
     expect(
       screen.getByRole("heading", {
@@ -51,6 +62,19 @@ describe("Website assistant demo page copy", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/What the website assistant does/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Live sample clinic demo/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Claim this business/i })).toBeInTheDocument();
+    expect(screen.queryByText("Verified Clinic")).not.toBeInTheDocument();
+  });
+
+  it("shows Verified Clinic badge and hides the claim prompt once a clinic is claimed", () => {
+    render(
+      <WebAgentStorefront
+        clinic={{ id: "c-1", name: "Hanvi Dental", shortCode: "HANVI", claimStatus: "claimed" }}
+      />,
+    );
+
+    expect(screen.getByText("Verified Clinic")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Claim this business/i })).not.toBeInTheDocument();
   });
 
   it("presents a downloadable booking QR code on real business booking pages", () => {

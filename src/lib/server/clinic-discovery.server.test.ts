@@ -1,0 +1,178 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CLINIC_DISCOVERY_STATE_KEY } from "@/lib/clinic-discovery-config";
+import { runAutomatedClinicDiscovery } from "./clinic-discovery.server";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
+
+describe("runAutomatedClinicDiscovery", () => {
+  it("discovers new qualified clinics up to limit, deduplicates existing places, sets unclaimed status, and persists state", async () => {
+    const insertedClinics: Array<Record<string, unknown>> = [];
+    const savedSettings: Array<{ key: string; value: Record<string, unknown> }> = [];
+
+    const db = {
+      from: vi.fn((table: string) => {
+        if (table === "app_settings") {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn(async () => ({
+              data: {
+                value: {
+                  enabled: true,
+                  dailyLimit: 2,
+                  currentHubIndex: 0,
+                  currentRadiusIndex: 0,
+                  seenPlaceIds: ["place-already-seen"],
+                  totalAddedAllTime: 5,
+                },
+              },
+              error: null,
+            })),
+            upsert: vi.fn(async (row: { key: string; value: Record<string, unknown> }) => {
+              savedSettings.push(row);
+              return { error: null };
+            }),
+          };
+        }
+        if (table === "user_roles") {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn(async () => ({ data: { user_id: "admin-user-1" }, error: null })),
+          };
+        }
+        if (table === "clinics") {
+          return {
+            select: vi.fn().mockReturnValue({
+              limit: vi.fn(async () => ({
+                data: [
+                  {
+                    id: "existing-1",
+                    name: "Existing Dental",
+                    test_code: "EXISTING",
+                    call_settings: { google_place_id: "place-existing-db" },
+                  },
+                ],
+                error: null,
+              })),
+            }),
+            insert: vi.fn((row: Record<string, unknown>) => {
+              insertedClinics.push(row);
+              return {
+                select: vi.fn().mockReturnThis(),
+                single: vi.fn(async () => ({
+                  data: { id: `clinic-${insertedClinics.length}` },
+                  error: null,
+                })),
+              };
+            }),
+          };
+        }
+        return {
+          insert: vi.fn(() => ({
+            select: vi.fn().mockReturnThis(),
+            single: vi.fn(async () => ({ data: { id: `${table}-id-1` }, error: null })),
+          })),
+        };
+      }),
+    } as unknown as Parameters<typeof runAutomatedClinicDiscovery>[0];
+
+    const placesPayload = {
+      places: [
+        {
+          id: "place-already-seen",
+          displayName: { text: "Already Seen Clinic" },
+          internationalPhoneNumber: "+91 98765 00001",
+          rating: 4.8,
+          userRatingCount: 100,
+        },
+        {
+          id: "place-low-rating",
+          displayName: { text: "Low Rating Clinic" },
+          internationalPhoneNumber: "+91 98765 00002",
+          rating: 3.1,
+          userRatingCount: 5,
+        },
+        {
+          id: "place-new-1",
+          displayName: { text: "Sparkle Dental Care | Best in Kondapur" },
+          formattedAddress: "Kondapur, Hyderabad",
+          internationalPhoneNumber: "+91 98765 11111",
+          googleMapsUri: "https://maps.google.com/?cid=1",
+          rating: 4.7,
+          userRatingCount: 85,
+          primaryTypeDisplayName: { text: "Dental Clinic" },
+        },
+        {
+          id: "place-new-2",
+          displayName: { text: "CarePlus Physiotherapy Clinic" },
+          formattedAddress: "Kondapur, Hyderabad",
+          internationalPhoneNumber: "+91 98765 22222",
+          googleMapsUri: "https://maps.google.com/?cid=2",
+          rating: 4.6,
+          userRatingCount: 42,
+          primaryTypeDisplayName: { text: "Physiotherapist" },
+        },
+        {
+          id: "place-new-3",
+          displayName: { text: "Third Clinic Beyond Limit" },
+          formattedAddress: "Kondapur, Hyderabad",
+          internationalPhoneNumber: "+91 98765 33333",
+          rating: 4.9,
+          userRatingCount: 60,
+        },
+      ],
+    };
+
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const target = String(url);
+      if (target.includes("places.googleapis.com")) {
+        return new Response(JSON.stringify(placesPayload), { status: 200 });
+      }
+      return new Response("", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const result = await runAutomatedClinicDiscovery(db, {
+      apiKey: "test-places-key",
+      fetchImpl: fetchMock,
+      siteOrigin: "https://staging.conversationalaistudio.online",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.summary.addedCount).toBe(2);
+    expect(result.summary.skippedCount).toBe(2);
+    expect(result.summary.addedClinics.map((c) => c.name)).toEqual([
+      "Sparkle Dental Care",
+      "CarePlus Physiotherapy Clinic",
+    ]);
+    expect(insertedClinics).toHaveLength(2);
+    expect((insertedClinics[0]!["call_settings"] as { claim: { status: string } }).claim.status).toBe(
+      "unclaimed",
+    );
+    expect(savedSettings).toHaveLength(1);
+    expect(savedSettings[0]!.key).toBe(CLINIC_DISCOVERY_STATE_KEY);
+    expect(savedSettings[0]!.value["totalAddedAllTime"]).toBe(7);
+  });
+
+  it("skips execution when daily discovery is paused and force is not set", async () => {
+    const db = {
+      from: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn(async () => ({
+          data: { value: { enabled: false, dailyLimit: 10 } },
+          error: null,
+        })),
+      })),
+    } as unknown as Parameters<typeof runAutomatedClinicDiscovery>[0];
+
+    const result = await runAutomatedClinicDiscovery(db, { apiKey: "test-key" });
+    expect(result.ok).toBe(true);
+    expect(result.skipped).toBe(true);
+    expect(result.summary.addedCount).toBe(0);
+  });
+});

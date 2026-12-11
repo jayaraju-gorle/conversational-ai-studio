@@ -93,7 +93,7 @@ export async function resolveClinicByIdOrCode(db: Db, idOrCode: string) {
   const trimmed = idOrCode.trim();
   if (!trimmed) return null;
   const cols =
-    "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code";
+    "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code,call_settings";
   if (UUID_RE.test(trimmed)) {
     const { data } = await db.from("clinics").select(cols).eq("id", trimmed).maybeSingle();
     return data ?? null;
