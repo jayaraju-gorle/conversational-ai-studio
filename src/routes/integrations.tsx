@@ -34,7 +34,8 @@ import {
   DEFAULT_AVG_CALL_MINUTES,
   DEFAULT_BOOKING_CONVERSION_PCT,
   DEFAULT_CONSULTATION_FEE_INR,
-  DEFAULT_MISSED_CALLS_PER_MONTH,
+  DEFAULT_PHONE_CALLS_PER_MONTH,
+  DEFAULT_WHATSAPP_CONVERSATIONS_PER_MONTH,
   formatInr,
   formatRoiSummary,
   InteractiveRoiCalculator,
@@ -124,9 +125,9 @@ const HUB_FAQS: readonly AeoFaqItem[] = [
       "Mirai acts as your 24/7 System of Engagement on phone, WhatsApp, and web while your existing EMR stays your clinical System of Record. Conditional call forwarding answers busy, unanswered, and after-hours calls and delivers structured appointment requests for your reception to confirm and log into your EMR.",
   },
   {
-    question: "How quickly does Mirai pay for itself as call volume changes?",
+    question: "How quickly does Mirai pay for itself across phone and WhatsApp enquiries?",
     answer:
-      "Mirai uses transparent usage-based pricing: ₹750/month platform + ₹6/minute voice AI runtime + WhatsApp messaging tokens. Whether a small clinic handles 30 missed calls (~₹1,116/month) or a busy clinic handles 70+ calls (~₹1,605/month), recovering just 2 to 4 consultations typically covers the full monthly cost.",
+      "Mirai uses transparent usage-based pricing: ₹750/month platform + ₹6/minute phone voice runtime + ₹0.15 per inbound WhatsApp conversation. For a typical clinic handling 175 monthly enquiries (70 two-minute calls + 105 WhatsApp chats, ~₹1,606/month), recovering just 2 to 4 consultations covers the full monthly cost.",
   },
   {
     question: "Do I need clinic software or an EMR to use Mirai?",
@@ -187,7 +188,7 @@ export const Route = createFileRoute("/integrations")({
 function DemoButtons({ sourceSuffix }: { sourceSuffix: string }) {
   const sourcePage = `/integrations${sourceSuffix}`;
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-wrap gap-2.5">
       <Button asChild size="lg" className="min-h-11">
         <a
           href={PHONE_ASSISTANT_URL}
@@ -223,7 +224,8 @@ function IntegrationsHubPage() {
   const [roi, setRoi] = useState<RoiCalculation>(() =>
     calculateClinicRoi({
       avgConsultationFee: DEFAULT_CONSULTATION_FEE_INR,
-      missedCallsPerMonth: DEFAULT_MISSED_CALLS_PER_MONTH,
+      missedCallsPerMonth: DEFAULT_PHONE_CALLS_PER_MONTH,
+      whatsappConversationsPerMonth: DEFAULT_WHATSAPP_CONVERSATIONS_PER_MONTH,
       bookingConversionPct: DEFAULT_BOOKING_CONVERSION_PCT,
       avgCallMinutes: DEFAULT_AVG_CALL_MINUTES,
     }),
@@ -232,40 +234,133 @@ function IntegrationsHubPage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       <PublicSiteHeader current="integrations" />
-      <main className="mx-auto max-w-6xl space-y-16 px-4 pb-24 pt-6 sm:px-6 sm:pt-10">
-        {/* Hero — EMR coexistence & missed-call recovery */}
-        <section className="space-y-6">
-          <div className="space-y-4">
-            <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1 font-mono text-xs font-medium uppercase tracking-[0.16em] text-primary">
-              <Sparkles className="h-3.5 w-3.5" />
-              Clinic EMR Coexistence &amp; 24/7 AI Front Desk
-            </p>
-            <h1 className="max-w-4xl text-3xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-              Add a 24/7 AI receptionist alongside your{" "}
-              <span className="text-primary">existing clinic EMR</span> or register.
-            </h1>
-            <p className="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Keep Eka Care, Practo Ray, HealthPlix, Excel, or your paper register intact. Mirai
-              answers the 30%–40% of patient calls missed during OPD rush, after 8 PM, and on
-              Sundays, then hands ready-to-confirm bookings to your staff.
-            </p>
+      <main className="mx-auto max-w-6xl space-y-12 px-4 pb-24 pt-5 sm:space-y-14 sm:px-6 sm:pt-7">
+        {/* Balanced 2-column Hero — utilizes full above-the-fold width with live coexistence architecture */}
+        <section className="grid gap-7 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-10">
+          <div className="space-y-5">
+            <div className="space-y-3.5">
+              <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1 font-mono text-xs font-medium uppercase tracking-[0.16em] text-primary">
+                <Sparkles className="h-3.5 w-3.5" />
+                Clinic EMR Coexistence &amp; 24/7 AI Front Desk
+              </p>
+              <h1 className="text-3xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
+                Add a 24/7 AI receptionist alongside your{" "}
+                <span className="text-primary">existing clinic EMR</span> or register.
+              </h1>
+              <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Keep Eka Care, Practo Ray, HealthPlix, Excel, or your paper register intact. Mirai
+                answers missed patient calls and WhatsApp messages during OPD rush, after 8 PM, and
+                on Sundays — then hands ready-to-confirm bookings to your staff.
+              </p>
+            </div>
+
+            <DemoButtons sourceSuffix="#hero" />
+
+            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground sm:text-sm">
+              {[
+                "Same clinic number",
+                "Zero EMR data migration",
+                "Live in 24–48 hours",
+                "Free 2-week pilot",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <DemoButtons sourceSuffix="#hero" />
+          {/* Right-column visual coexistence blueprint — eliminates desktop above-the-fold void */}
+          <aside
+            aria-label="How Mirai connects alongside your clinic EMR"
+            className="rounded-2xl border border-primary/25 bg-card p-5 shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-foreground">
+                <Layers className="h-4 w-4 text-primary" />
+                Zero-Change Coexistence Flow
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Live 24/7
+              </span>
+            </div>
 
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            {[
-              "Same clinic number",
-              "Zero EMR data migration",
-              "Live in 24–48 hours",
-              "Free 2-week pilot",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-primary" />
-                {item}
+            <ol className="mt-4 space-y-3 text-sm">
+              <li className="flex items-start gap-3 rounded-xl border border-border/80 bg-background/70 p-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <PhoneMissed className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">
+                    1. Missed calls &amp; WhatsApp enquiries
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Patients reach your existing number (~40% calls, ~60% WhatsApp) when reception
+                    is busy or closed.
+                  </p>
+                </div>
               </li>
-            ))}
-          </ul>
+
+              <li className="flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <Headphones className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">
+                    2. Mirai answers in 1s (EN · HI · TE)
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Shares timings, consultation fees &amp; directions, then collects patient name,
+                    doctor &amp; preferred slot.
+                  </p>
+                </div>
+              </li>
+
+              <li className="flex items-start gap-3 rounded-xl border border-border/80 bg-background/70 p-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                  <Database className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-foreground">
+                    3. 1-tap reception approval → Your EMR
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {["Eka Care", "Practo Ray", "HealthPlix", "Excel / Register"].map((name) => (
+                      <span
+                        key={name}
+                        className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground"
+                      >
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </li>
+            </ol>
+
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border/70 pt-3 text-center">
+              <div className="rounded-lg bg-background/70 px-2 py-2">
+                <p className="font-mono text-sm font-semibold text-primary">
+                  {formatInr(roi.monthlyTechCost)}
+                </p>
+                <p className="text-[10px] text-muted-foreground">Typical / mo</p>
+              </div>
+              <div className="rounded-lg bg-background/70 px-2 py-2">
+                <p className="font-mono text-sm font-semibold text-foreground">
+                  {roi.breakevenVisits} visits
+                </p>
+                <p className="text-[10px] text-muted-foreground">Break-even</p>
+              </div>
+              <div className="rounded-lg bg-background/70 px-2 py-2">
+                <p className="font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                  {formatInr(roi.netMonthlyProfit)}
+                </p>
+                <p className="text-[10px] text-muted-foreground">Est. net / mo</p>
+              </div>
+            </div>
+          </aside>
         </section>
 
         {/* Works with what you already use — primary EMR hub section */}
