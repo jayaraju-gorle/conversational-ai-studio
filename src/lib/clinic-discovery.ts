@@ -16,6 +16,8 @@ export interface DiscoveredPlace {
   googleMapsUri?: string;
   rating?: number;
   userRatingCount?: number;
+  primaryType?: string;
+  types?: string[];
   primaryTypeDisplayName?: { text?: string };
   regularOpeningHours?: { periods?: PlacesOpeningPeriod[] };
 }
@@ -157,7 +159,72 @@ export function extractPublicWebsiteHints(html: string): {
   };
 }
 
-const NOISE_NAME_RE = /\b(salon|beauty|parlour|parlor|spa|pharmacy|medical store|chemist|corporate wellness)\b/i;
+/** Google Places API (New) Table A types to exclude when searching for independent medical clinics. */
+export const EXCLUDED_GOOGLE_PLACE_TYPES = [
+  "medical_lab",
+  "hospital",
+  "general_hospital",
+  "pharmacy",
+  "drugstore",
+  "veterinary_care",
+  "spa",
+  "massage_spa",
+  "massage",
+  "beauty_salon",
+  "hair_care",
+  "hair_salon",
+  "wellness_center",
+  "yoga_studio",
+] as const;
+
+const EXCLUDED_PLACE_TYPES_SET = new Set<string>(EXCLUDED_GOOGLE_PLACE_TYPES);
+
+const NON_CLINIC_TYPE_DISPLAY_RE =
+  /\b(diagnostic|pathology|radiology|laboratory|medical\s*lab|imaging|mri\b|x-?ray|blood\s*bank|hospital|pharmacy|drugstore|optical|optician|veterinary|hair|beauty|salon|spa|wellness)\b/i;
+
+const NON_CLINIC_NAME_RE =
+  /\b(diagnostic[s]?|pathology|radiology|scan[s]?|scanning|imaging|mri\b|ct\s*scan|ultrasound|sonography|x-?ray|blood\s*bank|blood\s*test|lab(s|oratory|oratories)?|testing\s*cent(re|er)|collection\s*cent(re|er)|sample\s*collection|salon|beauty|parlour|parlor|spa|pharmacy|pharmacies|medical\s*store|chemist|druggist|optical[s]?|optician|eyewear|corporate\s*wellness|hair\s*(science[s]?|studio|transplant|restoration|club|clinic)|slimming|weight\s*loss|veterinary|vet\s*clinic|pet\s*clinic|animal\s*hospital|hospital[s]?|medical\s*college|institute\s*of\s*medical|super\s*special(i)?ty|nursing\s*home|trauma\s*cent(re|er))\b/i;
+
+/** Major Indian diagnostic, hospital, dental, skin, eye, fertility, and clinic chains to skip in favor of independent clinics. */
+const LARGE_CHAIN_RE =
+  /\b(vijaya\s*diagnostic|medplus|tenet\s*diagnostic|aarthi\s*scans|lal\s*path|thyrocare|metropolis|srl\s*diagnostic|agilus|suburban\s*diagnostic|orange\s*health|redcliffe|healthians|tata\s*1mg|\b1mg\b|pharmeasy|lucid\s*medical|tapadia|krsnaa|ganesh\s*diagnostic|mahajan\s*imaging|nm\s*medical|sl\s*diagnostics|apollo|yashoda|kims\b|care\s*hospital|aig\s*hospital|continental\s*hospital|medicover|rainbow\s*children|fernandez|manipal|fortis|max\s*health|max\s*hospital|narayana\s*health|narayana\s*nethralaya|aster\b|cloudnine|motherhood|medanta|kokilaben|lilavati|hinduja|nanavati|ruby\s*hall|sahyadri|kauvery|miot\b|gleneagles|global\s*hospital|pace\s*hospital|sunshine\s*hospital|star\s*hospital|prathima|tx\s*hospital|citizen\s*hospital|slg\s*hospital|ankura|kamineni|sakra|sparsh|columbia\s*asia|wockhardt|shalby|artemis|paras\s*hospital|hcg\b|clove\s*dental|fms\s*dental|partha\s*dental|sabka\s*dentist|toothsi|makeo|oliva\s*skin|kaya\s*skin|kaya\s*clinic|vlcc\b|dr\.?\s*batra|homeocare|positive\s*homeopathy|star\s*homeopathy|eugenix|richfeel|berkowits|dhi\s*india|advanced\s*hair|vcare|l\.?\s*v\.?\s*prasad|maxi?vision|dr\.?\s*agarwal|cent(re|er)\s*for\s*sight|vasan\s*eye|sankara\s*eye|sankara\s*nethralaya|sharp\s*sight|nova\s*ivf|indira\s*ivf|oasis\s*fertility|f9\s*fertility|hegde\s*fertility|milann|pristyn\s*care|practo\s*care|mfine|portea|nightingales|healthspring|lenskart|cult\.?fit|cure\.?fit|bodycraft|kosmoderma|skin\s*city|ak\s*clinics)\b/i;
+
+const SHARED_WEBSITE_HOSTS = new Set([
+  "practo.com",
+  "justdial.com",
+  "facebook.com",
+  "instagram.com",
+  "linkedin.com",
+  "google.com",
+  "g.page",
+  "business.site",
+  "linktr.ee",
+  "wa.me",
+  "whatsapp.com",
+  "wixsite.com",
+  "wordpress.com",
+  "blogspot.com",
+  "lybrate.com",
+  "eka.care",
+  "healthplix.com",
+  "youtube.com",
+]);
+
+/** Extracts a normalized standalone clinic website hostname, ignoring social/directory aggregators. */
+export function normalizeClinicWebsiteHost(url?: string | null): string | null {
+  if (!url) return null;
+  try {
+    const withProto = /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+    const host = new URL(withProto).hostname.toLowerCase().replace(/^www\./, "");
+    if (!host || !host.includes(".")) return null;
+    for (const shared of SHARED_WEBSITE_HOSTS) {
+      if (host === shared || host.endsWith(`.${shared}`)) return null;
+    }
+    return host;
+  } catch {
+    return null;
+  }
+}
 
 /** Strips keyword-stuffed Google Maps title suffixes like "| 14+ Yrs. of Exp." or "-Consult With...". */
 export function cleanClinicName(raw: string): string {
@@ -169,22 +236,35 @@ export function cleanClinicName(raw: string): string {
     .trim();
 }
 
-/** Filters out low-quality, non-clinic, or unreachable Google Places results. */
+/** Filters out diagnostic labs, large chains, hospitals, non-clinic noise, and unreachable Google Places results. */
 export function isQualifiedClinic(
   place: DiscoveredPlace,
-  opts: { minRating?: number; minReviews?: number; requirePhone?: boolean } = {},
+  opts: { minRating?: number; minReviews?: number; maxReviews?: number; requirePhone?: boolean } = {},
 ): boolean {
   const minRating = opts.minRating ?? 4.0;
   const minReviews = opts.minReviews ?? 15;
+  const maxReviews = opts.maxReviews ?? 1500;
   const requirePhone = opts.requirePhone ?? true;
   const rawName = place.displayName?.text?.trim() ?? "";
-  if (!rawName || NOISE_NAME_RE.test(rawName)) return false;
+  if (!rawName) return false;
+
+  if (place.primaryType && EXCLUDED_PLACE_TYPES_SET.has(place.primaryType)) return false;
+  if (place.types?.some((t) => EXCLUDED_PLACE_TYPES_SET.has(t))) return false;
+
+  const displayType = place.primaryTypeDisplayName?.text?.trim() ?? "";
+  if (displayType && NON_CLINIC_TYPE_DISPLAY_RE.test(displayType)) return false;
+
+  if (NON_CLINIC_NAME_RE.test(rawName)) return false;
+  if (LARGE_CHAIN_RE.test(rawName)) return false;
+  if (place.websiteUri && LARGE_CHAIN_RE.test(place.websiteUri)) return false;
+
   if (requirePhone) {
     const phone = place.internationalPhoneNumber || place.nationalPhoneNumber;
     if (!normalizeWhatsAppDigits(phone)) return false;
   }
   if ((place.rating ?? 0) < minRating) return false;
-  if ((place.userRatingCount ?? 0) < minReviews) return false;
+  const reviews = place.userRatingCount ?? 0;
+  if (reviews < minReviews || reviews > maxReviews) return false;
   return true;
 }
 

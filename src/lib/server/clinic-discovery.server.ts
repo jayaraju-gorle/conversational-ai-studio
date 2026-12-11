@@ -7,9 +7,11 @@ import {
 } from "@/lib/clinic";
 import {
   cleanClinicName,
+  EXCLUDED_GOOGLE_PLACE_TYPES,
   extractPublicWebsiteHints,
   generateClinicShortCode,
   isQualifiedClinic,
+  normalizeClinicWebsiteHost,
   placeToClinicInput,
   type DiscoveredPlace,
 } from "@/lib/clinic-discovery";
@@ -58,6 +60,8 @@ async function searchNearbyPlaces(params: {
   fetchImpl: typeof fetch;
 }): Promise<DiscoveredPlace[]> {
   const { fetchImpl } = params;
+  const includedSet = new Set(params.includedTypes);
+  const excludedTypes = EXCLUDED_GOOGLE_PLACE_TYPES.filter((t) => !includedSet.has(t));
   const res = await fetchImpl("https://places.googleapis.com/v1/places:searchNearby", {
     method: "POST",
     headers: {
@@ -73,14 +77,17 @@ async function searchNearbyPlaces(params: {
         "places.googleMapsUri",
         "places.rating",
         "places.userRatingCount",
+        "places.primaryType",
+        "places.types",
         "places.primaryTypeDisplayName",
         "places.regularOpeningHours.periods",
       ].join(","),
     },
     body: JSON.stringify({
       includedPrimaryTypes: params.includedTypes,
+      ...(excludedTypes.length > 0 ? { excludedTypes } : {}),
       maxResultCount: Math.min(20, params.maxResultCount),
-      rankPreference: "POPULARITY",
+      rankPreference: "DISTANCE",
       locationRestriction: {
         circle: {
           center: { latitude: params.lat, longitude: params.lng },
@@ -244,6 +251,7 @@ export async function runAutomatedClinicDiscovery(
 
   const existingNames = new Set<string>();
   const existingCodes = new Set<string>();
+  const existingWebsiteHosts = new Set<string>();
   const seenPlaceIds = new Set<string>(state.seenPlaceIds);
 
   for (const row of existingRows ?? []) {
@@ -257,6 +265,10 @@ export async function runAutomatedClinicDiscovery(
     if (cs && typeof cs["google_place_id"] === "string" && cs["google_place_id"].trim()) {
       seenPlaceIds.add(cs["google_place_id"].trim());
     }
+    if (cs && typeof cs["website_uri"] === "string") {
+      const host = normalizeClinicWebsiteHost(cs["website_uri"]);
+      if (host) existingWebsiteHosts.add(host);
+    }
   }
 
   const addedClinics: DiscoveryRunClinicItem[] = [];
@@ -267,7 +279,7 @@ export async function runAutomatedClinicDiscovery(
   let lastHubLabel = state.hubs[hubIndex]?.label ?? state.hubs[0]!.label;
   let lastRadiusKm = state.radiiKm[radiusIndex] ?? state.radiiKm[0] ?? 2;
   // Cap upstream Places requests per run so serverless execution stays fast and within quota.
-  const maxPlacesCalls = 6;
+  const maxPlacesCalls = 8;
   let placesCalls = 0;
 
   while (
@@ -291,10 +303,20 @@ export async function runAutomatedClinicDiscovery(
       fetchImpl,
     });
 
+    // If a standalone website domain appears 2+ times in the same nearby response, it's a multi-branch chain — skip all its branches.
+    const hostCounts = new Map<string, number>();
+    for (const p of places) {
+      const host = normalizeClinicWebsiteHost(p.websiteUri);
+      if (host) hostCounts.set(host, (hostCounts.get(host) ?? 0) + 1);
+    }
+
     let addedThisRadius = 0;
     for (const place of places) {
       if (addedClinics.length >= limit) break;
+      const websiteHost = normalizeClinicWebsiteHost(place.websiteUri);
       if (
+        (websiteHost && (hostCounts.get(websiteHost) ?? 0) >= 2) ||
+        (websiteHost && existingWebsiteHosts.has(websiteHost)) ||
         !isQualifiedClinic(place, {
           minRating: state.minRating,
           minReviews: state.minReviews,
@@ -313,6 +335,7 @@ export async function runAutomatedClinicDiscovery(
 
       seenPlaceIds.add(place.id);
       existingNames.add(cleanName.toLowerCase());
+      if (websiteHost) existingWebsiteHosts.add(websiteHost);
       const shortCode = generateClinicShortCode(cleanName, existingCodes);
       existingCodes.add(shortCode);
 
