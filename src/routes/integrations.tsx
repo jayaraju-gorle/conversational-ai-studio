@@ -34,7 +34,8 @@ import {
   DEFAULT_AVG_CALL_MINUTES,
   DEFAULT_BOOKING_CONVERSION_PCT,
   DEFAULT_CONSULTATION_FEE_INR,
-  DEFAULT_MISSED_CALLS_PER_MONTH,
+  DEFAULT_PHONE_CALLS_PER_MONTH,
+  DEFAULT_WHATSAPP_CONVERSATIONS_PER_MONTH,
   formatInr,
   formatRoiSummary,
   InteractiveRoiCalculator,
@@ -124,9 +125,9 @@ const HUB_FAQS: readonly AeoFaqItem[] = [
       "Mirai acts as your 24/7 System of Engagement on phone, WhatsApp, and web while your existing EMR stays your clinical System of Record. Conditional call forwarding answers busy, unanswered, and after-hours calls and delivers structured appointment requests for your reception to confirm and log into your EMR.",
   },
   {
-    question: "How quickly does Mirai pay for itself as call volume changes?",
+    question: "How quickly does Mirai pay for itself across phone and WhatsApp enquiries?",
     answer:
-      "Mirai uses transparent usage-based pricing: ₹750/month platform + ₹6/minute voice AI runtime + WhatsApp messaging tokens. Whether a small clinic handles 30 missed calls (~₹1,116/month) or a busy clinic handles 70+ calls (~₹1,605/month), recovering just 2 to 4 consultations typically covers the full monthly cost.",
+      "Mirai uses transparent usage-based pricing: ₹750/month platform + ₹6/minute phone voice runtime + ₹0.15 per inbound WhatsApp conversation. For a typical clinic handling 175 monthly enquiries (75 two-minute calls + 100 WhatsApp chats, ~₹1,665/month), recovering just 2 to 4 consultations covers the full monthly cost.",
   },
   {
     question: "Do I need clinic software or an EMR to use Mirai?",
@@ -223,7 +224,8 @@ function IntegrationsHubPage() {
   const [roi, setRoi] = useState<RoiCalculation>(() =>
     calculateClinicRoi({
       avgConsultationFee: DEFAULT_CONSULTATION_FEE_INR,
-      missedCallsPerMonth: DEFAULT_MISSED_CALLS_PER_MONTH,
+      missedCallsPerMonth: DEFAULT_PHONE_CALLS_PER_MONTH,
+      whatsappConversationsPerMonth: DEFAULT_WHATSAPP_CONVERSATIONS_PER_MONTH,
       bookingConversionPct: DEFAULT_BOOKING_CONVERSION_PCT,
       avgCallMinutes: DEFAULT_AVG_CALL_MINUTES,
     }),

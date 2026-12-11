@@ -27,7 +27,8 @@ import {
   DEFAULT_AVG_CALL_MINUTES,
   DEFAULT_BOOKING_CONVERSION_PCT,
   DEFAULT_CONSULTATION_FEE_INR,
-  DEFAULT_MISSED_CALLS_PER_MONTH,
+  DEFAULT_PHONE_CALLS_PER_MONTH,
+  DEFAULT_WHATSAPP_CONVERSATIONS_PER_MONTH,
   formatInr,
   formatRoiSummary,
   InteractiveRoiCalculator,
@@ -43,15 +44,15 @@ import { trackDemoInteraction, trackLandingView } from "@/lib/analytics";
 
 const PAGE_URL = "https://conversationalaistudio.online/roi-calculator";
 const PAGE_TITLE =
-  "Clinic Missed-Call ROI Calculator | 24/7 AI Receptionist for Indian Clinics — Mirai";
+  "Clinic Missed-Call & WhatsApp ROI Calculator | 24/7 AI Receptionist for Indian Clinics — Mirai";
 const PAGE_DESCRIPTION =
-  "Calculate how much revenue missed patient calls cost your clinic every month. Interactive INR ROI calculator with live usage-based AI receptionist cost & free 2-week pilot.";
+  "Calculate how much revenue missed patient calls and unanswered WhatsApp messages cost your clinic every month. Interactive INR ROI calculator with live usage-based AI cost & free 2-week pilot.";
 
 const HOW_IT_WORKS_STEPS = [
   {
     icon: Moon,
-    title: "Patient calls during OPD rush, after 8 PM, or on Sunday",
-    body: "Your clinic keeps its existing phone number. Conditional call forwarding routes calls to Mirai only when your front desk is busy, closed, or can't pick up.",
+    title: "Patient calls or WhatsApps during OPD rush, after 8 PM, or on Sunday",
+    body: "Your clinic keeps its existing phone number. Conditional call forwarding routes missed calls to Mirai while WhatsApp chats and voice notes get instant 24/7 replies.",
   },
   {
     icon: Headphones,
@@ -68,9 +69,9 @@ const HOW_IT_WORKS_STEPS = [
 const COMPARISON_ROWS = [
   {
     metric: "Estimated Monthly Cost",
-    missedCalls: "₹25,000–₹75,000+ lost consultations",
+    missedCalls: "₹30,000–₹75,000+ lost consultations",
     extraStaff: "₹15,000–₹25,000 / month salary",
-    mirai: "₹750 platform + ₹6/min voice (~₹1,000–₹3,000/mo)",
+    mirai: "₹750 platform + ₹6/min voice + ₹0.15/WhatsApp (~₹1,100–₹3,000/mo)",
   },
   {
     metric: "Coverage Hours",
@@ -106,19 +107,24 @@ const COMPARISON_ROWS = [
 
 const ROI_FAQS: readonly AeoFaqItem[] = [
   {
-    question: "How is missed-call revenue loss calculated for an Indian clinic?",
+    question: "What is the typical phone vs. WhatsApp enquiry split for an Indian clinic?",
     answer:
-      "Multiply your monthly missed calls by your call-to-booking conversion rate (typically 45%–55% for clinics) and your average consultation fee. For example, 70 missed calls per month at a 53% booking rate equals 37 lost appointments — at a ₹750 consultation fee, that is ₹27,750 in missed monthly OPD revenue (over ₹3.3 lakh per year).",
+      "Across independent Indian clinics, roughly 43% of after-hours and overflow enquiries come via phone calls and 57% via WhatsApp text or voice notes. For example, out of 175 monthly enquiries, about 75 are phone calls and 100 are WhatsApp conversations — and you can adjust both sliders independently in the calculator above.",
   },
   {
-    question: "How does Mirai's monthly cost adjust with my clinic's call volume?",
+    question: "How is missed-call and WhatsApp revenue recovery calculated?",
     answer:
-      "Mirai uses transparent usage-based pricing: a fixed ₹750/month platform fee plus ₹6/minute of actual AI voice runtime and nominal WhatsApp messaging tokens. A smaller clinic handling 30 two-minute calls pays around ₹1,116/month, a typical clinic with 70 calls pays around ₹1,605/month, and a busier clinic with 150 calls pays around ₹2,582/month — adjusting automatically as volume changes.",
+      "Multiply your combined monthly enquiries (missed phone calls + WhatsApp conversations) by your booking conversion rate (typically ~25%, or 1 in 4 enquiries) and your average consultation fee. For example, 175 enquiries (75 calls + 100 WhatsApp) at 25% conversion equals 44 recovered visits — at a ₹750 fee, that is ₹33,000 in gross monthly OPD revenue (₹3.76 lakh net per year).",
+  },
+  {
+    question: "How does Mirai's monthly cost adjust across phone calls and WhatsApp?",
+    answer:
+      "Mirai uses transparent usage-based pricing: ₹750/month platform + ₹6/minute of AI voice runtime on phone calls + ~₹0.15 per inbound WhatsApp conversation in AI tokens. At 75 two-minute calls (₹900) and 100 WhatsApp chats (₹15), total cost is ₹1,665/month — and adding 100 extra WhatsApp conversations adds only ~₹15.",
   },
   {
     question: "How many recovered appointments does it take to break even?",
     answer:
-      "Most Indian clinics break even after recovering just 2 to 4 consultations per month. At a ₹750 consultation fee and ₹1,605 monthly cost, 3 recovered appointments cover the entire month — every additional booking is net incremental clinic profit.",
+      "Most Indian clinics break even after recovering just 2 to 4 consultations per month. At a ₹750 consultation fee and ₹1,665 monthly cost, 3 recovered appointments cover the entire month — every additional booking is net incremental clinic profit.",
   },
   {
     question: "Do we need to change our clinic phone number or switch EMR software?",
@@ -138,7 +144,7 @@ const ROI_FAQS: readonly AeoFaqItem[] = [
   {
     question: "What is included in the free 2-week clinic pilot?",
     answer:
-      "We configure Mirai within 24 to 48 hours using your doctors, consultation hours, fees, location, and FAQs — with zero setup fees and zero IT work from your team. You test real missed-call recovery for 2 weeks and cancel anytime if it does not pay for itself.",
+      "We configure Mirai within 24 to 48 hours using your doctors, consultation hours, fees, location, and FAQs — with zero setup fees and zero IT work from your team. You test real missed-call and WhatsApp recovery for 2 weeks and cancel anytime if it does not pay for itself.",
   },
 ];
 
@@ -159,7 +165,7 @@ export const Route = createFileRoute("/roi-calculator")({
     links: [{ rel: "canonical", href: PAGE_URL }],
     scripts: buildIntegrationJsonLdScripts(ROI_FAQS, {
       pageUrl: PAGE_URL,
-      pageName: "Clinic Missed-Call ROI Calculator",
+      pageName: "Clinic Missed-Call & WhatsApp ROI Calculator",
       description: PAGE_DESCRIPTION,
       includeCalculatorApp: true,
       breadcrumbs: [
@@ -167,9 +173,9 @@ export const Route = createFileRoute("/roi-calculator")({
         { name: "Clinic ROI Calculator", url: PAGE_URL },
       ],
       howTo: {
-        name: "How to recover missed clinic calls with a 24/7 AI receptionist",
+        name: "How to recover missed clinic calls and WhatsApp enquiries with a 24/7 AI receptionist",
         description:
-          "Turn unanswered after-hours and busy-hour clinic phone calls into confirmed OPD appointments without changing your clinic number or EMR.",
+          "Turn unanswered after-hours and busy-hour clinic phone calls and WhatsApp messages into confirmed OPD appointments without changing your clinic number or EMR.",
         steps: HOW_IT_WORKS_STEPS.map((s) => ({ name: s.title, text: s.body })),
       },
     }),
@@ -181,7 +187,8 @@ function RoiCalculatorLandingPage() {
   const [roi, setRoi] = useState<RoiCalculation>(() =>
     calculateClinicRoi({
       avgConsultationFee: DEFAULT_CONSULTATION_FEE_INR,
-      missedCallsPerMonth: DEFAULT_MISSED_CALLS_PER_MONTH,
+      missedCallsPerMonth: DEFAULT_PHONE_CALLS_PER_MONTH,
+      whatsappConversationsPerMonth: DEFAULT_WHATSAPP_CONVERSATIONS_PER_MONTH,
       bookingConversionPct: DEFAULT_BOOKING_CONVERSION_PCT,
       avgCallMinutes: DEFAULT_AVG_CALL_MINUTES,
     }),
@@ -464,10 +471,12 @@ function RoiCalculatorLandingPage() {
               How the Clinic Missed-Call ROI Calculator works
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Independent outpatient clinics in India typically miss 2 to 5 patient calls per day
-              during peak OPD rush, lunch breaks, post-8 PM hours, and Sundays. Rather than assuming
-              a flat subscription, this calculator models both your recovered OPD fees and your
-              actual usage-based voice and WhatsApp costs:
+              Independent outpatient clinics in India typically receive around 150 to 250 overflow
+              and after-hours enquiries per month — split roughly{" "}
+              <strong className="text-foreground">43% phone calls (75/mo)</strong> and{" "}
+              <strong className="text-foreground">57% WhatsApp chats &amp; voice notes (100/mo)</strong>
+              . Rather than assuming a flat subscription, this calculator models both your recovered
+              OPD fees and your exact per-channel voice and WhatsApp costs:
             </p>
           </div>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
@@ -478,10 +487,11 @@ function RoiCalculatorLandingPage() {
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
                 <strong className="text-foreground">
-                  Missed Calls × Conversion % × Consultation Fee
+                  (Phone Calls + WhatsApp Chats) × Conversion % × Fee
                 </strong>
-                . At 70 missed calls, 53% conversion (37 visits), and ₹750 fee, gross monthly
-                recovery is <strong className="font-mono text-foreground">₹27,750</strong>.
+                . At 175 enquiries (75 calls + 100 WhatsApp), 25% conversion (44 visits), and ₹750
+                fee, gross monthly recovery is{" "}
+                <strong className="font-mono text-foreground">₹33,000</strong>.
               </p>
             </div>
             <div className="rounded-xl border border-border bg-background/70 p-4">
@@ -491,9 +501,10 @@ function RoiCalculatorLandingPage() {
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
                 <strong className="text-foreground">
-                  ₹750 Platform + (Calls × Minutes × ₹6/min) + WhatsApp Tokens
+                  ₹750 Platform + (Calls × Mins × ₹6/min) + (WhatsApp × ₹0.15)
                 </strong>
-                . Costs scale smoothly up or down with your actual call count and call duration.
+                . At 75 two-minute calls (₹900) and 100 WhatsApp chats (₹15), estimated monthly cost
+                is <strong className="font-mono text-foreground">₹1,665</strong>.
               </p>
             </div>
             <div className="rounded-xl border border-border bg-background/70 p-4">
@@ -533,7 +544,7 @@ function RoiCalculatorLandingPage() {
         {/* AEO FAQ Accordion */}
         <AeoFaqAccordion
           heading="Frequently asked questions"
-          subtitle="Clear answers on missed-call ROI math, usage-based pricing, Indian languages, EMR coexistence, and the free 2-week pilot."
+          subtitle="Clear answers on the 43/57 phone vs. WhatsApp split, usage-based pricing, Indian languages, EMR coexistence, and the free 2-week pilot."
           items={ROI_FAQS}
         />
 
@@ -545,7 +556,7 @@ function RoiCalculatorLandingPage() {
           subtitle="Enter your clinic details below. We set up Mirai with your doctors, consultation timings, fees, and directions in 24–48 hours — works with or without an EMR."
           roiSummary={roiSummary}
           estimatedValueInr={roi.monthlyTechCost}
-          roiBannerText={`Based on your calculator inputs (${formatInr(roi.avgConsultationFee)} fee · ${roi.missedCallsPerMonth} missed calls/mo): estimated ${formatInr(roi.netMonthlyProfit)}/mo net recovery at ~${formatInr(roi.monthlyTechCost)}/mo Mirai cost (${roi.breakevenVisits} ${roi.breakevenVisits === 1 ? "visit" : "visits"} to break even).`}
+          roiBannerText={`Based on your calculator inputs (${formatInr(roi.avgConsultationFee)} fee · ${roi.missedCallsPerMonth} phone calls + ${roi.whatsappConversationsPerMonth} WhatsApp chats/mo): estimated ${formatInr(roi.netMonthlyProfit)}/mo net recovery at ~${formatInr(roi.monthlyTechCost)}/mo Mirai cost (${roi.breakevenVisits} ${roi.breakevenVisits === 1 ? "visit" : "visits"} to break even).`}
           submitLabel="Start My Free 2-Week Pilot"
         />
       </main>

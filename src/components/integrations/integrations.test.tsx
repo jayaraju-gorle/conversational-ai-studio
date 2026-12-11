@@ -24,98 +24,111 @@ import {
 import { ContactRequestForm } from "@/components/integrations/ContactRequestForm";
 
 describe("InteractiveRoiCalculator", () => {
-  it("computes the exact default ROI metrics (₹750 fee, 70 missed calls, 53% conv, 2 min)", () => {
+  it("computes the exact default omnichannel ROI metrics (₹750 fee, 75 calls + 100 WhatsApp = 175 enquiries)", () => {
     const roi = calculateClinicRoi({
       avgConsultationFee: 750,
-      missedCallsPerMonth: 70,
-      bookingConversionPct: 53,
+      missedCallsPerMonth: 75,
+      whatsappConversationsPerMonth: 100,
+      bookingConversionPct: 25,
       avgCallMinutes: 2,
     });
     expect(roi).toMatchObject({
       avgConsultationFee: 750,
-      missedCallsPerMonth: 70,
-      bookingConversionPct: 53,
+      missedCallsPerMonth: 75,
+      whatsappConversationsPerMonth: 100,
+      totalConversationsPerMonth: 175,
+      phoneSharePct: 43,
+      whatsappSharePct: 57,
+      bookingConversionPct: 25,
       avgCallMinutes: 2,
-      recoveredAppointments: 37,
-      totalVoiceMinutes: 140,
+      recoveredAppointments: 44,
+      totalVoiceMinutes: 150,
       platformCost: 750,
-      voiceRuntimeCost: 840,
+      voiceRuntimeCost: 900,
       whatsappCost: 15,
-      monthlyTechCost: 1605,
-      grossRevenueProtected: 27750,
-      annualRevenueProtected: 333000,
-      netMonthlyProfit: 26145,
-      annualNetProfit: 313740,
-      roiPercentage: 1629,
-      roiMultiple: 17.3,
-      costPerPatient: 43,
+      monthlyTechCost: 1665,
+      grossRevenueProtected: 33000,
+      annualRevenueProtected: 396000,
+      netMonthlyProfit: 31335,
+      annualNetProfit: 376020,
+      roiPercentage: 1882,
+      roiMultiple: 19.8,
+      costPerPatient: 38,
       breakevenVisits: 3,
     });
-    expect(formatRoiSummary(roi)).toContain("est_cost=₹1,605/mo");
+    expect(formatRoiSummary(roi)).toContain("75 calls 2m + 100 WA");
+    expect(formatRoiSummary(roi)).toContain("est_cost=₹1,665/mo");
   });
 
-  it("dynamically recalculates monthly tech cost when missed calls or call duration change", () => {
-    const lowVolume = calculateClinicRoi({
+  it("dynamically recalculates monthly cost across phone calls, WhatsApp chats, and call duration", () => {
+    const phoneOnly = calculateClinicRoi({
       avgConsultationFee: 500,
       missedCallsPerMonth: 30,
-      bookingConversionPct: 50,
+      whatsappConversationsPerMonth: 0,
+      bookingConversionPct: 30,
       avgCallMinutes: 1.5,
     });
-    expect(lowVolume.voiceRuntimeCost).toBe(270);
-    expect(lowVolume.whatsappCost).toBe(6);
-    expect(lowVolume.monthlyTechCost).toBe(1026);
+    expect(phoneOnly.voiceRuntimeCost).toBe(270);
+    expect(phoneOnly.whatsappCost).toBe(0);
+    expect(phoneOnly.monthlyTechCost).toBe(1020);
+    expect(phoneOnly.phoneSharePct).toBe(100);
+    expect(phoneOnly.whatsappSharePct).toBe(0);
 
     const highVolume = calculateClinicRoi({
       avgConsultationFee: 1000,
       missedCallsPerMonth: 150,
-      bookingConversionPct: 50,
+      whatsappConversationsPerMonth: 200,
+      bookingConversionPct: 30,
       avgCallMinutes: 2,
     });
-    expect(highVolume.recoveredAppointments).toBe(75);
+    expect(highVolume.totalConversationsPerMonth).toBe(350);
+    expect(highVolume.recoveredAppointments).toBe(105);
     expect(highVolume.voiceRuntimeCost).toBe(1800);
-    expect(highVolume.whatsappCost).toBe(32);
-    expect(highVolume.monthlyTechCost).toBe(2582);
-    expect(highVolume.netMonthlyProfit).toBe(72418);
+    expect(highVolume.whatsappCost).toBe(30);
+    expect(highVolume.monthlyTechCost).toBe(2580);
+    expect(highVolume.netMonthlyProfit).toBe(102420);
   });
 
-  it("renders default values and updates both revenue and monthly cost in real time", () => {
+  it("renders default 75/100 split and updates phone, WhatsApp, cost, and typical split button in real time", () => {
     render(<InteractiveRoiCalculator />);
 
-    expect(screen.getByTestId("roi-monthly-cost")).toHaveTextContent("₹1,605 / mo");
-    expect(screen.getByTestId("roi-voice-cost")).toHaveTextContent("₹840");
+    expect(screen.getByTestId("roi-total-conversations")).toHaveTextContent("175 enquiries");
+    expect(screen.getByTestId("roi-channel-split")).toHaveTextContent("Phone calls: 75 (43%)");
+    expect(screen.getByTestId("roi-channel-split")).toHaveTextContent("WhatsApp: 100 (57%)");
+    expect(screen.getByTestId("roi-monthly-cost")).toHaveTextContent("₹1,665 / mo");
+    expect(screen.getByTestId("roi-voice-cost")).toHaveTextContent("₹900");
     expect(screen.getByTestId("roi-whatsapp-cost")).toHaveTextContent("₹15");
-    expect(screen.getByTestId("roi-gross-revenue")).toHaveTextContent("₹27,750");
-    expect(screen.getByTestId("roi-net-profit")).toHaveTextContent("₹26,145");
-    expect(screen.getByTestId("roi-cost-per-patient")).toHaveTextContent("₹43");
+    expect(screen.getByTestId("roi-gross-revenue")).toHaveTextContent("₹33,000");
+    expect(screen.getByTestId("roi-net-profit")).toHaveTextContent("₹31,335");
+    expect(screen.getByTestId("roi-cost-per-patient")).toHaveTextContent("₹38");
     expect(screen.getByTestId("roi-breakeven")).toHaveTextContent("3 consultations");
-    expect(screen.getByTestId("roi-percentage")).toHaveTextContent(/1,629% ROI/);
+    expect(screen.getByTestId("roi-percentage")).toHaveTextContent(/1,882% ROI/);
 
-    fireEvent.change(screen.getByLabelText(/Average consultation fee/i), {
-      target: { value: "1000" },
+    // Adjust WhatsApp conversations independently
+    fireEvent.change(screen.getByLabelText(/WhatsApp conversations/i), {
+      target: { value: "300" },
     });
-    fireEvent.change(screen.getByLabelText(/Missed calls & enquiries/i), {
-      target: { value: "150" },
-    });
-    fireEvent.change(screen.getByLabelText(/Calls converting to booked visits/i), {
-      target: { value: "50" },
-    });
+    expect(screen.getByTestId("roi-total-conversations")).toHaveTextContent("375 enquiries");
+    expect(screen.getByTestId("roi-whatsapp-cost")).toHaveTextContent("₹45");
+    expect(screen.getByTestId("roi-monthly-cost")).toHaveTextContent("₹1,695 / mo");
+    expect(screen.getByTestId("roi-channel-split")).toHaveTextContent("Phone calls: 75 (20%)");
+    expect(screen.getByTestId("roi-channel-split")).toHaveTextContent("WhatsApp: 300 (80%)");
 
-    expect(screen.getByTestId("roi-monthly-cost")).toHaveTextContent("₹2,582 / mo");
-    expect(screen.getByTestId("roi-voice-cost")).toHaveTextContent("₹1,800");
-    expect(screen.getByTestId("roi-whatsapp-cost")).toHaveTextContent("₹32");
-    expect(screen.getByTestId("roi-gross-revenue")).toHaveTextContent("₹75,000");
-    expect(screen.getByTestId("roi-net-profit")).toHaveTextContent("₹72,418");
-    expect(screen.getByTestId("roi-cost-per-patient")).toHaveTextContent("₹34");
-    expect(screen.getByTestId("roi-breakeven")).toHaveTextContent("3 consultations");
+    // Rebalance back to the typical ~43/57 split while preserving total volume (375)
+    fireEvent.click(screen.getByRole("button", { name: /Apply typical 43\/57 split/i }));
+    expect(screen.getByTestId("roi-total-conversations")).toHaveTextContent("375 enquiries");
+    expect(screen.getByTestId("roi-phone-count")).toHaveTextContent("160 calls");
+    expect(screen.getByTestId("roi-whatsapp-count")).toHaveTextContent("215 chats");
 
     // Changing average call duration directly adjusts voice cost and total monthly cost
     fireEvent.click(screen.getByRole("button", { name: "3 min" }));
-    expect(screen.getByTestId("roi-voice-cost")).toHaveTextContent("₹2,700");
-    expect(screen.getByTestId("roi-monthly-cost")).toHaveTextContent("₹3,482 / mo");
+    expect(screen.getByTestId("roi-voice-cost")).toHaveTextContent("₹2,880");
+    expect(screen.getByTestId("roi-monthly-cost")).toHaveTextContent("₹3,662 / mo");
 
-    // Specialty quick preset updates sliders & cost immediately
+    // Specialty quick preset updates fee, calls, WhatsApp & cost immediately
     fireEvent.click(screen.getByRole("button", { name: /General \/ Family/i }));
-    expect(screen.getByTestId("roi-monthly-cost")).toHaveTextContent("₹1,727 / mo");
+    expect(screen.getByTestId("roi-total-conversations")).toHaveTextContent("200 enquiries");
+    expect(screen.getByTestId("roi-monthly-cost")).toHaveTextContent("₹1,787 / mo");
   });
 });
 
@@ -176,11 +189,11 @@ describe("OmnichannelGrid, AeoFaqAccordion, and ContactRequestForm", () => {
       <ContactRequestForm
         defaultSoftware="HealthPlix"
         sourcePage="/healthplix"
-        roiBannerText="Estimated ₹26,145/mo net recovery at ~₹1,605/mo."
+        roiBannerText="Estimated ₹31,335/mo net recovery at ~₹1,665/mo."
       />,
     );
 
-    expect(screen.getByTestId("pilot-roi-banner")).toHaveTextContent("₹26,145/mo");
+    expect(screen.getByTestId("pilot-roi-banner")).toHaveTextContent("₹31,335/mo");
     expect(screen.getByLabelText(/Full Name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Clinic \/ Hospital Name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/City \/ Area/i)).toBeInTheDocument();

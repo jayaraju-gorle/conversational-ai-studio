@@ -206,6 +206,7 @@ export function trackCalculatorInteraction(details: {
   sourcePage: string;
   avgConsultationFee: number;
   missedCallsPerMonth: number;
+  whatsappConversationsPerMonth?: number;
   monthlyTechCost: number;
   netMonthlyProfit: number;
 }): void {
@@ -215,6 +216,9 @@ export function trackCalculatorInteraction(details: {
     source_page: details.sourcePage,
     avg_consultation_fee: details.avgConsultationFee,
     missed_calls_per_month: details.missedCallsPerMonth,
+    ...(details.whatsappConversationsPerMonth !== undefined
+      ? { whatsapp_conversations_per_month: details.whatsappConversationsPerMonth }
+      : {}),
     monthly_tech_cost: details.monthlyTechCost,
     net_monthly_profit: details.netMonthlyProfit,
     currency: "INR",
