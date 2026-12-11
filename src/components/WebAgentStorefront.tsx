@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { ClaimBusinessModal } from "@/components/clinic/ClaimBusinessModal";
 import { Button } from "@/components/ui/button";
 import { buildClinicSlug } from "@/lib/ai-booking";
+import { buildClinicSeoMeta } from "@/lib/clinic-seo";
 import { assistantClock } from "@/lib/assistant-speech";
 import { DAYS, type ClinicInput } from "@/lib/clinic";
 import { parseClinicNotes } from "@/lib/clinic-form-helpers";
@@ -300,7 +301,12 @@ export function WebAgentStorefront({
             <h1 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
               {isDemoPreview
                 ? "A 24/7 chat & voice assistant for your clinic's website."
-                : `${clinicName} — 24/7 appointment assistance.`}
+                : buildClinicSeoMeta({
+                    name: clinicName,
+                    address: clinic?.address?.trim() || "",
+                    doctors: clinic?.doctors ?? [],
+                    notes: clinic?.notes ?? "",
+                  }).h1}
             </h1>
             <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
               {isDemoPreview

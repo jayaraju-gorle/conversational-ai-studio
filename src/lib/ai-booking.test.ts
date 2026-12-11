@@ -37,7 +37,7 @@ describe("ai-booking helpers", () => {
     expect(badPhone.success).toBe(false);
   });
 
-  it("builds Dentist/MedicalClinic JSON-LD with ReserveAction and FAQPage", () => {
+  it("builds Dentist/MedicalClinic JSON-LD with structured address, sameAs, ReserveAction, FAQPage, and BreadcrumbList", () => {
     const ld = buildClinicJsonLd(
       {
         id: "11111111-1111-4111-8111-111111111111",
@@ -46,7 +46,7 @@ describe("ai-booking helpers", () => {
         phone: "+91 99596 39696",
         emergency_phone: "",
         email: "",
-        address: "63B, Kondapur, Hyderabad 500084",
+        address: "63B, Kondapur, Hyderabad, Telangana 500084",
         map_url: "https://www.google.com/maps/search/?api=1&query=17.4601,78.3612",
         hours: [{ day: "Monday", open: true, slots: [{ from: "11:00", to: "20:00" }] }],
         doctors: [
@@ -59,17 +59,60 @@ describe("ai-booking helpers", () => {
         ],
         insurance: "",
         notes:
-          "Premier painless dentistry.\n\nFAQs:\nQ: Is parking available?\nA: Yes, street parking nearby.",
+          "Premier painless dentistry. Website: https://hanvidental.example.com/\n\nFAQs:\nQ: Is parking available?\nA: Yes, street parking nearby.",
       },
-      "https://conversationalaistudio.online/web-agent/HANVI",
+      "https://conversationalaistudio.online/c/hanvis-kondapur-dental-hospital-hanvi",
     );
 
-    expect(ld["@graph"]).toHaveLength(2);
+    expect(ld["@graph"]).toHaveLength(3);
     const clinicNode = ld["@graph"][0] as Record<string, unknown>;
     expect(clinicNode["@type"]).toEqual(["Dentist", "MedicalClinic"]);
+    expect(clinicNode["medicalSpecialty"]).toBe("Painless Dentistry");
+    expect(clinicNode["sameAs"]).toEqual([
+      "https://hanvidental.example.com/",
+      "https://www.google.com/maps/search/?api=1&query=17.4601,78.3612",
+    ]);
+    expect(clinicNode["address"]).toEqual({
+      "@type": "PostalAddress",
+      streetAddress: "63B, Kondapur, Hyderabad, Telangana 500084",
+      addressLocality: "Hyderabad",
+      addressRegion: "Telangana",
+      postalCode: "500084",
+      addressCountry: "IN",
+    });
     expect(clinicNode["potentialAction"]).toBeDefined();
     const faqNode = ld["@graph"][1] as Record<string, unknown>;
     expect(faqNode["@type"]).toBe("FAQPage");
+    const breadcrumbNode = ld["@graph"][2] as Record<string, unknown>;
+    expect(breadcrumbNode["@type"]).toBe("BreadcrumbList");
+  });
+
+  it("auto-generates grounded FAQPage entries when custom FAQs are absent", () => {
+    const ld = buildClinicJsonLd(
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        shortCode: "SHRIKANT",
+        name: "Shrikant Ega",
+        phone: "+91 96768 72791",
+        emergency_phone: "",
+        email: "",
+        address: "Plot No 1474, Kondapur, Hyderabad, Telangana 500084",
+        map_url: "",
+        hours: [{ day: "Monday", open: true, slots: [{ from: "10:00", to: "19:00" }] }],
+        doctors: [],
+        insurance: "",
+        notes: "Shrikant Ega (Doctor). Website: http://www.thespinesure.com/",
+      },
+      "https://conversationalaistudio.online/c/shrikant-ega-shrikanteg",
+    );
+
+    expect(ld["@graph"]).toHaveLength(3);
+    const clinicNode = ld["@graph"][0] as Record<string, unknown>;
+    expect(clinicNode["@type"]).toEqual(["Physician", "MedicalClinic"]);
+    const faqNode = ld["@graph"][1] as { "@type": string; mainEntity: Array<{ name: string }> };
+    expect(faqNode["@type"]).toBe("FAQPage");
+    expect(faqNode.mainEntity.length).toBe(3);
+    expect(faqNode.mainEntity[0]?.name).toContain("Shrikant Ega");
   });
 
   it("builds a valid OpenAPI 3.1 spec with search, details, and booking endpoints", () => {

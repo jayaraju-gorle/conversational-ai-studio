@@ -375,6 +375,18 @@ export async function runAutomatedClinicDiscovery(
         if (scErr || !scRow) throw new Error(`Scenario insert failed for ${clinicInput.name}: ${scErr?.message ?? "unknown"}`);
 
         const scenarioId = (scRow as { id: string }).id;
+        const callSettingsPayload = {
+          last_updated_by: "Daily Auto-Discovery",
+          last_updated_at: nowIso,
+          source: "auto_discovery",
+          google_place_id: place.id,
+          google_rating: place.rating ?? null,
+          google_reviews: place.userRatingCount ?? null,
+          website_uri: place.websiteUri ?? null,
+          discovery_hub: hub.label,
+          discovery_radius_km: radiusKm,
+          claim: { status: "unclaimed" },
+        };
         const { data: clinicRow, error: cErr } = await db
           .from("clinics")
           .insert({
@@ -383,27 +395,26 @@ export async function runAutomatedClinicDiscovery(
             test_code: shortCode,
             kb_id: kbId,
             scenario_id: scenarioId,
-            call_settings: {
-              last_updated_by: "Daily Auto-Discovery",
-              last_updated_at: nowIso,
-              source: "auto_discovery",
-              google_place_id: place.id,
-              google_rating: place.rating ?? null,
-              google_reviews: place.userRatingCount ?? null,
-              website_uri: place.websiteUri ?? null,
-              discovery_hub: hub.label,
-              discovery_radius_km: radiusKm,
-              claim: { status: "unclaimed" },
-            },
+            call_settings: callSettingsPayload,
             updated_at: nowIso,
           } as never)
           .select("id")
           .single();
         if (cErr || !clinicRow) throw new Error(`Clinic insert failed for ${clinicInput.name}: ${cErr?.message ?? "unknown"}`);
         createdId = (clinicRow as { id: string }).id;
-        indexNowUrls.push(
-          ...buildClinicIndexNowUrls({ id: createdId, name: clinicInput.name, shortCode }),
-        );
+        const { isClinicIndexable } = await import("@/lib/clinic-seo");
+        if (
+          isClinicIndexable({
+            claimStatus: "unclaimed",
+            callSettings: callSettingsPayload,
+            doctors: clinicInput.doctors,
+            notes: clinicInput.notes,
+          })
+        ) {
+          indexNowUrls.push(
+            ...buildClinicIndexNowUrls({ id: createdId, name: clinicInput.name, shortCode }),
+          );
+        }
       }
 
       addedClinics.push({

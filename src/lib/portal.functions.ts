@@ -336,6 +336,7 @@ export type PublicClinicInfo = ClinicInput & {
   id: string;
   shortCode: string;
   claimStatus?: "unclaimed" | "pending" | "claimed";
+  indexable?: boolean;
 };
 
 const ALLOWED_MAP_HOSTS = new Set([
@@ -385,6 +386,7 @@ export const getClinicPublicInfo = createServerFn({ method: "POST" })
           ...AURA_FALLBACK_DETAILS,
           shortCode: "AURA",
           claimStatus: "claimed",
+          indexable: true,
         };
       }
       return null;
@@ -392,14 +394,27 @@ export const getClinicPublicInfo = createServerFn({ method: "POST" })
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { resolveClinicByIdOrCode } = await import("@/lib/server/clinic-mode.server");
     const { readClinicClaim } = await import("@/lib/clinic-claim");
+    const { isClinicIndexable } = await import("@/lib/clinic-seo");
     const clinic = await resolveClinicByIdOrCode(db, raw);
     if (!clinic) return null;
-    const claim = readClinicClaim((clinic as { call_settings?: unknown }).call_settings);
+    const callSettings = (clinic as { call_settings?: unknown }).call_settings;
+    const claim = readClinicClaim(callSettings);
+    const input = toClinicInput(clinic as unknown as ClinicRow);
+    const claimStatus = clinic.id === PUBLIC_SAMPLE_BUSINESS_ID ? "claimed" : claim.status;
     return {
       id: clinic.id,
-      ...toClinicInput(clinic as unknown as ClinicRow),
+      ...input,
       shortCode: clinic.test_code,
-      claimStatus: clinic.id === PUBLIC_SAMPLE_BUSINESS_ID ? "claimed" : claim.status,
+      claimStatus,
+      indexable:
+        clinic.id === PUBLIC_SAMPLE_BUSINESS_ID
+          ? true
+          : isClinicIndexable({
+              claimStatus,
+              callSettings,
+              doctors: input.doctors,
+              notes: input.notes,
+            }),
     };
   });
 
