@@ -204,7 +204,7 @@ function RoiCalculatorLandingPage() {
   const roiSummary = formatRoiSummary(roi);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <PublicSiteHeader current="roi-calculator" />
 
       <main className="mx-auto max-w-6xl space-y-12 px-4 pb-24 pt-5 sm:space-y-14 sm:px-6 sm:pt-7">

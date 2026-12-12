@@ -66,11 +66,17 @@ function Layout() {
       ? "flex items-center gap-2 rounded px-3 py-2.5 text-muted-foreground hover:text-foreground"
       : "flex items-center gap-1.5 rounded px-2.5 py-1 text-muted-foreground hover:text-foreground";
     const active = stacked
-      ? "flex items-center gap-2 rounded px-3 py-2.5 bg-secondary text-foreground"
-      : "flex items-center gap-1.5 rounded px-2.5 py-1 bg-secondary text-foreground";
+      ? "flex items-center gap-2 rounded px-3 py-2.5 bg-primary/12 font-semibold text-primary ring-1 ring-inset ring-primary/20"
+      : "flex items-center gap-1.5 rounded px-2.5 py-1 bg-primary/12 font-semibold text-primary ring-1 ring-inset ring-primary/20";
     return (
       <>
-        <Link to="/" onClick={onNavigate} className={base} activeProps={{ className: active }}>
+        <Link
+          to="/"
+          onClick={onNavigate}
+          className={base}
+          activeOptions={{ exact: true }}
+          activeProps={{ className: active }}
+        >
           <Home className="h-3.5 w-3.5 shrink-0" /> Home
         </Link>
         <Link to="/playground" onClick={onNavigate} className={base} activeProps={{ className: active }}>
@@ -96,8 +102,8 @@ function Layout() {
     );
   };
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 shadow-xs backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
         <div className="flex items-center gap-3 px-4 py-2.5">
           <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold" onClick={closeMenu}>
             <Logo className="h-6 w-6 shrink-0" />

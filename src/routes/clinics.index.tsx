@@ -158,7 +158,7 @@ function ClinicsDirectoryPage() {
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <PublicSiteHeader />
 
       <main className="mx-auto max-w-6xl space-y-8 px-4 pb-24 pt-10 sm:px-6 sm:pt-14">

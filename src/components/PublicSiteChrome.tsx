@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
@@ -7,15 +7,46 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+
+export type PublicNavSection = "home" | "roi-calculator" | "integrations" | "web-agent";
+
+const INTEGRATION_PATHS = new Set(["/integrations", "/eka-care", "/practo-ray", "/healthplix"]);
+
+export function resolvePublicNavSection(
+  pathname: string,
+  explicitCurrent?: PublicNavSection,
+): PublicNavSection | null {
+  if (explicitCurrent) return explicitCurrent;
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (normalized === "/") return "home";
+  if (normalized === "/roi-calculator") return "roi-calculator";
+  if (INTEGRATION_PATHS.has(normalized)) return "integrations";
+  if (normalized === "/web-agent") return "web-agent";
+  return null;
+}
 
 export function PublicSiteHeader({
   current,
 }: {
-  current?: "web-agent" | "integrations" | "roi-calculator";
+  current?: PublicNavSection;
 }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+  const activeSection = resolvePublicNavSection(pathname, current);
+
+  const navButtonClass = (section: PublicNavSection, visibilityClass?: string) =>
+    cn(
+      "min-h-10 px-2 transition-colors lg:px-3",
+      visibilityClass,
+      activeSection === section
+        ? "bg-primary/12 font-semibold text-primary ring-1 ring-inset ring-primary/20 hover:bg-primary/15 hover:text-primary"
+        : "text-muted-foreground hover:text-foreground",
+    );
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -33,31 +64,46 @@ export function PublicSiteHeader({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 shadow-xs backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6">
         <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold">
           <Logo className="h-6 w-6 shrink-0" />
           <span className="truncate text-sm sm:text-base">Conversational Flows Studio</span>
         </Link>
         <nav aria-label="Primary" className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-          <Button asChild variant="ghost" size="sm" className="min-h-10 px-2.5 sm:px-3">
+          <Button asChild variant="ghost" size="sm" className={navButtonClass("home", "hidden md:inline-flex")}>
+            <Link to="/" aria-current={activeSection === "home" ? "page" : undefined}>
+              Home
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm" className={navButtonClass("roi-calculator", "px-2.5 sm:px-3")}>
             <Link
               to="/roi-calculator"
-              aria-current={current === "roi-calculator" ? "page" : undefined}
+              aria-current={activeSection === "roi-calculator" ? "page" : undefined}
             >
               ROI Calculator
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="sm" className="hidden min-h-10 px-2.5 sm:inline-flex sm:px-3">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className={navButtonClass("integrations", "hidden sm:inline-flex")}
+          >
             <Link
               to="/integrations"
-              aria-current={current === "integrations" ? "page" : undefined}
+              aria-current={activeSection === "integrations" ? "page" : undefined}
             >
               Integrations
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex">
-            <Link to="/web-agent" aria-current={current === "web-agent" ? "page" : undefined}>
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className={navButtonClass("web-agent", "hidden md:inline-flex")}
+          >
+            <Link to="/web-agent" aria-current={activeSection === "web-agent" ? "page" : undefined}>
               Live demo
             </Link>
           </Button>
