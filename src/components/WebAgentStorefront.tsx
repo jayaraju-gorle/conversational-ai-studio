@@ -208,7 +208,7 @@ export function WebAgentStorefront({
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       {isDemoPreview && (
         <div className="border-b border-primary/30 bg-primary/10 px-4 py-2.5 text-xs sm:px-6">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
@@ -237,7 +237,7 @@ export function WebAgentStorefront({
         </div>
       )}
 
-      <header className="border-b border-border bg-card/40">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 shadow-xs backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">

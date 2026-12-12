@@ -103,7 +103,7 @@ export const Route = createFileRoute("/practo-ray")({
 
 function PractoRayCoexistencePage() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <PublicSiteHeader current="integrations" />
       <main className="mx-auto max-w-6xl space-y-16 px-4 pb-24 pt-6 sm:px-6 sm:pt-10">
         {/* Breadcrumb */}

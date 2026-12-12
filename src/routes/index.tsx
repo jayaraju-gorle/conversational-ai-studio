@@ -235,7 +235,7 @@ const FAQS = [
 
 function Index() {
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="min-h-screen overflow-x-clip">
       <PublicSiteHeader />
 
       <main>

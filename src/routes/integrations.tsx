@@ -232,7 +232,7 @@ function IntegrationsHubPage() {
   );
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <PublicSiteHeader current="integrations" />
       <main className="mx-auto max-w-6xl space-y-12 px-4 pb-24 pt-5 sm:space-y-14 sm:px-6 sm:pt-7">
         {/* Balanced 2-column Hero — utilizes full above-the-fold width with live coexistence architecture */}
