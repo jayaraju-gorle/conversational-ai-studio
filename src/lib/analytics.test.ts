@@ -3,6 +3,7 @@ import {
   captureUtmParams,
   formatUtmSummary,
   getStoredUtmParams,
+  META_PIXEL_ID,
   trackCalculatorInteraction,
   trackDemoInteraction,
   trackLandingView,
@@ -110,5 +111,9 @@ describe("UTM attribution and paid-ad conversion tracking", () => {
       value: 2582,
       currency: "INR",
     });
+  });
+
+  it("exposes the configured Meta Pixel ID by default", () => {
+    expect(META_PIXEL_ID).toBe("1024411120120161");
   });
 });

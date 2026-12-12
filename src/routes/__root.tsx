@@ -13,7 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { initAnalytics, trackPageView } from "../lib/analytics";
+import { initAnalytics, META_PIXEL_ID, trackPageView } from "../lib/analytics";
 import { Toaster } from "@/components/ui/sonner";
 import { LoadingIndicator, RouteProgress } from "@/components/LoadingIndicator";
 import { SiteAssistant } from "@/components/SiteAssistant";
@@ -142,6 +142,17 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        {META_PIXEL_ID && (
+          <noscript>
+            <img
+              height={1}
+              width={1}
+              style={{ display: "none" }}
+              src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
+              alt=""
+            />
+          </noscript>
+        )}
         {children}
         <Scripts />
       </body>

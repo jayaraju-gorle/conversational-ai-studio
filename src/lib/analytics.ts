@@ -5,8 +5,11 @@ const measurementId =
   (import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_ANALYTICS_API_KEY"] as string | undefined) ||
   "G-XESZQ4XLEL";
 
-const rawMetaPixelId = (import.meta.env["VITE_META_PIXEL_ID"] as string | undefined)?.trim();
-const metaPixelId = rawMetaPixelId && /^\d{5,25}$/.test(rawMetaPixelId) ? rawMetaPixelId : null;
+const DEFAULT_META_PIXEL_ID = "1024411120120161";
+const rawMetaPixelId =
+  (import.meta.env["VITE_META_PIXEL_ID"] as string | undefined)?.trim() || DEFAULT_META_PIXEL_ID;
+export const META_PIXEL_ID = /^\d{5,25}$/.test(rawMetaPixelId) ? rawMetaPixelId : null;
+const metaPixelId = META_PIXEL_ID;
 
 const UTM_STORAGE_KEY = "mirai-utm-attribution";
 const UTM_KEYS = [
@@ -108,10 +111,16 @@ export function formatUtmSummary(utm: UtmAttribution): string | null {
 function initMetaPixel(): void {
   if (!metaPixelId || metaPixelInitialized || typeof window === "undefined") return;
   metaPixelInitialized = true;
+  if (window.fbq) return;
 
-  const fbq: FbqFn = function (...args: unknown[]) {
-    if (fbq.callMethod) fbq.callMethod(...args);
-    else (fbq.queue = fbq.queue ?? []).push(args);
+  const fbq: FbqFn = function fbqShim() {
+    if (fbq.callMethod) {
+      // eslint-disable-next-line prefer-rest-params
+      fbq.callMethod.apply(fbq, arguments as unknown as unknown[]);
+    } else {
+      // eslint-disable-next-line prefer-rest-params
+      (fbq.queue = fbq.queue ?? []).push(arguments as unknown as unknown[]);
+    }
   };
   fbq.push = fbq;
   fbq.loaded = true;
