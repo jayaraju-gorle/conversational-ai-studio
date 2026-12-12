@@ -43,6 +43,7 @@ import {
   PHONE_ASSISTANT_URL,
   WHATSAPP_ASSISTANT_URL,
 } from "@/lib/flo-voice";
+import { trackDemoInteraction } from "@/lib/analytics";
 import { startedOnEarlierDay } from "@/lib/web-conversations";
 
 const KEY = "flo-visitor-id";
@@ -533,13 +534,29 @@ function ChatBody({
               }
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                trackDemoInteraction({
+                  channel: "whatsapp",
+                  sourcePage:
+                    typeof window !== "undefined" ? `${window.location.pathname}#bubble` : "/#bubble",
+                })
+              }
             >
               <MessageCircle className="h-3 w-3" />
               Chat on WhatsApp
             </a>
           </Button>
           <Button asChild variant="link" size="sm" className="h-auto px-0 text-xs">
-            <a href={PHONE_ASSISTANT_URL}>
+            <a
+              href={PHONE_ASSISTANT_URL}
+              onClick={() =>
+                trackDemoInteraction({
+                  channel: "phone",
+                  sourcePage:
+                    typeof window !== "undefined" ? `${window.location.pathname}#bubble` : "/#bubble",
+                })
+              }
+            >
               <Phone className="h-3 w-3" />
               Call {PHONE_ASSISTANT_DISPLAY}
             </a>
