@@ -189,6 +189,7 @@ export function trackLeadConversion(details: {
   estimatedValueInr?: number;
 }): void {
   if (typeof window === "undefined") return;
+  if (!window.fbq) initMetaPixel();
   const utm = getStoredUtmParams();
   const value =
     typeof details.estimatedValueInr === "number" && Number.isFinite(details.estimatedValueInr)
@@ -220,6 +221,7 @@ export function trackCalculatorInteraction(details: {
   netMonthlyProfit: number;
 }): void {
   if (typeof window === "undefined") return;
+  if (!window.fbq) initMetaPixel();
   const utm = getStoredUtmParams();
   trackEvent("roi_calculator_interact", {
     source_page: details.sourcePage,
@@ -246,6 +248,7 @@ export function trackCalculatorInteraction(details: {
 /** Fires Meta Pixel ViewContent for paid-ad landing pages to build retargeting audiences. */
 export function trackLandingView(details: { contentName: string; sourcePage: string }): void {
   if (typeof window === "undefined") return;
+  if (!window.fbq) initMetaPixel();
   const utm = getStoredUtmParams();
   trackEvent("landing_page_view", {
     content_name: details.contentName,
@@ -266,6 +269,7 @@ export function trackDemoInteraction(details: {
   sourcePage: string;
 }): void {
   if (typeof window === "undefined") return;
+  if (!window.fbq) initMetaPixel();
   const utm = getStoredUtmParams();
   const eventName =
     details.channel === "phone"
