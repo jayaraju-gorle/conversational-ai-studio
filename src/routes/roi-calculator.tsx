@@ -44,9 +44,9 @@ import { trackDemoInteraction, trackLandingView } from "@/lib/analytics";
 
 const PAGE_URL = "https://conversationalaistudio.online/roi-calculator";
 const PAGE_TITLE =
-  "Clinic Missed-Call & WhatsApp ROI Calculator | 24/7 AI Receptionist for Indian Clinics — Mirai";
+  "Clinic Missed-Call & WhatsApp ROI Calculator | Mirai AI Receptionist";
 const PAGE_DESCRIPTION =
-  "Calculate how much revenue missed patient calls and unanswered WhatsApp messages cost your clinic every month. Interactive INR ROI calculator with live usage-based AI cost & free 2-week pilot.";
+  "Calculate monthly revenue lost to missed clinic calls and unanswered WhatsApp messages. Interactive INR ROI calculator with live AI cost & free 2-week pilot.";
 
 const HOW_IT_WORKS_STEPS = [
   {

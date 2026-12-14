@@ -51,7 +51,7 @@ import { trackDemoInteraction } from "@/lib/analytics";
 
 const PAGE_URL = "https://conversationalaistudio.online/integrations";
 const PAGE_TITLE =
-  "Clinic EMR Integrations (Eka Care, Practo Ray & HealthPlix) | 24/7 AI Receptionist — Mirai";
+  "Clinic EMR Integrations: Eka Care, Practo Ray & HealthPlix | Mirai AI";
 const PAGE_DESCRIPTION =
   "Add a 24/7 AI phone & WhatsApp receptionist alongside Eka Care, Practo Ray, HealthPlix, Excel, or a paper register. Zero EMR migration — calculate your clinic ROI.";
 
