@@ -1,6 +1,7 @@
 import { toClinicInput } from "@/lib/clinic";
 import { parseClinicNotes } from "@/lib/clinic-form-helpers";
 import type { ClinicRow } from "@/lib/clinic-store";
+import { isPilotActive } from "@/lib/pilot-setup";
 import { isProductionSeoHost, PRODUCTION_ORIGIN } from "@/lib/seo-host";
 import { resolveClinicByIdOrCode } from "@/lib/server/clinic-mode.server";
 import {
@@ -75,6 +76,7 @@ export async function listPublicClinics(origin: string, query?: string) {
 
   const q = (query ?? "").trim().toLowerCase();
   const rows = (data as unknown as ClinicRow[]).filter((row) => {
+    if (!isPilotActive((row as { call_settings?: unknown }).call_settings)) return false;
     if (!q) return true;
     const c = toClinicInput(row);
     const haystack = [
@@ -123,7 +125,7 @@ export async function getPublicClinicDetails(origin: string, idOrCode: string) {
   const db = await getAdminDb();
   if (!db) return null;
   const row = await resolveClinicByIdOrCode(db, idOrCode);
-  if (!row) return null;
+  if (!row || !isPilotActive((row as { call_settings?: unknown }).call_settings)) return null;
   const c = toClinicInput(row as unknown as ClinicRow);
   const { overview, faqs } = parseClinicNotes(c.notes);
   const code = row.test_code || row.id;
@@ -167,6 +169,13 @@ export async function createPublicAppointment(origin: string, idOrCode: string, 
   const clinic = await resolveClinicByIdOrCode(db, idOrCode);
   if (!clinic) {
     return { ok: false as const, status: 404, error: `Clinic "${idOrCode}" was not found.` };
+  }
+  if (!isPilotActive((clinic as { call_settings?: unknown }).call_settings)) {
+    return {
+      ok: false as const,
+      status: 403,
+      error: "This clinic's AI booking assistant is pending approval and not active yet.",
+    };
   }
 
   const input = parsed.data;

@@ -15,6 +15,7 @@ import {
   Moon,
   Phone,
   PhoneMissed,
+  Rocket,
   ShieldCheck,
   Siren,
   Sparkles,
@@ -187,18 +188,18 @@ const HANDLES = [
 const STEPS = [
   {
     n: "1",
-    t: "Share your clinic details",
-    d: "A short call: doctors, timings, fees, address and how your team confirms appointments.",
+    t: "Submit your clinic details (2 mins)",
+    d: "Click Start my pilot and enter your clinic name, phone, opening hours, doctors, and consultation fees.",
   },
   {
     n: "2",
-    t: "We set up Mirai for you",
-    d: "We configure your assistant and connect your phone number, WhatsApp, website and AI assistant channels. No software for you to learn.",
+    t: "Your clinic portal opens immediately",
+    d: "Your private admin and staff portal is ready right away while our team verifies your clinic and approves your live AI assistant.",
   },
   {
     n: "3",
-    t: "Go live — your team stays in control",
-    d: "Requests arrive in a simple staff portal. Your team calls back, confirms, or reschedules.",
+    t: "Go live across 4 channels",
+    d: "Patients check timings, fees, and request slots 24/7 on WhatsApp, website, phone, and AI assistants — your team confirms every booking.",
   },
 ] as const;
 
@@ -263,10 +264,11 @@ function Index() {
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg" className="h-12 text-base">
-                  <a href="#get-started">
-                    Get Mirai for my clinic
+                  <Link to="/start-pilot">
+                    <Rocket className="h-4 w-4" />
+                    Start my pilot
                     <ArrowRight className="h-4 w-4" />
-                  </a>
+                  </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="h-12 text-base">
                   <Link to="/web-agent">
@@ -275,15 +277,26 @@ function Index() {
                   </Link>
                 </Button>
               </div>
-              <ul className="mt-6 grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
-                {["Done-for-you setup", "No new software", "Staff confirm every booking"].map(
-                  (item) => (
-                    <li key={item} className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                      {item}
-                    </li>
-                  ),
-                )}
+              <p className="mt-3 text-sm text-muted-foreground">
+                Have questions or want our team to set it up for you?{" "}
+                <a
+                  href="#contact-us"
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                >
+                  Contact us
+                </a>
+              </p>
+              <ul className="mt-5 grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
+                {[
+                  "2-minute self-serve setup",
+                  "Clinic portal ready right away",
+                  "Staff confirm every booking",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                    {item}
+                  </li>
+                ))}
               </ul>
             </div>
 
@@ -470,9 +483,9 @@ function Index() {
 
           {/* HOW IT WORKS */}
           <section aria-labelledby="how">
-            <SectionEyebrow>How it works</SectionEyebrow>
+            <SectionEyebrow>How to get started</SectionEyebrow>
             <h2 id="how" className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              Live in days, not months. We do the setup.
+              Launch your clinic pilot in 3 simple steps.
             </h2>
             <ol className="mt-8 grid gap-4 md:grid-cols-3">
               {STEPS.map(({ n, t, d }) => (
@@ -485,6 +498,18 @@ function Index() {
                 </li>
               ))}
             </ol>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button asChild size="lg" className="h-12">
+                <Link to="/start-pilot">
+                  <Rocket className="h-4 w-4" />
+                  Start my pilot
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12">
+                <a href="#contact-us">Contact us for assisted setup</a>
+              </Button>
+            </div>
           </section>
 
           {/* LIVE DEMO */}
@@ -557,27 +582,28 @@ function Index() {
             </div>
           </section>
 
-          {/* GET STARTED */}
+          {/* CONTACT US */}
           <section
-            id="get-started"
-            aria-labelledby="get-started-title"
+            id="contact-us"
+            aria-labelledby="contact-us-title"
             className="scroll-mt-20 grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"
           >
             <div>
-              <SectionEyebrow>Get started</SectionEyebrow>
+              <span id="get-started" className="sr-only scroll-mt-20" aria-hidden="true" />
+              <SectionEyebrow>Contact us</SectionEyebrow>
               <h2
-                id="get-started-title"
+                id="contact-us-title"
                 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
               >
-                Get a 24/7 assistant for your clinic.
+                Talk to our team — or let us set up Mirai for you.
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Tell us about your clinic. We&apos;ll walk you through a live demo and set up Mirai
-                with your doctors, timings and fees.
+                Have questions about WhatsApp, phone forwarding, EMR coexistence, or custom clinic
+                workflows? Send us a message and we&apos;ll reach out promptly.
               </p>
               <ul className="mt-6 space-y-2 text-sm text-muted-foreground">
                 {[
-                  "Free walkthrough with your clinic details",
+                  "Personal walkthrough tailored to your clinic",
                   "Phone, WhatsApp, website & AI assistants — one setup",
                   "Your staff confirm every appointment",
                 ].map((item) => (
@@ -587,11 +613,25 @@ function Index() {
                   </li>
                 ))}
               </ul>
+              <div className="mt-6 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+                <p className="font-medium text-foreground">Ready to launch your pilot right now?</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Submit your clinic details directly — your portal opens immediately while our team
+                  approves your live AI assistant.
+                </p>
+                <Button asChild size="sm" className="mt-3">
+                  <Link to="/start-pilot">
+                    <Rocket className="h-3.5 w-3.5" />
+                    Start my pilot
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </div>
             </div>
             <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
               <LeadForm
                 businessPlaceholder="e.g. children's clinic, dental clinic"
-                submitLabel="Request my free demo"
+                submitLabel="Contact us"
               />
             </div>
           </section>

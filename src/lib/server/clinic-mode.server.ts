@@ -17,6 +17,7 @@ import {
   toClinicInput,
 } from "@/lib/clinic";
 import { extractClinicCodeFromSlug } from "@/lib/ai-booking";
+import { isPilotActive } from "@/lib/pilot-setup";
 
 // Shared clinic receptionist mode for Mirai on WhatsApp, phone calls, and the website chat.
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
@@ -158,10 +159,11 @@ export async function loadClinicSession(
 ): Promise<ClinicSession | null> {
   const { data } = await db
     .from("clinics")
-    .select("id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes")
+    .select("id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,call_settings")
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
+  if (!isPilotActive((data as { call_settings?: unknown }).call_settings)) return null;
   return buildClinicSession(data, channel, options);
 }
 
@@ -656,11 +658,13 @@ async function resolveMentionedClinicMatch(
   db: Db,
   messages: UIMessage[],
 ): Promise<ClinicMentionMatch | null> {
-  const query = db.from("clinics")?.select?.("id,name,test_code,doctors");
+  const query = db.from("clinics")?.select?.("id,name,test_code,doctors,call_settings");
   if (!query || typeof query.limit !== "function") return null;
   const { data, error } = await query.limit(500);
   if (error || !Array.isArray(data)) return null;
-  const clinics = data as MatchableClinic[];
+  const clinics = data.filter((row) =>
+    isPilotActive((row as { call_settings?: unknown }).call_settings),
+  ) as MatchableClinic[];
   // Skip imported WhatsApp turns on Phone since they already carry their resolved clinic via phone-context.
   return matchMentionedClinicWithIndex(clinics, messages, {
     includePublicSample: true,
@@ -740,7 +744,7 @@ export async function listOnboardedClinics(
   const query = db
     .from("clinics")
     ?.select?.(
-      "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code",
+      "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code,call_settings",
     );
   if (!query || typeof query.limit !== "function") {
     return { total_onboarded: 0, clinics: [] };
@@ -751,7 +755,13 @@ export async function listOnboardedClinics(
   }
 
   const onboarded = data
-    .filter((row) => row.id !== PUBLIC_SAMPLE_BUSINESS_ID && typeof row.name === "string" && row.name.trim())
+    .filter(
+      (row) =>
+        row.id !== PUBLIC_SAMPLE_BUSINESS_ID &&
+        typeof row.name === "string" &&
+        row.name.trim() &&
+        isPilotActive((row as { call_settings?: unknown }).call_settings),
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const trimmed = (rawQuery ?? "").trim();
@@ -825,11 +835,14 @@ export async function searchClinicsForPhone(
   const query = db
     .from("clinics")
     ?.select?.(
-      "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code",
+      "id,name,phone,emergency_phone,email,address,map_url,hours,doctors,insurance,notes,test_code,call_settings",
     );
   if (!query || typeof query.limit !== "function") return [];
-  const { data, error } = await query.limit(500);
-  if (error || !Array.isArray(data)) return [];
+  const { data: rawData, error } = await query.limit(500);
+  if (error || !Array.isArray(rawData)) return [];
+  const data = rawData.filter((row) =>
+    isPilotActive((row as { call_settings?: unknown }).call_settings),
+  );
 
   const queryTokens = normalizeMentionTokens(trimmed).filter((t) => t.length >= 2);
   const scored: Array<{ row: (typeof data)[number]; score: number }> = [];
@@ -1096,6 +1109,15 @@ export async function resolveTrial(
     const clinic = await resolveClinicByIdOrCode(db, scopedClinicId);
     if (!clinic || clinic.id === PUBLIC_SAMPLE_BUSINESS_ID) {
       return { notice: null, session: null, history: messages, scoped: true };
+    }
+    if (!isPilotActive((clinic as { call_settings?: unknown }).call_settings)) {
+      return {
+        notice:
+          "This clinic's AI assistant is currently pending approval and is not active yet.",
+        session: null,
+        history: messages,
+        scoped: true,
+      };
     }
     return {
       notice: null,

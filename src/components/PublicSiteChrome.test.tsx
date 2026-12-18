@@ -42,6 +42,7 @@ describe("resolvePublicNavSection", () => {
     expect(resolvePublicNavSection("/practo-ray")).toBe("integrations");
     expect(resolvePublicNavSection("/healthplix")).toBe("integrations");
     expect(resolvePublicNavSection("/web-agent")).toBe("web-agent");
+    expect(resolvePublicNavSection("/start-pilot")).toBe("start-pilot");
     expect(resolvePublicNavSection("/privacy")).toBeNull();
   });
 
@@ -51,7 +52,7 @@ describe("resolvePublicNavSection", () => {
 });
 
 describe("PublicSiteHeader", () => {
-  it("renders a sticky header and highlights Home when on /", () => {
+  it("renders a sticky header with Start my pilot and Contact us links and highlights Home on /", () => {
     mockPathname = "/";
     render(<PublicSiteHeader />);
 
@@ -61,6 +62,8 @@ describe("PublicSiteHeader", () => {
 
     const homeLink = screen.getByRole("link", { name: "Home" });
     const integrationsLink = screen.getByRole("link", { name: "Integrations" });
+    const startPilotLink = screen.getByRole("link", { name: "Start my pilot" });
+    const contactLink = screen.getByRole("link", { name: "Contact us" });
 
     expect(homeLink).toHaveAttribute("aria-current", "page");
     expect(homeLink.className).toContain("text-primary");
@@ -68,6 +71,9 @@ describe("PublicSiteHeader", () => {
 
     expect(integrationsLink).not.toHaveAttribute("aria-current");
     expect(integrationsLink.className).not.toContain("bg-primary/12");
+
+    expect(startPilotLink).toHaveAttribute("href", "/start-pilot");
+    expect(contactLink).toHaveAttribute("href", "/#contact-us");
   });
 
   it("highlights Integrations when visiting /integrations or EMR coexistence guides", () => {

@@ -158,11 +158,15 @@ export const getPortal = createServerFn({ method: "POST" })
       loadClinicConversations(db, { id: clinic.id, testCode: clinic.test_code, strictScope: true }).catch(() => []),
     ]);
     if (error) throw new Error("Couldn't load requests.");
+    const { readClinicPilot } = await import("@/lib/pilot-setup");
+    const pilot = readClinicPilot(clinic.call_settings);
     return {
       role: (isAdmin ? "admin" : "staff") as "admin" | "staff",
       clinic: { name: clinic.name },
       shortCode: isAdmin ? clinic.test_code : null,
       details: isAdmin ? toClinicInput(clinic) : null,
+      pilotStatus: pilot?.status ?? null,
+      pilotRejectionReason: pilot?.rejection_reason ?? null,
       requests: requests ?? [],
       conversations,
     };
@@ -225,7 +229,8 @@ export const savePortalClinic = createServerFn({ method: "POST" })
           : "Couldn't save clinic details.",
       );
     const finalCode = nextCode ?? clinic.test_code;
-    if (clinic.id !== PUBLIC_SAMPLE_BUSINESS_ID) {
+    const { isPilotActive } = await import("@/lib/pilot-setup");
+    if (clinic.id !== PUBLIC_SAMPLE_BUSINESS_ID && isPilotActive(clinic.call_settings)) {
       const { buildClinicIndexNowUrls, submitUrlsToIndexNow } = await import(
         "@/lib/server/indexnow.server"
       );
@@ -336,6 +341,7 @@ export type PublicClinicInfo = ClinicInput & {
   id: string;
   shortCode: string;
   claimStatus?: "unclaimed" | "pending" | "claimed";
+  pilotStatus?: "pending_approval" | "approved" | "rejected";
   indexable?: boolean;
 };
 
@@ -395,10 +401,13 @@ export const getClinicPublicInfo = createServerFn({ method: "POST" })
     const { resolveClinicByIdOrCode } = await import("@/lib/server/clinic-mode.server");
     const { readClinicClaim } = await import("@/lib/clinic-claim");
     const { isClinicIndexable } = await import("@/lib/clinic-seo");
+    const { isPilotActive, readClinicPilot } = await import("@/lib/pilot-setup");
     const clinic = await resolveClinicByIdOrCode(db, raw);
     if (!clinic) return null;
     const callSettings = (clinic as { call_settings?: unknown }).call_settings;
     const claim = readClinicClaim(callSettings);
+    const pilot = readClinicPilot(callSettings);
+    const pilotActive = isPilotActive(callSettings);
     const input = toClinicInput(clinic as unknown as ClinicRow);
     const claimStatus = clinic.id === PUBLIC_SAMPLE_BUSINESS_ID ? "claimed" : claim.status;
     return {
@@ -406,10 +415,12 @@ export const getClinicPublicInfo = createServerFn({ method: "POST" })
       ...input,
       shortCode: clinic.test_code,
       claimStatus,
+      ...(pilot ? { pilotStatus: pilot.status } : {}),
       indexable:
         clinic.id === PUBLIC_SAMPLE_BUSINESS_ID
           ? true
-          : isClinicIndexable({
+          : pilotActive &&
+            isClinicIndexable({
               claimStatus,
               callSettings,
               doctors: input.doctors,
@@ -437,6 +448,7 @@ export const listPublicDirectoryClinics = createServerFn({ method: "GET" }).hand
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { buildClinicSlug } = await import("@/lib/ai-booking");
     const { namedProfessionals } = await import("@/lib/clinic");
+    const { isPilotActive } = await import("@/lib/pilot-setup");
     const { data, error } = await db
       .from("clinics")
       .select("id,name,phone,address,doctors,test_code,call_settings,created_at")
@@ -445,7 +457,13 @@ export const listPublicDirectoryClinics = createServerFn({ method: "GET" }).hand
     if (error || !data) return [];
 
     return data
-      .filter((row) => row.id !== PUBLIC_SAMPLE_BUSINESS_ID && typeof row.name === "string" && row.name.trim())
+      .filter(
+        (row) =>
+          row.id !== PUBLIC_SAMPLE_BUSINESS_ID &&
+          typeof row.name === "string" &&
+          row.name.trim() &&
+          isPilotActive(row.call_settings),
+      )
       .map((row) => {
         const input = toClinicInput(row as unknown as ClinicRow);
         const cs =

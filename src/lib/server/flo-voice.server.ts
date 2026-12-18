@@ -69,6 +69,11 @@ export async function createFloVoice(
   const trial = clinicId
     ? await resolveTrial(db, history, "Website", undefined, clinicId)
     : await resolveTrial(db, history, "Website");
+  if (clinicId && (trial.notice || !trial.session)) {
+    throw new Error(
+      trial.notice || "This clinic's voice assistant is currently pending approval.",
+    );
+  }
   const instructions = trial.session?.instructions ?? (await publicAssistantInstructions(db));
   const mapUrl =
     extractUrls(instructions).find((u) =>
