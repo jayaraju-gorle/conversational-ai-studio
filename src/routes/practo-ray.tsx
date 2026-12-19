@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  ArrowRight,
   Check,
   MessageCircle,
   PhoneCall,
   PhoneOff,
+  Rocket,
   Sparkles,
   X,
 } from "lucide-react";
@@ -139,7 +141,11 @@ function PractoRayCoexistencePage() {
 
           <div className="flex flex-wrap gap-3 pt-1">
             <Button asChild size="lg" className="min-h-11">
-              <a href="#pilot-request">Upgrade Your Clinic Phone Line</a>
+              <Link to="/start-pilot">
+                <Rocket className="h-4 w-4" />
+                Start My Free Pilot
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="min-h-11">
               <a

@@ -1,5 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDown, Clock3, MapPin, MessageCircle, ShieldCheck, Stethoscope } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  Clock3,
+  MapPin,
+  MessageCircle,
+  Rocket,
+  ShieldCheck,
+  Stethoscope,
+} from "lucide-react";
 import { LeadForm } from "@/components/LeadForm";
 import { PublicSiteFooter, PublicSiteHeader } from "@/components/PublicSiteChrome";
 import { Button } from "@/components/ui/button";
@@ -143,18 +152,29 @@ function WhatsAppAppointmentBookingPage() {
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button asChild size="lg" className="min-h-11">
+            <Link to="/start-pilot">
+              <Rocket className="h-4 w-4" />
+              Start my pilot
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="min-h-11">
             <a href={WHATSAPP_ASSISTANT_URL} target="_blank" rel="noopener noreferrer">
               <MessageCircle className="h-4 w-4" />
               Try Aura on WhatsApp
             </a>
           </Button>
-          <Button asChild variant="outline" size="lg" className="min-h-11">
-            <a href="#clinic-setup">Get one for your clinic</a>
-          </Button>
         </div>
         <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
-          The WhatsApp button opens a live demo of fictional Aura Health Clinic. Send “TRY AURA” and ask Mirai
-          the way a patient would. Doctors, hours, and fees in that chat are made up.
+          Launch your clinic portal in 2 minutes, or try the live demo of fictional Aura Health
+          Clinic on WhatsApp (send &ldquo;TRY AURA&rdquo;). Prefer our team to set it up?{" "}
+          <a
+            href="#clinic-setup"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            Request a walkthrough below
+          </a>
+          .
         </p>
 
         <section aria-labelledby="how-it-works" className="mt-16">
@@ -251,6 +271,22 @@ function WhatsAppAppointmentBookingPage() {
             doctors, fees, and location. Setup is done for you, usually within 24 to 48 hours. Appointment
             requests still wait for your team to confirm.
           </p>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+            <div>
+              <p className="font-medium text-foreground">Ready to launch your pilot right now?</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Set up your clinic in 2 minutes — your private Admin &amp; Staff Portal opens
+                immediately while our team approves your live WhatsApp &amp; AI channels.
+              </p>
+            </div>
+            <Button asChild size="sm" className="min-h-10 shrink-0">
+              <Link to="/start-pilot">
+                <Rocket className="h-4 w-4" />
+                Start my pilot
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
           <LeadForm
             businessPlaceholder="e.g. dental clinic, diagnostic centre"
             submitLabel="Request a clinic setup"

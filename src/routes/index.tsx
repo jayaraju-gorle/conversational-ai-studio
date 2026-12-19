@@ -75,6 +75,10 @@ export const Route = createFileRoute("/")({
               name: "Conversational Flows Studio",
               alternateName: ["Conversational AI Studio", "conversationalaistudio.online"],
               url: "https://conversationalaistudio.online",
+              sameAs: [
+                "https://www.facebook.com/miraiclinicai",
+                "https://www.instagram.com/miraiclinicai/",
+              ],
               description:
                 "Done-for-you 24/7 conversational doctor appointment booking platform for clinics across phone, WhatsApp, website, and AI assistants.",
             },
