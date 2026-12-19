@@ -24,8 +24,10 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
+import { formatInr } from "@/components/integrations/InteractiveRoiCalculator";
 import { formatUtmSummary, getStoredUtmParams, trackLeadConversion } from "@/lib/analytics";
 import { emptyClinic, stepError, type ClinicInput } from "@/lib/clinic";
+import { readStoredRoiPilotContext, type StoredRoiPilotContext } from "@/lib/pilot-setup";
 import { submitPilotSetupFn } from "@/lib/pilot-setup.functions";
 import { cn } from "@/lib/utils";
 
@@ -85,6 +87,11 @@ function StartPilotPage() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<CreatedPilotResult | null>(null);
   const [copiedKey, setCopiedKey] = useState<"admin" | "staff" | null>(null);
+  const [roiContext, setRoiContext] = useState<StoredRoiPilotContext | null>(null);
+
+  useEffect(() => {
+    setRoiContext(readStoredRoiPilotContext());
+  }, []);
 
   useEffect(() => {
     if (user?.email && !contactEmail) {
@@ -134,7 +141,9 @@ function StartPilotPage() {
 
     setSubmitting(true);
     try {
-      const utmSummary = formatUtmSummary(getStoredUtmParams()) ?? "";
+      const rawUtm = formatUtmSummary(getStoredUtmParams()) ?? "";
+      const attributionParts = [rawUtm, roiContext?.summary].filter(Boolean);
+      const utmSummary = attributionParts.join(" | ").slice(0, 300);
       const res = await submitPilot({
         data: {
           contactName: contactName.trim(),
@@ -151,7 +160,10 @@ function StartPilotPage() {
           website: honeypot,
         },
       });
-      trackLeadConversion({ sourcePage: "/start-pilot" });
+      trackLeadConversion({
+        sourcePage: "/start-pilot",
+        ...(roiContext ? { estimatedValueInr: roiContext.monthlyTechCost } : {}),
+      });
       setResult(res);
       toast.success("Your clinic portal is ready!");
       if (typeof window !== "undefined") {
@@ -330,6 +342,27 @@ function StartPilotPage() {
                   <a href="/#contact-us">Prefer a walkthrough? Contact us</a>
                 </Button>
               </div>
+
+              {roiContext && roiContext.netMonthlyProfit > 0 && (
+                <div
+                  data-testid="start-pilot-roi-context"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs sm:text-sm"
+                >
+                  <span className="text-foreground">
+                    Your estimated upside:{" "}
+                    <strong className="font-mono text-emerald-700 dark:text-emerald-300">
+                      {formatInr(roiContext.netMonthlyProfit)}/month
+                    </strong>{" "}
+                    ({formatInr(roiContext.annualNetProfit)}/year) in recovered clinic profit.
+                  </span>
+                  <Link
+                    to="/roi-calculator"
+                    className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+                  >
+                    Edit estimate
+                  </Link>
+                </div>
+              )}
 
               <div className="grid gap-3 pt-1 sm:grid-cols-3">
                 {[

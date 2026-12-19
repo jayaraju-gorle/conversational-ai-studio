@@ -163,3 +163,46 @@ export function buildPilotApprovalHandover(params: {
     whatsappHref: digits ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : null,
   };
 }
+
+export const ROI_PILOT_CONTEXT_KEY = "mirai-roi-pilot-summary";
+
+export type StoredRoiPilotContext = {
+  summary: string;
+  netMonthlyProfit: number;
+  annualNetProfit: number;
+  monthlyTechCost: number;
+};
+
+export function saveStoredRoiPilotContext(ctx: StoredRoiPilotContext): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(ROI_PILOT_CONTEXT_KEY, JSON.stringify(ctx));
+  } catch {
+    // Ignore storage restrictions in private browsing
+  }
+}
+
+export function readStoredRoiPilotContext(): StoredRoiPilotContext | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(ROI_PILOT_CONTEXT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isRecord(parsed)) return null;
+    const summary = str(parsed["summary"]);
+    const netMonthlyProfit = Number(parsed["netMonthlyProfit"]);
+    const annualNetProfit = Number(parsed["annualNetProfit"]);
+    const monthlyTechCost = Number(parsed["monthlyTechCost"]);
+    if (
+      !summary ||
+      !Number.isFinite(netMonthlyProfit) ||
+      !Number.isFinite(annualNetProfit) ||
+      !Number.isFinite(monthlyTechCost)
+    ) {
+      return null;
+    }
+    return { summary, netMonthlyProfit, annualNetProfit, monthlyTechCost };
+  } catch {
+    return null;
+  }
+}
