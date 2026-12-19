@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ArrowRight,
   Check,
   ClipboardCheck,
   Headphones,
   MessageCircle,
   PhoneCall,
+  Rocket,
   Stethoscope,
 } from "lucide-react";
 import { PublicSiteFooter, PublicSiteHeader } from "@/components/PublicSiteChrome";
@@ -111,7 +113,11 @@ function HealthPlixCoexistencePage() {
 
           <div className="flex flex-wrap gap-3 pt-1">
             <Button asChild size="lg" className="min-h-11">
-              <a href="#pilot-request">Start Free 2-Week HealthPlix Pilot</a>
+              <Link to="/start-pilot">
+                <Rocket className="h-4 w-4" />
+                Start Free 2-Week HealthPlix Pilot
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="min-h-11">
               <a

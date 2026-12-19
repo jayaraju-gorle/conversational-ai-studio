@@ -9,6 +9,7 @@ import {
   Copy,
   Globe,
   Plug,
+  Rocket,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -223,10 +224,11 @@ function AiAssistantsPage() {
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button asChild size="lg" className="min-h-11">
-            <a href="#clinic-setup">
-              Connect my clinic
+            <Link to="/start-pilot">
+              <Rocket className="h-4 w-4" />
+              Start my pilot
               <ArrowRight className="h-4 w-4" />
-            </a>
+            </Link>
           </Button>
           <Button asChild variant="outline" size="lg" className="min-h-11">
             <Link to="/web-agent">
@@ -235,6 +237,17 @@ function AiAssistantsPage() {
             </Link>
           </Button>
         </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          2-minute self-serve setup — your Clinic Admin &amp; Staff Portal opens right away. Prefer
+          a walkthrough?{" "}
+          <a
+            href="#clinic-setup"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            Contact us below
+          </a>
+          .
+        </p>
 
         {/* HOW IT WORKS */}
         <section aria-labelledby="how-it-works" className="mt-16">
@@ -423,16 +436,33 @@ function AiAssistantsPage() {
             Make your clinic bookable on AI assistants
           </h2>
           <p className="mt-1 mb-4 max-w-3xl text-sm text-muted-foreground">
-            Share your clinic details and we&apos;ll configure your assistant across WhatsApp,
-            phone, website, and AI assistants (ChatGPT, Claude &amp; Gemini) — all part of our{" "}
+            Launch your clinic portal in 2 minutes with self-serve setup, or share your details
+            below for a personal walkthrough across WhatsApp, phone, website, and AI assistants
+            (ChatGPT, Claude &amp; Gemini) — all part of our{" "}
             <Link to="/" className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">
               conversational doctor appointment booking
             </Link>{" "}
-            platform, done for you.
+            platform.
           </p>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+            <div>
+              <p className="font-medium text-foreground">Ready to launch your pilot right now?</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Enter your hours, doctors &amp; fees directly — your Clinic Portal opens immediately
+                while our team approves your live AI channels.
+              </p>
+            </div>
+            <Button asChild size="sm" className="min-h-10 shrink-0">
+              <Link to="/start-pilot">
+                <Rocket className="h-4 w-4" />
+                Start my pilot
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
           <LeadForm
             businessPlaceholder="e.g. dental clinic, pediatric clinic"
-            submitLabel="Request my free demo"
+            submitLabel="Request a walkthrough"
           />
         </section>
       </main>

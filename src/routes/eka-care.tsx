@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ArrowRight,
   Check,
   MessageCircle,
   PhoneCall,
   PhoneForwarded,
+  Rocket,
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
@@ -162,7 +164,11 @@ function EkaCareCoexistencePage() {
 
           <div className="flex flex-wrap gap-3 pt-1">
             <Button asChild size="lg" className="min-h-11">
-              <a href="#pilot-request">Start Free 2-Week Eka Care Pilot</a>
+              <Link to="/start-pilot">
+                <Rocket className="h-4 w-4" />
+                Start Free 2-Week Eka Care Pilot
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="min-h-11">
               <a

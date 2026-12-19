@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ArrowRight,
   CalendarCheck,
   Check,
   ChevronDown,
@@ -8,6 +9,7 @@ import {
   MessageCircle,
   Phone,
   PhoneCall,
+  Rocket,
   ShieldCheck,
   Stethoscope,
   UserCheck,
@@ -210,6 +212,13 @@ function VirtualReceptionistPage() {
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button asChild size="lg" className="min-h-11">
+            <Link to="/start-pilot">
+              <Rocket className="h-4 w-4" />
+              Start my pilot
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="min-h-11">
             <a href={PHONE_ASSISTANT_URL}>
               <Phone className="h-4 w-4" />
               Call {PHONE_ASSISTANT_DISPLAY}
@@ -374,6 +383,22 @@ function VirtualReceptionistPage() {
             </Link>{" "}
             solution across phone, WhatsApp, website, and AI assistants.
           </p>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+            <div>
+              <p className="font-medium text-foreground">Ready to launch your pilot right now?</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Set up your clinic hours, doctors &amp; fees in 2 minutes — your private portal
+                opens immediately while our team activates your phone &amp; AI channels.
+              </p>
+            </div>
+            <Button asChild size="sm" className="min-h-10 shrink-0">
+              <Link to="/start-pilot">
+                <Rocket className="h-4 w-4" />
+                Start my pilot
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
           <LeadForm
             businessPlaceholder="e.g. dental clinic, diagnostic centre"
             submitLabel="Request a phone answering setup"

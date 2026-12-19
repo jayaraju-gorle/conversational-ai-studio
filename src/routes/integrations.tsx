@@ -2,7 +2,6 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
-  Calculator,
   CalendarCheck,
   CheckCircle2,
   Clock3,
@@ -15,6 +14,7 @@ import {
   PhoneCall,
   PhoneMissed,
   Plug,
+  Rocket,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -47,7 +47,8 @@ import {
   PHONE_ASSISTANT_URL,
   WHATSAPP_ASSISTANT_URL,
 } from "@/lib/flo-voice";
-import { trackDemoInteraction } from "@/lib/analytics";
+import { trackDemoInteraction, trackEvent } from "@/lib/analytics";
+import { saveStoredRoiPilotContext } from "@/lib/pilot-setup";
 
 const PAGE_URL = "https://conversationalaistudio.online/integrations";
 const PAGE_TITLE =
@@ -185,11 +186,24 @@ export const Route = createFileRoute("/integrations")({
   component: IntegrationsHubPage,
 });
 
-function DemoButtons({ sourceSuffix }: { sourceSuffix: string }) {
+function DemoButtons({
+  sourceSuffix,
+  onStartPilot,
+}: {
+  sourceSuffix: string;
+  onStartPilot: () => void;
+}) {
   const sourcePage = `/integrations${sourceSuffix}`;
   return (
     <div className="flex flex-wrap gap-2.5">
       <Button asChild size="lg" className="min-h-11">
+        <Link to="/start-pilot" onClick={onStartPilot}>
+          <Rocket className="h-4 w-4" />
+          Start my free pilot
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </Button>
+      <Button asChild size="lg" variant="outline" className="min-h-11">
         <a
           href={PHONE_ASSISTANT_URL}
           onClick={() => trackDemoInteraction({ channel: "phone", sourcePage })}
@@ -209,13 +223,6 @@ function DemoButtons({ sourceSuffix }: { sourceSuffix: string }) {
           Try on WhatsApp (&ldquo;TRY AURA&rdquo;)
         </a>
       </Button>
-      <Button asChild size="lg" variant="ghost" className="min-h-11">
-        <Link to="/roi-calculator">
-          <Calculator className="h-4 w-4" />
-          Full ROI Calculator
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </Button>
     </div>
   );
 }
@@ -230,6 +237,21 @@ function IntegrationsHubPage() {
       avgCallMinutes: DEFAULT_AVG_CALL_MINUTES,
     }),
   );
+
+  const handleStartPilotClick = () => {
+    saveStoredRoiPilotContext({
+      summary: formatRoiSummary(roi),
+      netMonthlyProfit: roi.netMonthlyProfit,
+      annualNetProfit: roi.annualNetProfit,
+      monthlyTechCost: roi.monthlyTechCost,
+    });
+    trackEvent("roi_start_pilot_click", {
+      source_page: "/integrations",
+      net_monthly_profit: roi.netMonthlyProfit,
+      monthly_tech_cost: roi.monthlyTechCost,
+      currency: "INR",
+    });
+  };
 
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
@@ -254,7 +276,7 @@ function IntegrationsHubPage() {
               </p>
             </div>
 
-            <DemoButtons sourceSuffix="#hero" />
+            <DemoButtons sourceSuffix="#hero" onStartPilot={handleStartPilotClick} />
 
             <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground sm:text-sm">
               {[
@@ -469,10 +491,11 @@ function IntegrationsHubPage() {
                 </Link>
               </Button>
               <Button asChild className="min-h-10">
-                <a href="#pilot-request">
-                  Start free pilot
+                <Link to="/start-pilot" onClick={handleStartPilotClick}>
+                  <Rocket className="h-4 w-4" />
+                  Start my free pilot
                   <ArrowRight className="h-4 w-4" />
-                </a>
+                </Link>
               </Button>
             </div>
           </div>
