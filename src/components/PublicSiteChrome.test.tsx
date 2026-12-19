@@ -30,7 +30,11 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { signOut: vi.fn() } },
 }));
 
-import { PublicSiteHeader, resolvePublicNavSection } from "@/components/PublicSiteChrome";
+import {
+  PublicSiteFooter,
+  PublicSiteHeader,
+  resolvePublicNavSection,
+} from "@/components/PublicSiteChrome";
 
 describe("resolvePublicNavSection", () => {
   it("maps public routes and integration subpages to their nav section", () => {
@@ -98,5 +102,22 @@ describe("PublicSiteHeader", () => {
     expect(roiLink).toHaveAttribute("aria-current", "page");
     expect(roiLink.className).toContain("text-primary");
     expect(roiLink.className).toContain("bg-primary/12");
+  });
+});
+
+describe("PublicSiteFooter", () => {
+  it("renders Facebook and Instagram links in the footer", () => {
+    render(<PublicSiteFooter />);
+
+    const fbLink = screen.getByRole("link", { name: "Follow Mirai on Facebook" });
+    const igLink = screen.getByRole("link", { name: "Follow Mirai on Instagram" });
+
+    expect(fbLink).toHaveAttribute("href", "https://www.facebook.com/miraiclinicai");
+    expect(fbLink).toHaveAttribute("target", "_blank");
+    expect(fbLink).toHaveAttribute("rel", "noopener noreferrer");
+
+    expect(igLink).toHaveAttribute("href", "https://www.instagram.com/miraiclinicai/");
+    expect(igLink).toHaveAttribute("target", "_blank");
+    expect(igLink).toHaveAttribute("rel", "noopener noreferrer");
   });
 });
