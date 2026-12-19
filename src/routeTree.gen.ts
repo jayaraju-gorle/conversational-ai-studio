@@ -24,6 +24,7 @@ import { Route as PractoRayRouteImport } from './routes/practo-ray'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RoiCalculatorRouteImport } from './routes/roi-calculator'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StartPilotRouteImport } from './routes/start-pilot'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VirtualReceptionistRouteImport } from './routes/virtual-receptionist'
 import { Route as WebAgentRouteImport } from './routes/web-agent'
@@ -136,6 +137,11 @@ const RoiCalculatorRoute = RoiCalculatorRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StartPilotRoute = StartPilotRouteImport.update({
+  id: '/start-pilot',
+  path: '/start-pilot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -353,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/roi-calculator': typeof RoiCalculatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/start-pilot': typeof StartPilotRoute
   '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
@@ -407,6 +414,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/roi-calculator': typeof RoiCalculatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/start-pilot': typeof StartPilotRoute
   '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/roi-calculator': typeof RoiCalculatorRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/start-pilot': typeof StartPilotRoute
   '/terms': typeof TermsRoute
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
@@ -519,6 +528,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/roi-calculator'
     | '/sitemap.xml'
+    | '/start-pilot'
     | '/terms'
     | '/virtual-receptionist'
     | '/web-agent'
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/roi-calculator'
     | '/sitemap.xml'
+    | '/start-pilot'
     | '/terms'
     | '/virtual-receptionist'
     | '/web-agent'
@@ -628,6 +639,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/roi-calculator'
     | '/sitemap.xml'
+    | '/start-pilot'
     | '/terms'
     | '/virtual-receptionist'
     | '/web-agent'
@@ -684,6 +696,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RoiCalculatorRoute: typeof RoiCalculatorRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StartPilotRoute: typeof StartPilotRoute
   TermsRoute: typeof TermsRoute
   VirtualReceptionistRoute: typeof VirtualReceptionistRoute
   WebAgentRoute: typeof WebAgentRoute
@@ -820,6 +833,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/start-pilot': {
+      id: '/start-pilot'
+      path: '/start-pilot'
+      fullPath: '/start-pilot'
+      preLoaderRoute: typeof StartPilotRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -1144,6 +1164,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RoiCalculatorRoute: RoiCalculatorRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StartPilotRoute: StartPilotRoute,
   TermsRoute: TermsRoute,
   VirtualReceptionistRoute: VirtualReceptionistRoute,
   WebAgentRoute: WebAgentRoute,

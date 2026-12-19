@@ -9,7 +9,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
-export type PublicNavSection = "home" | "roi-calculator" | "integrations" | "web-agent";
+export type PublicNavSection =
+  | "home"
+  | "roi-calculator"
+  | "integrations"
+  | "web-agent"
+  | "start-pilot";
 
 const INTEGRATION_PATHS = new Set(["/integrations", "/eka-care", "/practo-ray", "/healthplix"]);
 
@@ -23,6 +28,7 @@ export function resolvePublicNavSection(
   if (normalized === "/roi-calculator") return "roi-calculator";
   if (INTEGRATION_PATHS.has(normalized)) return "integrations";
   if (normalized === "/web-agent") return "web-agent";
+  if (normalized === "/start-pilot") return "start-pilot";
   return null;
 }
 
@@ -76,7 +82,7 @@ export function PublicSiteHeader({
               Home
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="sm" className={navButtonClass("roi-calculator", "px-2.5 sm:px-3")}>
+          <Button asChild variant="ghost" size="sm" className={navButtonClass("roi-calculator", "hidden sm:inline-flex px-2.5 sm:px-3")}>
             <Link
               to="/roi-calculator"
               aria-current={activeSection === "roi-calculator" ? "page" : undefined}
@@ -88,7 +94,7 @@ export function PublicSiteHeader({
             asChild
             variant="ghost"
             size="sm"
-            className={navButtonClass("integrations", "hidden sm:inline-flex")}
+            className={navButtonClass("integrations", "hidden lg:inline-flex")}
           >
             <Link
               to="/integrations"
@@ -109,6 +115,9 @@ export function PublicSiteHeader({
           </Button>
           {user ? (
             <>
+              <Button asChild variant="ghost" size="sm" className="hidden min-h-10 px-2.5 sm:inline-flex sm:px-3">
+                <a href="/#contact-us">Contact us</a>
+              </Button>
               <Button asChild variant="ghost" size="sm" className="min-h-10 px-2.5 sm:px-3">
                 <Link to="/businesses">
                   <span className="sm:hidden">Businesses</span>
@@ -131,11 +140,19 @@ export function PublicSiteHeader({
             </>
           ) : (
             <>
-              <Button asChild variant="ghost" size="sm" className="min-h-10 px-2.5 sm:px-3">
+              <Button asChild variant="ghost" size="sm" className="hidden min-h-10 px-2.5 sm:inline-flex sm:px-3">
+                <a href="/#contact-us">Contact us</a>
+              </Button>
+              <Button asChild variant="ghost" size="sm" className="min-h-10 px-2 sm:px-3">
                 <Link to="/auth">Sign in</Link>
               </Button>
               <Button asChild size="sm" className="min-h-10 px-3 sm:px-4">
-                <a href="/#get-started">Get started</a>
+                <Link
+                  to="/start-pilot"
+                  aria-current={activeSection === "start-pilot" ? "page" : undefined}
+                >
+                  Start my pilot
+                </Link>
               </Button>
             </>
           )}
@@ -146,6 +163,7 @@ export function PublicSiteHeader({
 }
 
 const FOOTER_LINKS = [
+  { to: "/start-pilot", label: "Start my pilot — set up your clinic AI assistant & portal" },
   { to: "/roi-calculator", label: "Clinic Missed-Call ROI Calculator (INR)" },
   { to: "/clinics", label: "Clinics Discovery — browse onboarded clinics & book 24/7" },
   { to: "/integrations", label: "Clinic EMR integrations (Eka Care, Practo Ray & HealthPlix)" },
@@ -178,10 +196,22 @@ export function PublicSiteFooter() {
             <p className="text-sm font-medium">Conversational Flows Studio</p>
           </div>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
-            A done-for-you 24/7 AI appointment assistant for clinics — on your phone line, WhatsApp,
-            website, and AI assistants.
+            A 24/7 AI appointment assistant for clinics — on your phone line, WhatsApp, website, and
+            AI assistants.
           </p>
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <Link
+              to="/start-pilot"
+              className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+            >
+              Start my pilot
+            </Link>
+            <a
+              href="/#contact-us"
+              className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+            >
+              Contact us
+            </a>
             <Link
               to="/demo"
               className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"

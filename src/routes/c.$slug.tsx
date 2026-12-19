@@ -32,11 +32,14 @@ export const Route = createFileRoute("/c/$slug")({
         ? buildClinicSlug(loaderData.name, loaderData.shortCode)
         : params.slug;
     const url = `https://conversationalaistudio.online/c/${encodeURIComponent(canonicalSlug)}`;
-    const robotsDirective = !loaderData
-      ? "noindex, nofollow"
-      : loaderData.indexable === false
-        ? "noindex, follow"
-        : null;
+    const isInactivePilot =
+      loaderData?.pilotStatus === "pending_approval" || loaderData?.pilotStatus === "rejected";
+    const robotsDirective =
+      !loaderData || isInactivePilot
+        ? "noindex, nofollow"
+        : loaderData.indexable === false
+          ? "noindex, follow"
+          : null;
 
     return {
       meta: [
@@ -52,7 +55,7 @@ export const Route = createFileRoute("/c/$slug")({
         { name: "twitter:description", content: description },
       ],
       links: [{ rel: "canonical", href: url }],
-      ...(loaderData
+      ...(loaderData && !isInactivePilot
         ? {
             scripts: [
               {
@@ -114,6 +117,37 @@ function SeoClinicBookingPage() {
                 <ArrowLeft className="h-4 w-4" />
                 Back to Studio
               </Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (clinic.pilotStatus === "pending_approval" || clinic.pilotStatus === "rejected") {
+    const pending = clinic.pilotStatus === "pending_approval";
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+        <div className="max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 text-center shadow-lg">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <Stethoscope className="h-5 w-5" />
+          </span>
+          <h1 className="text-xl font-semibold">
+            {pending
+              ? `${clinic.name} — Pilot under review`
+              : `${clinic.name} — Assistant not active`}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {pending
+              ? "This clinic's 24/7 AI booking page is being verified by our team and will go live as soon as the pilot is approved."
+              : "This clinic's AI booking assistant is currently not active. Please contact the clinic directly or reach out to our team."}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            <Button asChild>
+              <Link to="/web-agent">Try Aura Health live demo</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <a href="/#contact-us">Contact us</a>
             </Button>
           </div>
         </div>

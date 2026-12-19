@@ -184,7 +184,7 @@ function ClinicsDirectoryPage() {
                 Ask Mirai to book
               </Button>
               <Button asChild variant="outline">
-                <a href="/#get-started">Add your clinic</a>
+                <Link to="/start-pilot">Add your clinic</Link>
               </Button>
             </div>
           </div>

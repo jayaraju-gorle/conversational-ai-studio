@@ -225,31 +225,38 @@ export function EmbeddedClinicAssistant({
 export function SiteAssistant() {
   const [open, setOpen] = useState(false);
   const [prefillPrompt, setPrefillPrompt] = useState<string | undefined>(undefined);
-  const { scopedClinicId, scopedClinicUuid, scopedShortCode, searchStr } = useRouterState({
-    select: (state) => {
-      const match = state.matches.find(
-        (m) => m.routeId === "/c/$slug" || m.routeId === "/web-agent_/$id",
-      );
-      const params = match?.params as { id?: string; slug?: string } | undefined;
-      const loader = match?.loaderData as { id?: string; shortCode?: string } | null | undefined;
-      const rawId = params?.id?.trim() || params?.slug?.trim() || undefined;
-      const uuid =
-        loader?.id && UUID_RE.test(loader.id)
-          ? loader.id
-          : rawId && UUID_RE.test(rawId)
-            ? rawId
-            : undefined;
-      const shortCode =
-        loader?.shortCode?.trim().toUpperCase() ||
-        (rawId && !UUID_RE.test(rawId) ? rawId.toUpperCase() : undefined);
-      return {
-        scopedClinicId: rawId,
-        scopedClinicUuid: uuid,
-        scopedShortCode: shortCode,
-        searchStr: state.location.searchStr ?? "",
-      };
-    },
-  });
+  const { scopedClinicId, scopedClinicUuid, scopedShortCode, scopedPilotInactive, searchStr } =
+    useRouterState({
+      select: (state) => {
+        const match = state.matches.find(
+          (m) => m.routeId === "/c/$slug" || m.routeId === "/web-agent_/$id",
+        );
+        const params = match?.params as { id?: string; slug?: string } | undefined;
+        const loader = match?.loaderData as
+          | { id?: string; shortCode?: string; pilotStatus?: string }
+          | null
+          | undefined;
+        const rawId = params?.id?.trim() || params?.slug?.trim() || undefined;
+        const uuid =
+          loader?.id && UUID_RE.test(loader.id)
+            ? loader.id
+            : rawId && UUID_RE.test(rawId)
+              ? rawId
+              : undefined;
+        const shortCode =
+          loader?.shortCode?.trim().toUpperCase() ||
+          (rawId && !UUID_RE.test(rawId) ? rawId.toUpperCase() : undefined);
+        const pilotInactive =
+          loader?.pilotStatus === "pending_approval" || loader?.pilotStatus === "rejected";
+        return {
+          scopedClinicId: rawId,
+          scopedClinicUuid: uuid,
+          scopedShortCode: shortCode,
+          scopedPilotInactive: pilotInactive,
+          searchStr: state.location.searchStr ?? "",
+        };
+      },
+    });
 
   useEffect(() => {
     const params = new URLSearchParams(searchStr);
@@ -261,10 +268,12 @@ export function SiteAssistant() {
   }, [searchStr]);
 
   const { id, initial, demoBusiness, busy, setBusy, restart } = useFloSession(
-    open,
+    open && !scopedPilotInactive,
     scopedClinicId,
     scopedClinicUuid,
   );
+
+  if (scopedPilotInactive) return null;
 
   return (
     <>

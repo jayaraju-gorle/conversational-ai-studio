@@ -33,6 +33,7 @@ import {
   extractPendingClaims,
   PendingClaimsPanel,
 } from "@/components/clinic/AdminGrowthTools";
+import { PendingPilotsPanel } from "@/components/clinic/PendingPilotsPanel";
 import {
   OnDemandOnboardDialog,
   type OnDemandOnboardTarget,
@@ -45,6 +46,7 @@ import {
   type NotesDialogAccount,
 } from "@/components/clinic/BusinessNotesDialog";
 import { readLastUpdatedBy } from "@/lib/clinic-store";
+import { extractPendingPilots, readClinicPilot } from "@/lib/pilot-setup";
 import { PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clinic-demo";
 import { DEMO_BUSINESS_SETTING_KEY, parseDemoBusinessId } from "@/lib/demo-business";
 import { useSiteAdmin } from "@/hooks/use-site-admin";
@@ -725,6 +727,11 @@ function Clinics() {
     manualProspectsMutation.isPending ||
     inboundMetaMutation.isPending;
 
+  const pendingPilots = useMemo(
+    () => (isAdmin ? extractPendingPilots(data ?? []) : []),
+    [isAdmin, data],
+  );
+
   const pendingClaims = useMemo(
     () => (isAdmin ? extractPendingClaims(data ?? []) : []),
     [isAdmin, data],
@@ -800,6 +807,9 @@ function Clinics() {
           </div>
         )}
       </div>
+
+      {/* Pending Self-Serve Pilot Approvals (Super Admin gate before AI activation) */}
+      {isAdmin && <PendingPilotsPanel items={pendingPilots} />}
 
       {/* Pending Business Claim Requests (1-click Admin Approval) */}
       {isAdmin && <PendingClaimsPanel items={pendingClaims} />}
@@ -1154,6 +1164,7 @@ function Clinics() {
                 const telUrl = buildCallHref(c.phone);
                 const latestNote = crm.notes[0];
                 const updatedBy = readLastUpdatedBy(c.call_settings);
+                const pilotMeta = readClinicPilot(c.call_settings);
                 const updatedAt = c.updated_at || c.created_at;
                 const byClinicAdmin = updatedBy === "Clinic Admin";
 
@@ -1197,6 +1208,16 @@ function Clinics() {
                             {isDefault && (
                               <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                                 Live default
+                              </span>
+                            )}
+                            {pilotMeta?.status === "pending_approval" && (
+                              <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                                Pilot pending approval
+                              </span>
+                            )}
+                            {pilotMeta?.status === "rejected" && (
+                              <span className="shrink-0 rounded-full bg-destructive/15 px-2 py-0.5 text-[11px] font-medium text-destructive">
+                                Pilot rejected
                               </span>
                             )}
                           </div>
