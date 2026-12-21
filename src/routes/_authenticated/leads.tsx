@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,14 @@ import { isLikelyTestLead } from "@/lib/lead-filters";
 import { clinicVisitorKey, CLINIC_VISITOR_PREFIX, parseClinicCommand } from "@/lib/clinic";
 import { downloadCsv } from "@/lib/csv-export";
 import {
+  ADMIN_NOTIFICATIONS_QUERY_KEY,
+  isLeadAwaitingAction,
+  leadStatusToStage,
+  stageToLeadStatus,
+} from "@/lib/admin-notifications";
+import { CRM_INBOUND_META_SETTING_KEY, parseInboundLeadMetaMap } from "@/lib/business-crm";
+import { cn } from "@/lib/utils";
+import {
   latestMessagePreview,
   messageText,
   viewConversations,
@@ -42,8 +51,33 @@ import {
   type ConversationSort,
 } from "@/lib/web-conversations";
 
+type LeadsRouteSearch = {
+  tab?: "leads" | "web" | "whatsapp" | "phone" | "model";
+  type?: "all" | "appointment" | "lead";
+  status?: "all" | "new";
+};
+
 export const Route = createFileRoute("/_authenticated/leads")({
   staticData: { sitemap: false },
+  validateSearch: (s: Record<string, unknown>): LeadsRouteSearch => {
+    const out: LeadsRouteSearch = {};
+    if (
+      s["tab"] === "leads" ||
+      s["tab"] === "web" ||
+      s["tab"] === "whatsapp" ||
+      s["tab"] === "phone" ||
+      s["tab"] === "model"
+    ) {
+      out.tab = s["tab"];
+    }
+    if (s["type"] === "all" || s["type"] === "appointment" || s["type"] === "lead") {
+      out.type = s["type"];
+    }
+    if (s["status"] === "all" || s["status"] === "new") {
+      out.status = s["status"];
+    }
+    return out;
+  },
   head: () => ({
     meta: [
       { title: "Assistant — Conversational Flows Studio" },
@@ -166,14 +200,26 @@ function matchClinicForWaThread(
 }
 
 function Leads() {
+  const search = Route.useSearch();
   const { format, zone, setZone, saving: timezoneSaving } = useTimezone();
   const qc = useQueryClient();
   const [openId, setOpenId] = useState<string | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
-  const [tab, setTab] = useState<"leads" | "web" | "whatsapp" | "phone" | "model">("leads");
+  const [tab, setTab] = useState<"leads" | "web" | "whatsapp" | "phone" | "model">(
+    search.tab ?? "leads",
+  );
   const [hideTests, setHideTests] = useState(false);
-  const [entryType, setEntryType] = useState<"all" | "appointment" | "lead">("all");
+  const [entryType, setEntryType] = useState<"all" | "appointment" | "lead">(
+    search.type ?? "all",
+  );
+  const [statusFilter, setStatusFilter] = useState<"all" | "new">(search.status ?? "all");
   const [businessFilter, setBusinessFilter] = useState<string>("all");
+
+  useEffect(() => {
+    setTab(search.tab ?? "leads");
+    setEntryType(search.type ?? "all");
+    setStatusFilter(search.status ?? "all");
+  }, [search.tab, search.type, search.status]);
 
   const clinicsQuery = useQuery({
     queryKey: ["clinics", "summary"],
@@ -201,6 +247,20 @@ function Leads() {
     },
   });
 
+  const inboundMetaQuery = useQuery({
+    queryKey: ["crm-inbound-meta"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", CRM_INBOUND_META_SETTING_KEY)
+        .maybeSingle();
+      if (error) throw error;
+      return parseInboundLeadMetaMap(data?.value);
+    },
+  });
+  const inboundMetaMap = inboundMetaQuery.data ?? {};
+
   const apptsQuery = useQuery({
     queryKey: ["appointments", "all"],
     refetchInterval: 20_000,
@@ -221,6 +281,9 @@ function Leads() {
   const visibleLeads = hideTests
     ? (data ?? []).filter((lead) => !isLikelyTestLead(lead))
     : (data ?? []);
+  const actionableLeadsCount = visibleLeads.filter((lead) =>
+    isLeadAwaitingAction(lead, inboundMetaMap),
+  ).length;
   const appointments = apptsQuery.data ?? [];
 
   type CombinedEntry =
@@ -258,6 +321,10 @@ function Leads() {
     .filter((item) => {
       if (entryType !== "all" && item.kind !== entryType) return false;
       if (businessFilter !== "all" && item.businessId !== businessFilter) return false;
+      if (statusFilter === "new") {
+        if (item.kind === "lead" && !isLeadAwaitingAction(item.lead, inboundMetaMap)) return false;
+        if (item.kind === "appointment" && item.appt.status !== "new") return false;
+      }
       return true;
     })
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -265,12 +332,33 @@ function Leads() {
   const setLeadStatus = async (id: string, status: string) => {
     setUpdating(id);
     const { error } = await supabase.from("leads").update({ status }).eq("id", id);
-    setUpdating(null);
     if (error) {
+      setUpdating(null);
       toast.error("Couldn't update the lead.");
       return;
     }
-    qc.invalidateQueries({ queryKey: ["leads"] });
+    const existingMeta = inboundMetaMap[id];
+    if (existingMeta) {
+      const nextMap = {
+        ...inboundMetaMap,
+        [id]: {
+          ...existingMeta,
+          stage: leadStatusToStage(status, existingMeta.stage),
+        },
+      };
+      await supabase.from("app_settings").upsert({
+        key: CRM_INBOUND_META_SETTING_KEY,
+        value: nextMap as unknown as Json,
+        updated_at: new Date().toISOString(),
+      });
+    }
+    setUpdating(null);
+    void Promise.all([
+      qc.invalidateQueries({ queryKey: ["leads"] }),
+      qc.invalidateQueries({ queryKey: ["crm-inbound-leads"] }),
+      qc.invalidateQueries({ queryKey: ["crm-inbound-meta"] }),
+      qc.invalidateQueries({ queryKey: ADMIN_NOTIFICATIONS_QUERY_KEY }),
+    ]);
   };
 
   const setAppointmentStatus = async (id: string, status: string) => {
@@ -370,6 +458,18 @@ function Leads() {
           onClick={() => setTab("leads")}
         >
           Leads &amp; Appointments
+          {actionableLeadsCount > 0 && (
+            <span
+              className={cn(
+                "ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
+                tab === "leads"
+                  ? "bg-primary-foreground text-primary"
+                  : "bg-primary text-primary-foreground",
+              )}
+            >
+              {actionableLeadsCount}
+            </span>
+          )}
         </Button>
         <Button
           size="sm"
@@ -433,6 +533,20 @@ function Leads() {
                   </SelectItem>
                   <SelectItem value="appointment">Appointments ({appointments.length})</SelectItem>
                   <SelectItem value="lead">Setup leads ({visibleLeads.length})</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
+                value={statusFilter}
+                onValueChange={(v) => setStatusFilter(v as "all" | "new")}
+              >
+                <SelectTrigger aria-label="Filter by status" className="w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="new">
+                    New · Needs action ({actionableLeadsCount})
+                  </SelectItem>
                 </SelectContent>
               </Select>
               <Select value={businessFilter} onValueChange={setBusinessFilter}>
@@ -547,8 +661,20 @@ function Leads() {
                 );
               }
               const l = item.lead;
+              const awaitingAction = isLeadAwaitingAction(l, inboundMetaMap);
+              const meta = inboundMetaMap[l.id];
+              const effectiveStatus =
+                l.status === "new" && meta && meta.stage !== "new"
+                  ? stageToLeadStatus(meta.stage)
+                  : l.status;
               return (
-                <div key={`lead-${l.id}`} className="rounded-lg border border-border bg-card p-4">
+                <div
+                  key={`lead-${l.id}`}
+                  className={cn(
+                    "rounded-lg border p-4",
+                    awaitingAction ? "border-primary/50 bg-primary/5" : "border-border bg-card",
+                  )}
+                >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -556,6 +682,11 @@ function Leads() {
                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                           Setup lead
                         </span>
+                        {awaitingAction && (
+                          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                            Needs manual support
+                          </span>
+                        )}
                         {l.company && (
                           <span className="text-sm text-muted-foreground">· {l.company}</span>
                         )}
@@ -582,7 +713,7 @@ function Leads() {
                         <Button
                           key={s}
                           size="sm"
-                          variant={l.status === s ? "default" : "outline"}
+                          variant={effectiveStatus === s ? "default" : "outline"}
                           disabled={updating === l.id}
                           onClick={() => void setLeadStatus(l.id, s)}
                         >

@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ADMIN_NOTIFICATIONS_QUERY_KEY } from "@/lib/admin-notifications";
 import { type PendingPilotItem } from "@/lib/pilot-setup";
 import { approvePilotSetupFn, rejectPilotSetupFn } from "@/lib/pilot-setup.functions";
 
@@ -66,7 +67,11 @@ export function PendingPilotsPanel({ items }: { items: PendingPilotItem[] }) {
         emailSent: res.emailSent,
         adminAccountAssigned: res.adminAccountAssigned,
       });
-      await queryClient.invalidateQueries({ queryKey: ["clinics"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["clinics"] }),
+        queryClient.invalidateQueries({ queryKey: ["clinics", item.clinicId] }),
+        queryClient.invalidateQueries({ queryKey: ADMIN_NOTIFICATIONS_QUERY_KEY }),
+      ]);
       toast.success(`Approved pilot for ${res.clinicName} — AI assistant is now live!`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not approve pilot.");
@@ -87,7 +92,11 @@ export function PendingPilotsPanel({ items }: { items: PendingPilotItem[] }) {
       });
       setRejectingId(null);
       setRejectReason("");
-      await queryClient.invalidateQueries({ queryKey: ["clinics"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["clinics"] }),
+        queryClient.invalidateQueries({ queryKey: ["clinics", item.clinicId] }),
+        queryClient.invalidateQueries({ queryKey: ADMIN_NOTIFICATIONS_QUERY_KEY }),
+      ]);
       toast.success(`Rejected pilot request for ${item.clinicName}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not reject pilot.");
@@ -109,15 +118,19 @@ export function PendingPilotsPanel({ items }: { items: PendingPilotItem[] }) {
 
   return (
     <section
+      id="pending-pilots"
       aria-label="Pending pilot approvals"
-      className="space-y-3 rounded-xl border border-primary/40 bg-primary/5 p-4"
+      className="scroll-mt-24 space-y-3 rounded-xl border border-amber-500/50 bg-amber-500/8 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Rocket className="h-4 w-4 text-primary" />
+          <Rocket className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           <h2 className="text-sm font-semibold">
-            Pilot Assistant Approvals ({items.length} pending)
+            Pilot Assistant Approvals
           </h2>
+          <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-bold text-white">
+            {items.length} awaiting approval
+          </span>
         </div>
         <span className="text-xs text-muted-foreground">
           Self-serve portals are live; AI channels stay paused until you approve

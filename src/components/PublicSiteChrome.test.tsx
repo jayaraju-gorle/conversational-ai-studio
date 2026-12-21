@@ -3,6 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 
 let mockPathname = "/";
+let mockUser: { id: string; email?: string } | null = null;
+let mockIsAdmin = false;
+let mockNotificationSummary = {
+  pendingPilots: [],
+  newLeads: [],
+  pendingPilotsCount: 0,
+  newLeadsCount: 0,
+  totalCount: 0,
+};
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -23,7 +32,15 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({ user: null }),
+  useAuth: () => ({ user: mockUser }),
+}));
+
+vi.mock("@/hooks/use-site-admin", () => ({
+  useSiteAdmin: () => ({ data: mockIsAdmin }),
+}));
+
+vi.mock("@/hooks/use-admin-notifications", () => ({
+  useAdminNotifications: () => ({ summary: mockNotificationSummary }),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -58,6 +75,8 @@ describe("resolvePublicNavSection", () => {
 describe("PublicSiteHeader", () => {
   it("renders a sticky header with Start my pilot and Contact us links and highlights Home on /", () => {
     mockPathname = "/";
+    mockUser = null;
+    mockIsAdmin = false;
     render(<PublicSiteHeader />);
 
     const header = screen.getByRole("banner");
@@ -82,6 +101,8 @@ describe("PublicSiteHeader", () => {
 
   it("highlights Integrations when visiting /integrations or EMR coexistence guides", () => {
     mockPathname = "/eka-care";
+    mockUser = null;
+    mockIsAdmin = false;
     render(<PublicSiteHeader />);
 
     const homeLink = screen.getByRole("link", { name: "Home" });
@@ -96,12 +117,44 @@ describe("PublicSiteHeader", () => {
 
   it("highlights ROI Calculator when visiting /roi-calculator", () => {
     mockPathname = "/roi-calculator";
+    mockUser = null;
+    mockIsAdmin = false;
     render(<PublicSiteHeader />);
 
     const roiLink = screen.getByRole("link", { name: "ROI Calculator" });
     expect(roiLink).toHaveAttribute("aria-current", "page");
     expect(roiLink.className).toContain("text-primary");
     expect(roiLink.className).toContain("bg-primary/12");
+  });
+
+  it("shows pending action count badge on Manage Businesses when logged in as super admin", () => {
+    mockPathname = "/";
+    mockUser = { id: "admin-1", email: "admin@studio.com" };
+    mockIsAdmin = true;
+    mockNotificationSummary = {
+      pendingPilots: [],
+      newLeads: [],
+      pendingPilotsCount: 2,
+      newLeadsCount: 3,
+      totalCount: 5,
+    };
+
+    render(<PublicSiteHeader />);
+
+    const badge = screen.getByLabelText(
+      "Super admin notifications: 5 awaiting action (2 pilot requests awaiting approval, 3 new leads needing manual support)",
+    );
+    expect(badge).toHaveTextContent("5");
+
+    mockUser = null;
+    mockIsAdmin = false;
+    mockNotificationSummary = {
+      pendingPilots: [],
+      newLeads: [],
+      pendingPilotsCount: 0,
+      newLeadsCount: 0,
+      totalCount: 0,
+    };
   });
 });
 

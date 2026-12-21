@@ -27,7 +27,9 @@ import { resolvePreferredTime } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 import { BusinessAdmins } from "@/components/clinic/BusinessAdmins";
 import { BusinessPortalLinks } from "@/components/clinic/BusinessPortalLinks";
+import { PendingPilotsPanel } from "@/components/clinic/PendingPilotsPanel";
 import { useSiteAdmin } from "@/hooks/use-site-admin";
+import { extractPendingPilots } from "@/lib/pilot-setup";
 
 export const Route = createFileRoute("/_authenticated/clinics/$id/")({
   staticData: { sitemap: false },
@@ -236,6 +238,21 @@ function Dashboard() {
           </Button>
         </div>
       </div>
+
+      {isAdmin && (
+        <PendingPilotsPanel
+          items={extractPendingPilots([
+            {
+              id: clinic.data.id,
+              name: clinic.data.name,
+              phone: clinic.data.phone ?? "",
+              address: clinic.data.address ?? "",
+              test_code: clinic.data.test_code ?? "",
+              call_settings: clinic.data.call_settings,
+            },
+          ])}
+        />
+      )}
 
       <BusinessPortalLinks
         clinicId={id}

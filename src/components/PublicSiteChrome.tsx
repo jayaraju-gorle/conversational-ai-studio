@@ -5,8 +5,11 @@ import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
+import { useAdminNotifications } from "@/hooks/use-admin-notifications";
 import { useAuth } from "@/hooks/use-auth";
+import { useSiteAdmin } from "@/hooks/use-site-admin";
 import { supabase } from "@/integrations/supabase/client";
+import { formatNotificationsAriaLabel } from "@/lib/admin-notifications";
 import { cn } from "@/lib/utils";
 
 export type PublicNavSection =
@@ -30,6 +33,23 @@ export function resolvePublicNavSection(
   if (normalized === "/web-agent") return "web-agent";
   if (normalized === "/start-pilot") return "start-pilot";
   return null;
+}
+
+function AdminPortalBadge({ userId }: { userId: string }) {
+  const { data: isAdmin = false } = useSiteAdmin(userId);
+  const { summary } = useAdminNotifications(isAdmin);
+  if (!isAdmin || summary.totalCount === 0) return null;
+  const label = formatNotificationsAriaLabel(summary);
+  const badgeText = summary.totalCount > 99 ? "99+" : String(summary.totalCount);
+  return (
+    <span
+      title={label}
+      aria-label={label}
+      className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold leading-none text-destructive-foreground"
+    >
+      {badgeText}
+    </span>
+  );
 }
 
 export function PublicSiteHeader({
@@ -122,6 +142,7 @@ export function PublicSiteHeader({
                 <Link to="/businesses">
                   <span className="sm:hidden">Businesses</span>
                   <span className="hidden sm:inline">Manage Businesses</span>
+                  <AdminPortalBadge userId={user.id} />
                 </Link>
               </Button>
               <Button
