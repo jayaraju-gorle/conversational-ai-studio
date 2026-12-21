@@ -46,6 +46,12 @@ import {
   type NotesDialogAccount,
 } from "@/components/clinic/BusinessNotesDialog";
 import { readLastUpdatedBy } from "@/lib/clinic-store";
+import {
+  ADMIN_NOTIFICATIONS_QUERY_KEY,
+  isLeadAwaitingAction,
+  resolveInboundLeadStage,
+  stageToLeadStatus,
+} from "@/lib/admin-notifications";
 import { extractPendingPilots, readClinicPilot } from "@/lib/pilot-setup";
 import { PUBLIC_SAMPLE_BUSINESS_ID } from "@/lib/public-clinic-demo";
 import { DEMO_BUSINESS_SETTING_KEY, parseDemoBusinessId } from "@/lib/demo-business";
@@ -311,17 +317,35 @@ function Clinics() {
   });
 
   const inboundMetaMutation = useMutation({
-    mutationFn: async (nextMap: Record<string, ClinicCrmData>) => {
+    mutationFn: async ({
+      nextMap,
+      leadId,
+      nextStatus,
+    }: {
+      nextMap: Record<string, ClinicCrmData>;
+      leadId?: string;
+      nextStatus?: "new" | "contacted" | "closed";
+    }) => {
       const { error } = await supabase.from("app_settings").upsert({
         key: CRM_INBOUND_META_SETTING_KEY,
         value: nextMap as unknown as Json,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
+      if (leadId && nextStatus) {
+        const { error: statusError } = await supabase
+          .from("leads")
+          .update({ status: nextStatus })
+          .eq("id", leadId);
+        if (statusError) throw statusError;
+      }
       return nextMap;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["crm-inbound-leads"] });
+      void queryClient.invalidateQueries({ queryKey: ["crm-inbound-meta"] });
+      void queryClient.invalidateQueries({ queryKey: ["leads"] });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_NOTIFICATIONS_QUERY_KEY });
     },
     onError: () => toast.error("Couldn't save lead updates. Please try again."),
   });
@@ -329,6 +353,13 @@ function Clinics() {
   const appointmentStats = statsQuery.data ?? {};
   const defaultId = demoQuery.data ?? null;
   const defaultName = data?.find((clinic) => clinic.id === defaultId)?.name;
+
+  const newInboundLeadsCount = useMemo(() => {
+    if (!isAdmin) return 0;
+    const inboundRows = inboundLeadsQuery.data?.leads ?? [];
+    const metaMap = inboundLeadsQuery.data?.metaMap ?? {};
+    return inboundRows.filter((lead) => isLeadAwaitingAction(lead, metaMap)).length;
+  }, [isAdmin, inboundLeadsQuery.data]);
 
   // Combine manual prospects + inbound leads into unified Prospective Leads (without business info)
   const prospectiveLeads: ProspectiveLead[] = useMemo(() => {
@@ -350,7 +381,7 @@ function Clinics() {
         email: lead.email,
         ...(lead.interest?.trim() ? { interest: lead.interest.trim() } : {}),
         source: "inbound",
-        stage: meta?.stage ?? "new",
+        stage: resolveInboundLeadStage(lead.status, meta),
         notes: meta?.notes ?? [],
         last_contacted_at: meta?.last_contacted_at ?? null,
         next_follow_up: meta?.next_follow_up ?? null,
@@ -545,8 +576,12 @@ function Clinics() {
     } else {
       const currentMap = inboundLeadsQuery.data?.metaMap ?? {};
       await inboundMetaMutation.mutateAsync({
-        ...currentMap,
-        [lead.id]: nextCrm,
+        nextMap: {
+          ...currentMap,
+          [lead.id]: nextCrm,
+        },
+        leadId: lead.id,
+        nextStatus: stageToLeadStatus(nextCrm.stage),
       });
     }
     if (!silent) toast.success("Lead updated");
@@ -863,7 +898,14 @@ function Clinics() {
               <Users className="h-3.5 w-3.5 text-amber-600" />
               Prospective leads
             </p>
-            <p className="mt-1 text-2xl font-semibold">{prospectiveLeads.length}</p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-2">
+              <p className="text-2xl font-semibold">{prospectiveLeads.length}</p>
+              {newInboundLeadsCount > 0 && (
+                <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                  {newInboundLeadsCount} new
+                </span>
+              )}
+            </div>
           </button>
         )}
 
@@ -1465,10 +1507,17 @@ function Clinics() {
                   );
                 };
 
+                const needsSupport = lead.source === "inbound" && lead.stage === "new";
+
                 return (
                   <article
                     key={`${lead.source}-${lead.id}`}
-                    className="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-dashed border-border bg-card/80 p-4 shadow-sm"
+                    className={cn(
+                      "flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 shadow-sm",
+                      needsSupport
+                        ? "border-primary/50 bg-primary/5"
+                        : "border-dashed border-border bg-card/80",
+                    )}
                   >
                     <div className="min-w-0 space-y-3">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -1484,6 +1533,11 @@ function Clinics() {
                             >
                               {lead.source === "inbound" ? "Inbound lead" : "Manual prospect"}
                             </span>
+                            {needsSupport && (
+                              <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                                Needs manual support
+                              </span>
+                            )}
                           </div>
                           <p className="mt-1 break-words text-xs text-muted-foreground">
                             {[lead.contact_name, lead.phone, lead.email, lead.address]
@@ -1617,6 +1671,7 @@ function Clinics() {
                                 overrideEmail: lead.email || undefined,
                                 crm: leadCrm,
                                 manualProspectId: lead.source === "manual" ? lead.id : undefined,
+                                inboundLeadId: lead.source === "inbound" ? lead.id : undefined,
                               });
                               setOnboardOpen(true);
                             }}
@@ -1684,12 +1739,31 @@ function Clinics() {
             if (!open) setOnboardTarget(null);
           }}
           target={onboardTarget}
-          onOnboarded={(_res, manualProspectId) => {
-            if (!manualProspectId) return;
-            const current = manualProspectsQuery.data ?? [];
-            const next = current.filter((p) => p.id !== manualProspectId);
-            if (next.length !== current.length) {
-              manualProspectsMutation.mutate(next);
+          onOnboarded={(_res, manualProspectId, inboundLeadId) => {
+            if (manualProspectId) {
+              const current = manualProspectsQuery.data ?? [];
+              const next = current.filter((p) => p.id !== manualProspectId);
+              if (next.length !== current.length) {
+                manualProspectsMutation.mutate(next);
+              }
+            }
+            if (inboundLeadId) {
+              const matched = prospectiveLeads.find(
+                (p) => p.source === "inbound" && p.id === inboundLeadId,
+              );
+              if (matched) {
+                void updateProspectCrm(
+                  matched,
+                  {
+                    stage: "pilot_live",
+                    notes: matched.notes,
+                    contact_name: matched.contact_name,
+                    last_contacted_at: new Date().toISOString(),
+                    next_follow_up: matched.next_follow_up ?? null,
+                  },
+                  true,
+                );
+              }
             }
           }}
         />

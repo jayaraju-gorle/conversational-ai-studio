@@ -43,6 +43,7 @@ export interface OnDemandOnboardTarget {
   overrideEmail?: string | undefined;
   crm?: ClinicCrmData | undefined;
   manualProspectId?: string | undefined;
+  inboundLeadId?: string | undefined;
 }
 
 export function OnDemandOnboardDialog({
@@ -54,7 +55,9 @@ export function OnDemandOnboardDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   target: OnDemandOnboardTarget | null;
-  onOnboarded?: ((result: OnboardFromPlaceResult, manualProspectId?: string) => void) | undefined;
+  onOnboarded?:
+    | ((result: OnboardFromPlaceResult, manualProspectId?: string, inboundLeadId?: string) => void)
+    | undefined;
 }) {
   const queryClient = useQueryClient();
   const searchPlaces = useServerFn(searchClinicPlacesFn);
@@ -130,7 +133,7 @@ export function OnDemandOnboardDialog({
       });
       setResult(res);
       await queryClient.invalidateQueries({ queryKey: ["clinics"] });
-      onOnboarded?.(res, target?.manualProspectId);
+      onOnboarded?.(res, target?.manualProspectId, target?.inboundLeadId);
       toast.success(
         res.alreadyExisted
           ? `${res.name} is already onboarded — ready to share!`

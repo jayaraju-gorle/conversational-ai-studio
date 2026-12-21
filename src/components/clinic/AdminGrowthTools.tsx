@@ -28,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { ADMIN_NOTIFICATIONS_QUERY_KEY } from "@/lib/admin-notifications";
 import { readClinicClaim, type ClinicClaimRequest } from "@/lib/clinic-claim";
 import {
   approveClinicClaimFn,
@@ -110,7 +111,10 @@ export function PendingClaimsPanel({ items }: { items: PendingClaimItem[] }) {
         emailSent: res.emailSent,
         adminAccountAssigned: res.adminAccountAssigned,
       });
-      await queryClient.invalidateQueries({ queryKey: ["clinics"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["clinics"] }),
+        queryClient.invalidateQueries({ queryKey: ADMIN_NOTIFICATIONS_QUERY_KEY }),
+      ]);
       toast.success(`Approved claim for ${res.clinicName}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not approve claim.");
@@ -123,7 +127,10 @@ export function PendingClaimsPanel({ items }: { items: PendingClaimItem[] }) {
     setBusyId(item.clinicId);
     try {
       await reject({ data: { clinicId: item.clinicId } });
-      await queryClient.invalidateQueries({ queryKey: ["clinics"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["clinics"] }),
+        queryClient.invalidateQueries({ queryKey: ADMIN_NOTIFICATIONS_QUERY_KEY }),
+      ]);
       toast.success(`Dismissed claim request for ${item.clinicName}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not reject claim.");
