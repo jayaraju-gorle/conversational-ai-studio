@@ -6,7 +6,7 @@ Audit: 26 December 2026. Proposed execution: 28 December–27 March 2027. Resear
 
 The developer/engineering/product audience requested is not the live homepage's clinic-booking audience. Propose a dedicated indexable developer page, e.g. `/voice-ai-playground`, prominently linked; distribute there. Preserve existing clinic traffic. Keep Conversational Flows Studio branding; distinguish Mirai's clinic service. Wholesale homepage change needs a separate decision.
 
-Prioritize destination/proof → activation/speed → tutorials/comparisons → distribution/repeat usage → paid tests. Assume 8–12 founder hours/week, English/global developers with an Indic-speech niche; capacity/geography/monetization need confirmation.
+Prioritize destination/proof → activation/speed → tutorials/comparisons → distribution/repeat usage → paid tests. Assume 8–12 hours/week and English/global developers with an Indic niche; capacity/geography/pricing unverified.
 
 ## 2. Verified audit
 
@@ -20,9 +20,9 @@ Robots/sitemap are 200, 42 same-domain URLs; unknown path is 404. Twenty pages s
 
 Analytics, **28 Nov–25 Dec 2026**: 857 visits, 1,135 pageviews, 1.32 pages/visit. Channels: ads 411, direct 320, social 77, search 46, AI 1, referral 2. Visits are sessions, not people; Direct is unattributed. Search includes 15 `accounts.google.com` referrals, not pure organic discovery.
 
-Top pages: ROI calculator 457 visits, home 219, web assistant 62, integrations 55. Of ads visits, 401 visited clinic ROI. Page counts overlap; not funnels. These totals cannot identify owners/customers/qualified developers.
+Top pages: ROI calculator 457 visits, home 219, web assistant 62, integrations 55. Of ads visits, 401 visited clinic ROI. Page counts overlap; not funnels. Qualified audience unknown.
 
-Search Console, **25 Nov–22 Dec**: 15 clicks/108 impressions, 13.9% CTR; nine clicks to Hanvi's profile, six to home. Home is submitted/indexed, crawled 22 Dec, apex HTTPS canonical. Google AI Overviews/AI Mode: two clicks/21 impressions, included in totals—not ChatGPT/Claude/Gemini-app citations. Previous period: 0 clicks/12 impressions; too small for causality.
+Search Console, **25 Nov–22 Dec**: 15 clicks/108 impressions, 13.9% CTR; nine clicks to Hanvi's profile, six to home. Home is submitted/indexed, crawled 22 Dec, apex HTTPS canonical. Google AI Overviews/AI Mode: two clicks/21 impressions, included in totals—not ChatGPT/Claude/Gemini-app citations. Low volume; no causal conclusion.
 
 Real-visitor p75, **28 Nov–26 Dec 2026**, reading counts in brackets:
 
@@ -40,7 +40,7 @@ Promise: **“Compare voice-AI stacks before you build.”** Show real-use recor
 
 North star: weekly accounts completing real two-stack comparisons, excluding samples/staff. Activation: two configurations each complete three successful real turns. Track landing → sample → sign-up → real session → comparison → seven-day return, plus permissions/provider errors. No secrets/audio/transcript contents in marketing events.
 
-GA4/Meta clinic helpers exist, delivery unverified. Lovable custom events were empty in 19–26 Dec and 28 Nov–5 Dec—not proof GA4 is absent. Activation/retention/revenue unknown; establish weeks 1–2. Visit data cannot join people across sessions.
+GA4/Meta exist in code, delivery unverified. Lovable events empty in two checked weeks—not proof GA4 absent. Activation/retention/revenue unknown; establish weeks 1–2. Visits cannot link people across sessions.
 
 ## 5. Content and search intent
 
@@ -76,7 +76,7 @@ Include author/date, models/versions/region/sample size, definitions, price sour
 | 12 | Refresh models/prices; partner follow-up; permissioned case study; seven-day returns |
 | 13 | Days 85–90: review KPIs/costs/search, retire weak tactics, choose next quarter |
 
-From week 3: two LinkedIn posts, five helpful community contributions and five targeted invitations/week. Each article becomes a video/clip and two posts. Reduce scope before quality.
+From week 3: two LinkedIn posts, five helpful community contributions and five targeted invitations/week. Repurpose each article; prioritize quality.
 
 ## 7. Distribution and AI discovery
 
@@ -90,7 +90,7 @@ Official references: [Google](https://developers.google.com/search/docs/fundamen
 
 ## 8. KPIs, experiments and dependencies
 
-Establish developer-qualified baseline in weeks 1–2, not from 857 mixed visits. Provisional day-90 targets—not forecasts—final-28-day qualified visits 100–250, sign-ups 10–25, activated accounts 5–15, seven-day repeat accounts 2–5; 6–8 pieces, four videos, 3–5 earned mentions/links. Separate accounts/sessions. GSC target 30–60 total clicks/final 28 days versus 15; report developer clicks separately. Indexing/citations not promised.
+Establish developer-qualified baseline in weeks 1–2, not from 857 mixed visits. Provisional day-90 targets—not forecasts—final-28-day qualified visits 100–250, sign-ups 10–25, activated accounts 5–15, seven-day repeat accounts 2–5; 6–8 pieces, four videos, 3–5 earned mentions/links. GSC target 30–60 clicks/final 28 days versus 15; separate developer clicks. No indexing/citation promise.
 
 Experiments: five usability sessions; sequential landing promises; tutorial/video topic test; guided benchmark; five pitches. Use interviews/directional evidence, not false A/B significance. Review source/content counts weekly; use UTMs.
 
