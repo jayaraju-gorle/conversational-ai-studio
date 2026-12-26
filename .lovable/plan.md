@@ -1,6 +1,6 @@
 # 90-day visitor-growth and acquisition plan
 
-Audit: 26 December 2026. Proposed execution: 28 December–27 March 2027. Research only; no app edits, publication, connections, campaign changes or spending. Execution requires separate approval.
+Audit: 26 December 2026. Proposed execution: 28 December–27 March 2027. Research only; no app edits, publication, connections, campaign changes or spending. Execution needs approval.
 
 ## 1. Strategy
 
@@ -88,7 +88,7 @@ AI discovery: crawlable direct answers, headings/tables/authors/dates/limitation
 
 Official references: [Google](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), [OpenAI](https://developers.openai.com/api/docs/bots), [Claude](https://privacy.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler). Search access differs from training. Robots permits access; firewall unverified. llms.txt alone guarantees nothing; MCP integrations are separate.
 
-## 8. KPIs, experiments and dependencies
+## 8. KPIs and experiments
 
 Establish developer-qualified baseline in weeks 1–2, not from 857 mixed visits. Day-90 targets, not forecasts: final-28-day qualified visits 100–250, sign-ups 10–25, activated accounts 5–15, seven-day repeat accounts 2–5; 6–8 pieces, four videos, 3–5 earned mentions/links. GSC target 30–60 clicks/final 28 days versus 15; separate developer clicks. No indexing/citation promise.
 
@@ -98,6 +98,6 @@ Paid requires activation/returns, known pricing/costs and approved loss cap. The
 
 Dependencies: time, engineering approval, catalog/prices, legal facts, permissions, measurement/rules. If delayed, share truthful tutorials/recordings with existing sample.
 
-## 9. Verification limits
+## 9. Limits
 
-Verified live pages/desktop screenshot, 20/42 sitemap URLs, robots/llms, stored homepage indexing, search/visit/vitals and selected code/sources. Unknown: other indexing, mobile journey, fresh OAuth/provider calls, funnel/retention, GA4 delivery, sales/margins, backlinks/social reach, firewall/compliance. Live fetch superseded stale snippets. No execution occurred.
+Verified live pages/desktop screenshot, 20/42 sitemap URLs, robots/llms, stored homepage indexing, search/visit/vitals and selected code/sources. Unknown: other indexing, mobile journey, fresh OAuth/provider calls, funnel/retention, GA4 delivery, sales/margins, backlinks/social reach, firewall/compliance. Live fetch superseded stale snippets. Research only.
