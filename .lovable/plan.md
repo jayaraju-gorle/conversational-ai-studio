@@ -6,7 +6,7 @@ Audit: 26 December 2026. Proposed execution: 28 December–27 March 2027. Resear
 
 The developer/engineering/product audience requested is not the live homepage's clinic-booking audience. Propose linked `/voice-ai-playground` for developers. Preserve clinic traffic and existing branding; do not replace the homepage without approval.
 
-Prioritize destination/proof → activation/speed → tutorials/comparisons → distribution/repeat usage → paid tests. Assume 8–12 hours/week and English/global developers with an Indic niche; capacity/geography/pricing unverified.
+Prioritize destination/proof → activation/speed → tutorials/comparisons → distribution/repeat usage → paid tests. Assume 8–12 hours/week; global English/Indic niche; pricing unverified.
 
 ## 2. Verified audit
 
@@ -24,7 +24,7 @@ Top pages: ROI calculator 457 visits, home 219, web assistant 62, integrations 5
 
 Search Console, **25 Nov–22 Dec**: 15 clicks/108 impressions, 13.9% CTR; nine clicks to Hanvi's profile, six to home. Home is submitted/indexed, crawled 22 Dec, apex HTTPS canonical. Google AI Overviews/AI Mode: two clicks/21 impressions, included in totals—not ChatGPT/Claude/Gemini-app citations. Low volume; no causal conclusion.
 
-Real-visitor p75, **28 Nov–26 Dec 2026**, counts in brackets:
+Visitor p75, **28 Nov–26 Dec 2026**, counts in brackets:
 
 | Page | LCP | FCP | INP | CLS |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ Publish 6–8 substantive pieces:
 7. Voice-agent cost/minute worksheet — budgeting: audio/tokens/silence/retries/currency, not clinic ROI.
 8. Browser voice tutorial/debugging — permissions/cancellation/streaming/settings.
 
-Include author/date, models/versions/region/sample size, definitions, price sources/date, failures and non-private results. Label 20–30 repeated turns preliminary, not definitive rankings. Never present summed illustrative stages as measured end-to-end latency. References checked: [Pipecat methodology](https://github.com/pipecat-ai/stt-benchmark/), [LatencyGrid](https://latencygrid.dev/); neither proves this product's performance.
+Include author/date, models/versions/region/sample size, definitions, price sources/date, failures and non-private results. Label small tests preliminary; never call illustrative timings measured. References checked: [Pipecat methodology](https://github.com/pipecat-ai/stt-benchmark/), [LatencyGrid](https://latencygrid.dev/); neither proves this product's performance.
 
 ## 6. Week-by-week roadmap
 
