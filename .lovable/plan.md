@@ -4,7 +4,7 @@ Audit: 26 December 2026. Proposed execution: 28 December–27 March 2027. Resear
 
 ## 1. Strategy
 
-The developer/engineering/product audience requested is not the live homepage's clinic-booking audience. Propose linked `/voice-ai-playground` for developers. Preserve clinic traffic and existing branding; do not replace the homepage without approval.
+Developer visitors currently see a clinic-booking homepage. Propose linked `/voice-ai-playground` for developers. Preserve clinic traffic and existing branding; do not replace the homepage without approval.
 
 Prioritize destination/proof → activation/speed → tutorials/comparisons → distribution/repeat usage → paid tests. Assume 8–12 hours/week; global English/Indic niche; pricing unverified.
 
@@ -14,7 +14,7 @@ Home title/H1/CTAs target clinic booking, with studio below. `/demo` is 200; `/p
 
 Privacy/Terms are 200, dated November 2026, clinic-focused; expand to verified studio accounts/audio/providers/keys/charges/deletion. About/Contact/Security/Docs/Changelog paths are genuine 404s, but Contact exists at `/#contact-us`. Prioritize About, Docs and factual Security; no invented testimonials/certifications.
 
-Robots/sitemap are 200, 42 same-domain URLs; unknown path is 404. Twenty pages sampled; substantial text without JavaScript, canonical/OG/Twitter/schema present. No universal crawl/rendering blocker found. llms.txt/social image are clinic-focused: add approved developer public content, not private sessions. Illustrative examples/directory listings are not customer proof.
+Robots/sitemap are 200, 42 same-domain URLs; unknown path is 404. Twenty pages sampled; substantial text without JavaScript, canonical/OG/Twitter/schema present. No universal crawl blocker found. llms.txt/social image are clinic-focused: add approved developer public content, not private sessions. Illustrative examples/directory listings are not customer proof.
 
 ## 3. Baselines and speed
 
@@ -90,7 +90,7 @@ Official references: [Google](https://developers.google.com/search/docs/fundamen
 
 ## 8. KPIs, experiments and dependencies
 
-Establish developer-qualified baseline in weeks 1–2, not from 857 mixed visits. Provisional day-90 targets—not forecasts—final-28-day qualified visits 100–250, sign-ups 10–25, activated accounts 5–15, seven-day repeat accounts 2–5; 6–8 pieces, four videos, 3–5 earned mentions/links. GSC target 30–60 clicks/final 28 days versus 15; separate developer clicks. No indexing/citation promise.
+Establish developer-qualified baseline in weeks 1–2, not from 857 mixed visits. Day-90 targets, not forecasts: final-28-day qualified visits 100–250, sign-ups 10–25, activated accounts 5–15, seven-day repeat accounts 2–5; 6–8 pieces, four videos, 3–5 earned mentions/links. GSC target 30–60 clicks/final 28 days versus 15; separate developer clicks. No indexing/citation promise.
 
 Experiments: five usability sessions; sequential landing promises; tutorial/video topic test; guided benchmark; five pitches. Use interviews/directional evidence, not false A/B significance. Review source/content counts weekly; use UTMs.
 
@@ -100,4 +100,4 @@ Dependencies: time, engineering approval, catalog/prices, legal facts, permissio
 
 ## 9. Verification limits
 
-Verified live pages/desktop screenshot, 20/42 sitemap URLs, robots/llms, stored homepage indexing, search/visit/vitals and selected code/sources. Unknown: other indexing, mobile journey, fresh OAuth/provider calls, funnel/retention, GA4 delivery, sales/margins, backlinks/social reach, firewall/compliance. Search snippets were stale; live fetch determined audit. No execution occurred.
+Verified live pages/desktop screenshot, 20/42 sitemap URLs, robots/llms, stored homepage indexing, search/visit/vitals and selected code/sources. Unknown: other indexing, mobile journey, fresh OAuth/provider calls, funnel/retention, GA4 delivery, sales/margins, backlinks/social reach, firewall/compliance. Live fetch superseded stale snippets. No execution occurred.
