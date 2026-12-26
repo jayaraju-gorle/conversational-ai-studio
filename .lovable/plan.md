@@ -8,24 +8,23 @@ The developer/engineering/product audience requested is not the live homepage's 
 
 Prioritize destination/proof → activation/speed → tutorials/comparisons → distribution/repeat usage → paid tests. Assume 8–12 founder hours/week, English/global developers with an Indic-speech niche; capacity/geography/monetization need confirmation.
 
-## 2. Verified live audit
+## 2. Verified audit
 
-- Homepage title/H1/navigation and primary CTAs sell clinic booking, not developer experimentation. Studio is near the bottom.
-- `/demo` returns 200; signed-out `/playground` leads to `/auth?next=%2Fplayground`. Guest replies/audio/metrics are illustrative, with no real microphone/provider use. Its “Turn on the mic” wording conflicts with that disclaimer. Retain sign-in for real AI usage; never advertise samples as measured benchmarks.
-- `/privacy` and `/terms` return 200, November 2026 dates, clinic-focused. Expand to verified studio audio/accounts/providers/keys/charges/deletion.
-- `/about`, `/contact`, `/security`, `/docs`, `/changelog` return genuine 404s. Contact already exists at `/#contact-us`; prioritize About, Docs and factual Security. No invented certifications/testimonials. Changelog needs actual dated changes.
-- robots/sitemap return 200; 42 same-domain URLs; unknown URL returns 404. Twenty pages sampled; substantial homepage text without JavaScript and canonical/OG/Twitter/schema present. No universal crawl/rendering/canonical blocker found; not all pages' indexing verified.
-- `/llms.txt` and shared social-image wording are clinic-oriented. Add developer public pages/sharing images after approval; not private sessions. Homepage examples are illustrative, not customer proof.
+Home title/H1/CTAs target clinic booking, with studio below. `/demo` is 200; `/playground` sends guests to `/auth?next=%2Fplayground`. Guest audio/replies/metrics are illustrative, not provider calls. “Turn on the mic” conflicts with its no-recording disclaimer: clarify, retain sign-in for real AI, show real-use recording.
+
+Privacy/Terms are 200, dated November 2026, clinic-focused; expand to verified studio accounts/audio/providers/keys/charges/deletion. About/Contact/Security/Docs/Changelog paths are genuine 404s, but Contact exists at `/#contact-us`. Prioritize About, Docs and factual Security; no invented testimonials/certifications.
+
+Robots/sitemap are 200, 42 same-domain URLs; unknown path is 404. Twenty pages sampled; substantial text without JavaScript, canonical/OG/Twitter/schema present. No universal crawl/rendering blocker found. llms.txt/social image are clinic-focused: add approved developer public content, not private sessions. Illustrative examples/directory listings are not customer proof.
 
 ## 3. Baselines and speed
 
-Analytics, **28 Nov–25 Dec**: 857 visits, 1,135 pageviews, 1.32 pages/visit. Channels: ads 411, direct 320, social 77, search 46, AI 1, referral 2. Visits are sessions, not people; Direct is unattributed. Search includes 15 `accounts.google.com` referrals, not pure organic discovery.
+Analytics, **28 Nov–25 Dec 2026**: 857 visits, 1,135 pageviews, 1.32 pages/visit. Channels: ads 411, direct 320, social 77, search 46, AI 1, referral 2. Visits are sessions, not people; Direct is unattributed. Search includes 15 `accounts.google.com` referrals, not pure organic discovery.
 
 Top pages: ROI calculator 457 visits, home 219, web assistant 62, integrations 55. Of ads visits, 401 visited clinic ROI. Page counts overlap; not funnels. These totals cannot identify owners/customers/qualified developers.
 
 Search Console, **25 Nov–22 Dec**: 15 clicks/108 impressions, 13.9% CTR; nine clicks to Hanvi's profile, six to home. Home is submitted/indexed, crawled 22 Dec, apex HTTPS canonical. Google AI Overviews/AI Mode: two clicks/21 impressions, included in totals—not ChatGPT/Claude/Gemini-app citations. Previous period: 0 clicks/12 impressions; too small for causality.
 
-Real-visitor p75, **28 Nov–26 Dec**, reading counts in brackets:
+Real-visitor p75, **28 Nov–26 Dec 2026**, reading counts in brackets:
 
 | Page | LCP | FCP | INP | CLS |
 |---|---|---|---|---|
@@ -93,12 +92,12 @@ Official references: [Google](https://developers.google.com/search/docs/fundamen
 
 Establish developer-qualified baseline in weeks 1–2, not from 857 mixed visits. Provisional day-90 targets—not forecasts—final-28-day qualified visits 100–250, sign-ups 10–25, activated accounts 5–15, seven-day repeat accounts 2–5; 6–8 pieces, four videos, 3–5 earned mentions/links. Separate accounts/sessions. GSC target 30–60 total clicks/final 28 days versus 15; report developer clicks separately. Indexing/citations not promised.
 
-Low-cost tests: five usability sessions; sequential two-promise landing test; tutorial/video topic test; guided benchmark session; five partner pitches. Low volume calls for interviews/directional changes, not false A/B significance. Review source/content weekly, counts before rates; use UTMs.
+Experiments: five usability sessions; sequential landing promises; tutorial/video topic test; guided benchmark; five pitches. Use interviews/directional evidence, not false A/B significance. Review source/content counts weekly; use UTMs.
 
-Paid waits for demonstrated comparison completion/return behavior, known costs/pricing and acceptable loss. Then propose narrow high-intent search over broad clinic-oriented Meta traffic. Define approved total loss cap, geography/exclusions, cost/activated account and pause criteria first. No justified CAC/budget forecast without contribution/conversion data. Existing ads not changed or profitability-reviewed.
+Paid requires activation/returns, known pricing/costs and approved loss cap. Then propose narrow high-intent search, not broad clinic Meta. Define geography/exclusions, cost/activation and pause rules. CAC/economics unknown; existing ads not changed/reviewed.
 
-Dependencies: founder time, engineering approval, accurate catalog/prices, legal facts, permissioned recordings/quotes, measurement/community rules. If engineering is delayed, distribute truthful tutorials/recordings with existing sample.
+Dependencies: time, engineering approval, catalog/prices, legal facts, permissions, measurement/rules. If delayed, share truthful tutorials/recordings with existing sample.
 
 ## 9. Verification limits
 
-Verified live text/statuses, desktop screenshot, 20/42 sitemap pages, robots/llms, stored homepage indexing, available search/visit/vitals data, selected code/external sources. Not verified: all-page indexing, mobile interaction journey, fresh Google OAuth/paid calls, complete funnel/retention, GA4 delivery, sales/margins/ad economics, backlinks/current social reach, firewall logs, compliance/certifications. Search snippets showed stale homepage copy; fresh live fetch determined the audit. No execution occurred.
+Verified live pages/desktop screenshot, 20/42 sitemap URLs, robots/llms, stored homepage indexing, search/visit/vitals and selected code/sources. Unknown: other indexing, mobile journey, fresh OAuth/provider calls, funnel/retention, GA4 delivery, sales/margins, backlinks/social reach, firewall/compliance. Search snippets were stale; live fetch determined audit. No execution occurred.
