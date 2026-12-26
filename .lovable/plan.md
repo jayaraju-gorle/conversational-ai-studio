@@ -4,7 +4,7 @@ Audit: 26 December 2026. Proposed execution: 28 December–27 March 2027. Resear
 
 ## 1. Strategy
 
-The developer/engineering/product audience requested is not the live homepage's clinic-booking audience. Propose a dedicated indexable developer page, e.g. `/voice-ai-playground`, prominently linked; distribute there. Preserve existing clinic traffic. Keep Conversational Flows Studio branding; distinguish Mirai's clinic service. Wholesale homepage change needs a separate decision.
+The developer/engineering/product audience requested is not the live homepage's clinic-booking audience. Propose linked `/voice-ai-playground` for developers. Preserve clinic traffic and existing branding; do not replace the homepage without approval.
 
 Prioritize destination/proof → activation/speed → tutorials/comparisons → distribution/repeat usage → paid tests. Assume 8–12 hours/week and English/global developers with an Indic niche; capacity/geography/pricing unverified.
 
@@ -24,7 +24,7 @@ Top pages: ROI calculator 457 visits, home 219, web assistant 62, integrations 5
 
 Search Console, **25 Nov–22 Dec**: 15 clicks/108 impressions, 13.9% CTR; nine clicks to Hanvi's profile, six to home. Home is submitted/indexed, crawled 22 Dec, apex HTTPS canonical. Google AI Overviews/AI Mode: two clicks/21 impressions, included in totals—not ChatGPT/Claude/Gemini-app citations. Low volume; no causal conclusion.
 
-Real-visitor p75, **28 Nov–26 Dec 2026**, reading counts in brackets:
+Real-visitor p75, **28 Nov–26 Dec 2026**, counts in brackets:
 
 | Page | LCP | FCP | INP | CLS |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ Real-visitor p75, **28 Nov–26 Dec 2026**, reading counts in brackets:
 | ROI | 3.24 s [303] | 3.34 s [330] | 304 ms [60] | 0 [448] |
 | Good target | ≤2.5 s | ≤1.8 s | ≤200 ms | ≤0.1 |
 
-Loading misses good thresholds; stability is good. Samples differ: p75s are not one additive timeline. Home TTFB 2.54 s [199]: investigate delivery/server response, then fonts/scripts/main-thread work. Source shows external fonts/analytics/global assistant—candidates, not causes. No justification to assume Cloud resizing fixes it. Voice latency is separate; demo/playground samples insufficient; no lab score obtained.
+Loading misses good thresholds; stability is good. Samples differ: p75s are not one additive timeline. Home TTFB 2.54 s [199]: investigate delivery/server response, then fonts/scripts/main-thread work. Source shows external fonts/analytics/global assistant—candidates, not causes. Cloud resizing is not a verified fix. Voice latency is separate; demo/playground samples insufficient; no lab score obtained.
 
 ## 4. Conversion and measurement
 
@@ -82,7 +82,7 @@ From week 3: two LinkedIn posts, five helpful community contributions and five t
 
 YouTube: four walkthroughs/six clips, real audio/settings/caveats, result early, chapters and tracked links; judge qualified starts. LinkedIn: trade-off charts, debugging and PM checklists; current reach unverified.
 
-Checked destinations: [DEV conduct](https://dev.to/code-of-conduct) requires sources/AI disclosure; promotion eligibility/activity unverified. [Show HN](https://news.ycombinator.com/showhn.html) needs usable work, low barriers, not landing pages/no solicited upvotes; preserve paid-use sign-in. [Voice Agent Index](https://voiceagentindex.com/submit/) accepts evidence-led email submissions; manual review, fee/inclusion unverified. [LiveKit docs](https://docs.livekit.io/) confirm technical fit, not community permission. Pitch five educators/providers on reproduction/tutorials; seek one collaboration. Reddit rules unavailable: ask moderators before promotion.
+Checked destinations: [DEV conduct](https://dev.to/code-of-conduct) requires sources/AI disclosure; promotion eligibility/activity unverified. [Show HN](https://news.ycombinator.com/showhn.html) needs usable work, low barriers, not landing pages/no solicited upvotes; preserve paid-use sign-in. [Voice Agent Index](https://voiceagentindex.com/submit/) accepts evidence-led email submissions; manual review, fee unverified; no guaranteed inclusion. [LiveKit docs](https://docs.livekit.io/) confirm technical fit, not community permission. Pitch five educators/providers on reproduction/tutorials; seek one collaboration. Reddit rules unavailable: ask moderators before promotion.
 
 AI discovery: crawlable direct answers, headings/tables/authors/dates/limitations/sources; landing → docs → comparisons → demo. Maintain public sitemap/llms; manually log citations from ten fixed prompts weekly across ChatGPT/Claude/Gemini, date/search mode included. Not guaranteed rankings.
 
