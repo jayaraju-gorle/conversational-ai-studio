@@ -2,15 +2,11 @@
 
 Audit: 26 December 2026. Proposed execution: 28 December–27 March 2027. Research only; no app edits, publication, connections, campaign changes or spending. Execution requires separate approval.
 
-## 1. Strategic recommendation
+## 1. Strategy
 
-**Resolve the audience mismatch before acquiring more traffic.** The requested audience is developers, voice engineers, product managers and voice-application teams. The live homepage instead sells clinic appointment booking; its primary actions lead to clinic onboarding and the clinic website demo. The studio appears near the bottom.
+The developer/engineering/product audience requested is not the live homepage's clinic-booking audience. Propose a dedicated indexable developer page, e.g. `/voice-ai-playground`, prominently linked; distribute there. Preserve existing clinic traffic. Keep Conversational Flows Studio branding; distinguish Mirai's clinic service. Wholesale homepage change needs a separate decision.
 
-Propose a dedicated, indexable developer destination, such as `/voice-ai-playground`, prominently linked from the homepage. Send technical distribution there. Preserve clinic pages and their search traffic; a wholesale homepage change is a separate business decision. Keep the existing brand, Conversational Flows Studio, distinguishing it from the Mirai clinic service.
-
-Priorities: developer destination and credible proof → activation measurement and speed → useful tutorials/comparisons → distribution and repeat usage → gated paid tests.
-
-Assumptions: founder-led, 8–12 hours/week, English/global technical audience with India/Indic-speech expertise. Capacity, geography and studio monetization need confirmation before execution.
+Prioritize destination/proof → activation/speed → tutorials/comparisons → distribution/repeat usage → paid tests. Assume 8–12 founder hours/week, English/global developers with an Indic-speech niche; capacity/geography/monetization need confirmation.
 
 ## 2. Verified live audit
 
@@ -39,15 +35,13 @@ Real-visitor p75, **28 Nov–26 Dec**, reading counts in brackets:
 
 Loading misses good thresholds; stability is good. Samples differ: p75s are not one additive timeline. Home TTFB 2.54 s [199]: investigate delivery/server response, then fonts/scripts/main-thread work. Source shows external fonts/analytics/global assistant—candidates, not causes. No justification to assume Cloud resizing fixes it. Voice latency is separate; demo/playground samples insufficient; no lab score obtained.
 
-## 4. Developer conversion journey
+## 4. Conversion and measurement
 
-Proposed promise: **“Compare voice-AI stacks before you build.”** Explain real agents after sign-in, STT/model/TTS changes, quality/latency/estimated cost, supported providers and current access/key/credit requirements. Primary action: “Explore sample comparison”; secondary: “Run a real comparison.” Add a 60–90-second real-use recording and methodology/limitations.
+Promise: **“Compare voice-AI stacks before you build.”** Show real-use recording, supported modes/providers, quality/latency/cost, access/key/credit requirements and limitations. Actions: Explore sample; Run real comparison.
 
-North star: weekly distinct accounts completing a real two-stack comparison, excluding staff and samples. Activation: two configurations each complete three successful real turns in one comparison session. Failed comparisons count as errors, not activation.
+North star: weekly accounts completing real two-stack comparisons, excluding samples/staff. Activation: two configurations each complete three successful real turns. Track landing → sample → sign-up → real session → comparison → seven-day return, plus permissions/provider errors. No secrets/audio/transcript contents in marketing events.
 
-Measure landing → sample → sign-up → real session → completed comparison → seven-day return, plus microphone denial/provider errors/time to first successful turn. Never send secrets/audio/transcript content to marketing analytics.
-
-GA4/Meta and clinic event helpers exist in source; delivery was not verified. Lovable custom-event discovery returned no events for 19–26 Dec or 28 Nov–5 Dec, which does not prove GA4 events are absent. Developer activation/retention/revenue remain unknown. Current visit tables cannot join people across visits; account-based retention needs appropriate separate measurement.
+GA4/Meta clinic helpers exist, delivery unverified. Lovable custom events were empty in 19–26 Dec and 28 Nov–5 Dec—not proof GA4 is absent. Activation/retention/revenue unknown; establish weeks 1–2. Visit data cannot join people across sessions.
 
 ## 5. Content and search intent
 
@@ -67,35 +61,33 @@ Include author/date, models/versions/region/sample size, definitions, price sour
 
 ## 6. Week-by-week roadmap
 
-| Week | Priority output |
+| Week | Output |
 |---|---|
-| 1 | Confirm developer offer/access/models; event specification/baseline; recruit five target testers |
-| 2 | Proposed landing/demo clarity, speed diagnosis, Docs/methodology/About; observe five end-to-end sessions |
-| 3 | Latency tutorial, 90-second demo, two LinkedIn posts, five helpful community replies; first activation cohort |
-| 4 | Architecture comparison and 6–10-minute YouTube walkthrough; internal links/priority indexing inspection; largest onboarding fix |
-| 5 | STT comparison/video; five engineer feedback invitations; review first 30 qualified landing visits |
-| 6 | TTS comparison; factual Security/studio legal coverage; one directory submission |
-| 7 | Indic-speech experiment/clips; five provider/framework educator collaboration pitches |
-| 8 | Cost worksheet/tutorial/video; one guided engineering benchmark session; rerun invitations |
-| 9 | Debugging tutorial from feedback; improve best two pieces; real dated changelog |
-| 10 | Consolidated report; seek partner newsletter/demo or repository contribution; conditional Show HN |
-| 11 | Compare source cohorts by activation/errors; repeat winner; optional paid-test proposal if gates pass |
-| 12 | Refresh models/prices; second partner attempt; permissioned case study if evidence exists; seven-day return review |
-| 13 | Days 85–90: review traffic/activation/retention/costs/search; retire weak tactics; choose next-quarter focus |
+| 1 | Offer/access/model inventory, event baseline/specification, five target testers |
+| 2 | Proposed developer landing/demo clarity; speed diagnosis; Docs/methodology/About; five observed sessions |
+| 3 | Latency tutorial, 90-second demo, first activation cohort |
+| 4 | Architecture article + YouTube; internal links/index inspection; largest onboarding fix |
+| 5 | STT comparison/video; five engineer invitations; review 30 qualified visits |
+| 6 | TTS comparison; Security/studio legal facts; directory submission |
+| 7 | Indic experiment/clips; five educator/provider pitches |
+| 8 | Cost worksheet/video; guided benchmark; rerun invitations |
+| 9 | Debugging tutorial; improve best two pieces; changelog |
+| 10 | Consolidated report; partner demo/newsletter/repository contribution; conditional Show HN |
+| 11 | Source-cohort activation/error review; repeat winner; conditional paid proposal |
+| 12 | Refresh models/prices; partner follow-up; permissioned case study; seven-day returns |
+| 13 | Days 85–90: review KPIs/costs/search, retire weak tactics, choose next quarter |
 
-From week 3: two LinkedIn posts, five substantive community contributions and five targeted invitations/week. Each article becomes a video/clip plus two posts. Reduce scope before reducing research quality.
+From week 3: two LinkedIn posts, five helpful community contributions and five targeted invitations/week. Each article becomes a video/clip and two posts. Reduce scope before quality.
 
-## 7. Distribution and AI-search discovery
+## 7. Distribution and AI discovery
 
-- YouTube: four 6–10-minute walkthroughs plus six clips. Show result early, real screen/audio/settings/caveats, chapters and tracked tutorial/demo links. Judge qualified starts, not views alone.
-- LinkedIn: two founder posts/week—trade-off charts, debugging lessons, PM checklists. Current reach/followers unverified.
-- [DEV rules](https://dev.to/code-of-conduct) checked: cite sources/disclose AI assistance; promotion eligibility/activity not established.
-- [Show HN rules](https://news.ycombinator.com/showhn.html) checked: usable work, preferably low signup barriers, not landing pages; no solicited upvotes. Keep paid-use sign-in and sample honesty.
-- [Voice Agent Index](https://voiceagentindex.com/submit/) checked: email category/pricing/setup/docs/evidence; manual review, no guaranteed inclusion; fee unverified.
-- Partners: five personalized reproduction/tutorial pitches to framework/provider educators; target one collaboration. [LiveKit docs](https://docs.livekit.io/) checked for technical fit; community access/rules unverified. Reddit rules could not be fetched: obtain moderator permission before promotion.
-- AI discovery: crawlable direct answers, headings/tables/dates/authors/limitations/source links; landing → docs → comparisons → demos. Maintain public sitemap/llms guidance. Weekly manual fixed 10-prompt checks across ChatGPT/Claude/Gemini, logging citations/date/search mode; directional, not guaranteed rankings.
+YouTube: four walkthroughs/six clips, real audio/settings/caveats, result early, chapters and tracked links; judge qualified starts. LinkedIn: trade-off charts, debugging and PM checklists; current reach unverified.
 
-Official references: [Google](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), [OpenAI](https://developers.openai.com/api/docs/bots), [Claude](https://privacy.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler). Search access differs from training permission. Wildcard robots permits access; firewall unverified. llms.txt alone does not guarantee citations; MCP integration is separate from discovery.
+Checked destinations: [DEV conduct](https://dev.to/code-of-conduct) requires sources/AI disclosure; promotion eligibility/activity unverified. [Show HN](https://news.ycombinator.com/showhn.html) needs usable work, low barriers, not landing pages/no solicited upvotes; preserve paid-use sign-in. [Voice Agent Index](https://voiceagentindex.com/submit/) accepts evidence-led email submissions; manual review, fee/inclusion unverified. [LiveKit docs](https://docs.livekit.io/) confirm technical fit, not community permission. Pitch five educators/providers on reproduction/tutorials; seek one collaboration. Reddit rules unavailable: ask moderators before promotion.
+
+AI discovery: crawlable direct answers, headings/tables/authors/dates/limitations/sources; landing → docs → comparisons → demo. Maintain public sitemap/llms; manually log citations from ten fixed prompts weekly across ChatGPT/Claude/Gemini, date/search mode included. Not guaranteed rankings.
+
+Official references: [Google](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), [OpenAI](https://developers.openai.com/api/docs/bots), [Claude](https://privacy.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler). Search access differs from training. Robots permits access; firewall unverified. llms.txt alone guarantees nothing; MCP integrations are separate.
 
 ## 8. KPIs, experiments and dependencies
 
