@@ -20,6 +20,7 @@ import { Route as EkaCareRouteImport } from './routes/eka-care'
 import { Route as HealthplixRouteImport } from './routes/healthplix'
 import { Route as IntegrationsRouteImport } from './routes/integrations'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PractoRayRouteImport } from './routes/practo-ray'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RoiCalculatorRouteImport } from './routes/roi-calculator'
@@ -29,6 +30,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VirtualReceptionistRouteImport } from './routes/virtual-receptionist'
 import { Route as WebAgentRouteImport } from './routes/web-agent'
 import { Route as WhatsappAppointmentBookingRouteImport } from './routes/whatsapp-appointment-booking'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as DotwellKnownOpenaiAppsChallengeRouteImport } from './routes/[.]well-known/openai-apps-challenge'
 import { Route as AuthenticatedBusinessesRouteImport } from './routes/_authenticated/businesses'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
@@ -44,6 +46,7 @@ import { Route as ClinicsIndexRouteImport } from './routes/clinics.index'
 import { Route as EmbedAssistantRouteImport } from './routes/embed.assistant'
 import { Route as PortalTokenRouteImport } from './routes/portal.$token'
 import { Route as WebAgentIdRouteImport } from './routes/web-agent_.$id'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedClinicsNewRouteImport } from './routes/_authenticated/clinics.new'
 import { Route as AuthenticatedHistoryIdRouteImport } from './routes/_authenticated/history.$id'
 import { Route as ApiCronDiscoverClinicsRouteImport } from './routes/api/cron/discover-clinics'
@@ -119,6 +122,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PractoRayRoute = PractoRayRouteImport.update({
   id: '/practo-ray',
   path: '/practo-ray',
@@ -163,6 +171,12 @@ const WhatsappAppointmentBookingRoute =
   WhatsappAppointmentBookingRouteImport.update({
     id: '/whatsapp-appointment-booking',
     path: '/whatsapp-appointment-booking',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
     getParentRoute: () => rootRouteImport,
   } as any)
 const DotwellKnownOpenaiAppsChallengeRoute =
@@ -239,6 +253,11 @@ const PortalTokenRoute = PortalTokenRouteImport.update({
 const WebAgentIdRoute = WebAgentIdRouteImport.update({
   id: '/web-agent_/$id',
   path: '/web-agent/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedClinicsNewRoute = AuthenticatedClinicsNewRouteImport.update({
@@ -355,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/healthplix': typeof HealthplixRoute
   '/integrations': typeof IntegrationsRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/mcp': typeof McpRoute
   '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
   '/roi-calculator': typeof RoiCalculatorRoute
@@ -364,6 +384,7 @@ export interface FileRoutesByFullPath {
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/.well-known/openai-apps-challenge': typeof DotwellKnownOpenaiAppsChallengeRoute
   '/businesses': typeof AuthenticatedBusinessesRoute
   '/history': typeof AuthenticatedHistoryRouteWithChildren
@@ -379,6 +400,7 @@ export interface FileRoutesByFullPath {
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent/$id': typeof WebAgentIdRoute
   '/clinics/': typeof ClinicsIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/cron/discover-clinics': typeof ApiCronDiscoverClinicsRoute
@@ -410,6 +432,7 @@ export interface FileRoutesByTo {
   '/healthplix': typeof HealthplixRoute
   '/integrations': typeof IntegrationsRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/mcp': typeof McpRoute
   '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
   '/roi-calculator': typeof RoiCalculatorRoute
@@ -419,6 +442,7 @@ export interface FileRoutesByTo {
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/.well-known/openai-apps-challenge': typeof DotwellKnownOpenaiAppsChallengeRoute
   '/businesses': typeof AuthenticatedBusinessesRoute
   '/history': typeof AuthenticatedHistoryRouteWithChildren
@@ -434,6 +458,7 @@ export interface FileRoutesByTo {
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent/$id': typeof WebAgentIdRoute
   '/clinics': typeof ClinicsIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/cron/discover-clinics': typeof ApiCronDiscoverClinicsRoute
@@ -467,6 +492,7 @@ export interface FileRoutesById {
   '/healthplix': typeof HealthplixRoute
   '/integrations': typeof IntegrationsRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/mcp': typeof McpRoute
   '/practo-ray': typeof PractoRayRoute
   '/privacy': typeof PrivacyRoute
   '/roi-calculator': typeof RoiCalculatorRoute
@@ -476,6 +502,7 @@ export interface FileRoutesById {
   '/virtual-receptionist': typeof VirtualReceptionistRoute
   '/web-agent': typeof WebAgentRoute
   '/whatsapp-appointment-booking': typeof WhatsappAppointmentBookingRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/.well-known/openai-apps-challenge': typeof DotwellKnownOpenaiAppsChallengeRoute
   '/_authenticated/businesses': typeof AuthenticatedBusinessesRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRouteWithChildren
@@ -491,6 +518,7 @@ export interface FileRoutesById {
   '/portal/$token': typeof PortalTokenRoute
   '/web-agent_/$id': typeof WebAgentIdRoute
   '/clinics/': typeof ClinicsIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/clinics/new': typeof AuthenticatedClinicsNewRoute
   '/_authenticated/history/$id': typeof AuthenticatedHistoryIdRoute
   '/api/cron/discover-clinics': typeof ApiCronDiscoverClinicsRoute
@@ -524,6 +552,7 @@ export interface FileRouteTypes {
     | '/healthplix'
     | '/integrations'
     | '/llms.txt'
+    | '/mcp'
     | '/practo-ray'
     | '/privacy'
     | '/roi-calculator'
@@ -533,6 +562,7 @@ export interface FileRouteTypes {
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
+    | '/.well-known/oauth-protected-resource'
     | '/.well-known/openai-apps-challenge'
     | '/businesses'
     | '/history'
@@ -548,6 +578,7 @@ export interface FileRouteTypes {
     | '/portal/$token'
     | '/web-agent/$id'
     | '/clinics/'
+    | '/.lovable/oauth/consent'
     | '/clinics/new'
     | '/history/$id'
     | '/api/cron/discover-clinics'
@@ -579,6 +610,7 @@ export interface FileRouteTypes {
     | '/healthplix'
     | '/integrations'
     | '/llms.txt'
+    | '/mcp'
     | '/practo-ray'
     | '/privacy'
     | '/roi-calculator'
@@ -588,6 +620,7 @@ export interface FileRouteTypes {
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
+    | '/.well-known/oauth-protected-resource'
     | '/.well-known/openai-apps-challenge'
     | '/businesses'
     | '/history'
@@ -603,6 +636,7 @@ export interface FileRouteTypes {
     | '/portal/$token'
     | '/web-agent/$id'
     | '/clinics'
+    | '/.lovable/oauth/consent'
     | '/clinics/new'
     | '/history/$id'
     | '/api/cron/discover-clinics'
@@ -635,6 +669,7 @@ export interface FileRouteTypes {
     | '/healthplix'
     | '/integrations'
     | '/llms.txt'
+    | '/mcp'
     | '/practo-ray'
     | '/privacy'
     | '/roi-calculator'
@@ -644,6 +679,7 @@ export interface FileRouteTypes {
     | '/virtual-receptionist'
     | '/web-agent'
     | '/whatsapp-appointment-booking'
+    | '/.well-known/oauth-protected-resource'
     | '/.well-known/openai-apps-challenge'
     | '/_authenticated/businesses'
     | '/_authenticated/history'
@@ -659,6 +695,7 @@ export interface FileRouteTypes {
     | '/portal/$token'
     | '/web-agent_/$id'
     | '/clinics/'
+    | '/.lovable/oauth/consent'
     | '/_authenticated/clinics/new'
     | '/_authenticated/history/$id'
     | '/api/cron/discover-clinics'
@@ -692,6 +729,7 @@ export interface RootRouteChildren {
   HealthplixRoute: typeof HealthplixRoute
   IntegrationsRoute: typeof IntegrationsRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  McpRoute: typeof McpRoute
   PractoRayRoute: typeof PractoRayRoute
   PrivacyRoute: typeof PrivacyRoute
   RoiCalculatorRoute: typeof RoiCalculatorRoute
@@ -701,6 +739,7 @@ export interface RootRouteChildren {
   VirtualReceptionistRoute: typeof VirtualReceptionistRoute
   WebAgentRoute: typeof WebAgentRoute
   WhatsappAppointmentBookingRoute: typeof WhatsappAppointmentBookingRoute
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   DotwellKnownOpenaiAppsChallengeRoute: typeof DotwellKnownOpenaiAppsChallengeRoute
   ApiLlmRoute: typeof ApiLlmRoute
   ApiProvidersRoute: typeof ApiProvidersRoute
@@ -711,6 +750,7 @@ export interface RootRouteChildren {
   PortalTokenRoute: typeof PortalTokenRoute
   WebAgentIdRoute: typeof WebAgentIdRoute
   ClinicsIndexRoute: typeof ClinicsIndexRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiCronDiscoverClinicsRoute: typeof ApiCronDiscoverClinicsRoute
   ApiPublicAssistantRoute: typeof ApiPublicAssistantRoute
   ApiPublicClinicsRoute: typeof ApiPublicClinicsRoute
@@ -807,6 +847,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/practo-ray': {
       id: '/practo-ray'
       path: '/practo-ray'
@@ -868,6 +915,13 @@ declare module '@tanstack/react-router' {
       path: '/whatsapp-appointment-booking'
       fullPath: '/whatsapp-appointment-booking'
       preLoaderRoute: typeof WhatsappAppointmentBookingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/openai-apps-challenge': {
@@ -973,6 +1027,13 @@ declare module '@tanstack/react-router' {
       path: '/web-agent/$id'
       fullPath: '/web-agent/$id'
       preLoaderRoute: typeof WebAgentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/clinics/new': {
@@ -1160,6 +1221,7 @@ const rootRouteChildren: RootRouteChildren = {
   HealthplixRoute: HealthplixRoute,
   IntegrationsRoute: IntegrationsRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  McpRoute: McpRoute,
   PractoRayRoute: PractoRayRoute,
   PrivacyRoute: PrivacyRoute,
   RoiCalculatorRoute: RoiCalculatorRoute,
@@ -1169,6 +1231,8 @@ const rootRouteChildren: RootRouteChildren = {
   VirtualReceptionistRoute: VirtualReceptionistRoute,
   WebAgentRoute: WebAgentRoute,
   WhatsappAppointmentBookingRoute: WhatsappAppointmentBookingRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
   DotwellKnownOpenaiAppsChallengeRoute: DotwellKnownOpenaiAppsChallengeRoute,
   ApiLlmRoute: ApiLlmRoute,
   ApiProvidersRoute: ApiProvidersRoute,
@@ -1179,6 +1243,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortalTokenRoute: PortalTokenRoute,
   WebAgentIdRoute: WebAgentIdRoute,
   ClinicsIndexRoute: ClinicsIndexRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiCronDiscoverClinicsRoute: ApiCronDiscoverClinicsRoute,
   ApiPublicAssistantRoute: ApiPublicAssistantRoute,
   ApiPublicClinicsRoute: ApiPublicClinicsRoute,

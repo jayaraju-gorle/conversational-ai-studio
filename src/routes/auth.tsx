@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { X } from "lucide-react";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function safeNext(n?: string) {
-  return n && n.startsWith("/") && !n.startsWith("//") ? n : "/playground";
+  return n === undefined ? "/playground" : oauthReturnPath(n);
 }
 
 function AuthPage() {
@@ -99,7 +100,7 @@ function AuthPage() {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: new URL(`/auth?next=${encodeURIComponent(safeNext(next))}`, window.location.origin).href },
         });
         if (error) throw error;
         if (!data.session) toast.success("Check your email to confirm your account.");
@@ -114,7 +115,7 @@ function AuthPage() {
   async function google() {
     setGoogleBusy(true);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: new URL(`/auth?next=${encodeURIComponent(safeNext(next))}`, window.location.origin).href });
       if (result.redirected) return;
       if (result.error) throw result.error;
       await finishSignIn(true);

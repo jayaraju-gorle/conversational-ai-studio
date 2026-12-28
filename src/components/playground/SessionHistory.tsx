@@ -6,6 +6,8 @@ import { useTimezone } from "@/hooks/use-timezone";
 import { TIMEZONES } from "@/lib/timezone";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 
 type StoredTurnMetrics = { v2vMs?: number; cost?: { total?: number } } | null | undefined;
 
@@ -15,6 +17,19 @@ export function SessionHistory() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["playground-sessions"],
     queryFn: fetchPlaygroundSessions,
+  });
+
+  useWebMCP({
+    name: "read_visible_session_history",
+    description: "Read the saved sessions shown in the current Playground Session History view.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () => runWebMCPTool("read_visible_session_history", () => {
+      if (isLoading) return "Session History is still loading.";
+      if (isError) throw new Error("Session History could not be loaded.");
+      if (!data?.length) return "No sessions yet.";
+      return data.map(c => `${c.id}: ${c.title} — ${c.mode}${c.compare ? ", compare" : ""} — ${format(c.created_at)}`).join("\n");
+    }),
   });
 
   return (

@@ -1,3 +1,8 @@
+## Agent integrations
+- [x] Add OAuth-protected model catalog and own Playground session reads, consent/sign-in returns, and browser-local Session History read tools. Manifest generated; 23 focused tests pass; anonymous rejection, browser registration and consent error/decision recovery checked (successful decisions simulated).
+- [ ] Verify a real external assistant's OAuth connection and account creation/provider round trips — awaits publication of this revision and a client connection; no live connection claimed.
+- [ ] Production activation — awaits explicit staging-to-production promotion; no publishing requested.
+
 - [x] Import production Aura and Hanvi with linked instructions/knowledge into staging; content hashes match the uploaded export, fresh portal tokens isolate staging, both dashboards and all six portal pages verified signed in. Production unchanged.
 - [x] Resolve Aura's exported Dr. Anika Rao fee discrepancy: user confirmed ₹600; staging clinic details now match the guide. Production unchanged.
 - [x] Explain production export through its Lovable chat; authorization here cannot access another project's records.

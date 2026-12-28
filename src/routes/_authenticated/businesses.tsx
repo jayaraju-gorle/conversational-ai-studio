@@ -287,7 +287,7 @@ function Clinics() {
       const { error } = await supabase
         .from("clinics")
         .update({
-          call_settings: merged as unknown as Json,
+          call_settings: merged as unknown as NonNullable<Json>,
           updated_at: new Date().toISOString(),
         })
         .eq("id", clinicId);
@@ -304,7 +304,7 @@ function Clinics() {
     mutationFn: async (nextList: ProspectiveLead[]) => {
       const { error } = await supabase.from("app_settings").upsert({
         key: CRM_PROSPECTS_SETTING_KEY,
-        value: nextList as unknown as Json,
+        value: nextList as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -328,7 +328,7 @@ function Clinics() {
     }) => {
       const { error } = await supabase.from("app_settings").upsert({
         key: CRM_INBOUND_META_SETTING_KEY,
-        value: nextMap as unknown as Json,
+        value: nextMap as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;

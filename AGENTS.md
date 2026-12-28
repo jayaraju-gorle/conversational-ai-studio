@@ -37,3 +37,4 @@
 - Assistant and Playground Session History dates share profiles.preferences.timezone and its formatter (IST fallback); playground history reads only conversations/turns, never assistant reply tables, and /history remains a legacy entry to Playground. Bolna sessions appear only in Phone conversations. Website voice labels share relay constants.
 - Agent configuration lists only the pipeline stages the active mode runs, so a typed flow never offers a transcription picker.
 - Leads test detection lives in lead-filters.ts and only filters the Leads view; never delete records or filter Assistant transcripts with it.
+- Agent integrations use the official MCP SDK in src/lib/mcp with OAuth and caller-scoped RLS; generated transport stays separate from the existing clinic API so its clients remain compatible. Browser tools live with their visible controls and never trigger paid runners.

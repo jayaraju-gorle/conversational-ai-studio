@@ -348,7 +348,7 @@ function Leads() {
       };
       await supabase.from("app_settings").upsert({
         key: CRM_INBOUND_META_SETTING_KEY,
-        value: nextMap as unknown as Json,
+        value: nextMap as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
     }
